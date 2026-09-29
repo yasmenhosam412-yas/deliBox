@@ -1,4 +1,9 @@
 import 'dart:ui';
+import 'package:flutter/material.dart';
+
+class FontConstants {
+  static const String fontFamily = 'Cairo';
+}
 
 class FontWeightManager{
   static const FontWeight light = FontWeight.w300;
