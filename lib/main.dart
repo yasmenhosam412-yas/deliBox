@@ -1,3 +1,4 @@
+import 'package:deli_box/features/auth/presentation/screens/login_screen.dart';
 import 'package:deli_box/features/home/presentation/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -18,7 +19,10 @@ void main() {
       splitScreenMode: true,
       builder: (_ , _) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        home:  HomeScreen(),
+        theme: ThemeData(
+          fontFamily: 'Cairo',
+        ),
+        home: LoginScreen(),
 
 
       ),
