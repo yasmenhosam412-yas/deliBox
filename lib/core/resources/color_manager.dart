@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 class ColorManager {
   static const Color backgroundBlack = Color(0xFF000000);
-  static const Color limeGreen = Color(0xFFD4F03B);
-  static const Color primaryGreen = Color(0xFF76C915);
+  static const Color limeGreen = Color(0xFFC5E14A);
+  static const Color primaryGreen = Color(0xFF5D913F);
+  static const Color gradientDark = Color(0xFF1B4332);
+  static const Color gradientLight = Color(0xFF52B788);
   static const Color textWhite = Color(0xFFFFFFFF);
   static const Color textGrey = Color(0x99FFFFFF);
   static const Color surfaceGrey = Color(0x0DFFFFFF);

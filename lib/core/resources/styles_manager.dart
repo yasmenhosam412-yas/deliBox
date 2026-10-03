@@ -1,7 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'font_manager.dart';
+import 'color_manager.dart';
 
+Decoration getGradientBackground() {
+  return const BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        ColorManager.gradientDark,
+        ColorManager.gradientLight,
+        ColorManager.gradientDark,
+      ],
+      stops: [0.0, 0.5, 1.0],
+    ),
+  );
+}
 
 TextStyle _getTextStyle(double fontSize, FontWeight fontWeight, Color color) {
   return TextStyle(
