@@ -31,7 +31,7 @@ class RouteGenerator {
       case Routes.home:
         return MaterialPageRoute(
           builder: (_) => BlocProvider(
-            create: (context) => HomeCubit(), // حقن الكيوبيت لصفحة الهوم والـ Tabs
+            create: (context) => HomeCubit(),
             child: const HomeScreen(),
           ),
         );
