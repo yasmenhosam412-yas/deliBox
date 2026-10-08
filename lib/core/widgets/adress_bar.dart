@@ -15,19 +15,19 @@ class AddressBar extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(30.r), // حواف دائرية كاملة تماماً كالصورة
+          borderRadius: BorderRadius.circular(30.r),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05), // ظلال خفيفة جداً ومريحة للعين
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
           ],
         ),
         child: Row(
-          textDirection: TextDirection.rtl, // لضبط الترتيب العربي من اليمين لليسار تلقائياً
+          textDirection: TextDirection.rtl,
           children: [
-            // 1. أيقونة اللوكيشن الحمراء المميزة
+
             const Icon(
               Icons.location_on_rounded,
               color: Colors.redAccent,
@@ -35,12 +35,12 @@ class AddressBar extends StatelessWidget {
             ),
             SizedBox(width: 8.w),
 
-            // 2. نص العنوان (توصيل إلى: العنوان بالتفصيل)
+
             Expanded(
               child: RichText(
                 textDirection: TextDirection.rtl,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis, // لقص النص بنقاط لو العنوان طويل جداً منعاً للإيرور
+                overflow: TextOverflow.ellipsis,
                 text: TextSpan(
                   children: [
                     TextSpan(
@@ -56,10 +56,10 @@ class AddressBar extends StatelessWidget {
               ),
             ),
 
-            // 3. سهم الاختيار الأزرق الجانبي المتناسق مع التصميم
+
             Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: const Color(0xFF0D47A1), // درجة الأزرق الداكنة المأخوذة من الصورة
+              color: const Color(0xFF0D47A1),
               size: 18.sp,
             ),
           ],

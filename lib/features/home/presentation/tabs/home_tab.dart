@@ -12,13 +12,12 @@ class HomeTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: const [
-          // 1. شريط البحث وصورة العرض الإعلانية
+
           HomeAppBar(),
 
-          // 2. قائمة الأقسام الثلاثة الدائرية البارزة بالظلال
           HomeCategories(),
 
-          // هنا لاحقاً في الأيام القادمة سنضيف كروت المحلات (Store Cards List)
+
         ],
       ),
     );
