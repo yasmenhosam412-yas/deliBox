@@ -29,7 +29,7 @@ class DeliBox extends StatelessWidget {
             title: 'DeliBox',
             debugShowCheckedModeBanner: false,
 
-            initialRoute: Routes.login,
+            initialRoute: Routes.home,
             onGenerateRoute: RouteGenerator.getRoute,
           ),
         );
