@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/widgets/home_app_bar.dart';
-import '../../../../core/widgets/home_categories.dart';
+import '../../widgets/home_app_bar.dart';
+import '../../widgets/home_categories.dart';
 
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key});
