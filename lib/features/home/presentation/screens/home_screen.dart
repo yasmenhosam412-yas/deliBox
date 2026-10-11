@@ -38,10 +38,14 @@ class HomeScreen extends StatelessWidget {
         child: SafeArea(
           child: BlocBuilder<HomeCubit, HomeState>(
             builder: (context, state) {
+              int activeIndex = homeCubit.currentIndex;
+              if (state is HomeTabChanged) {
+                activeIndex = state.index;
+              }
+
               return Scaffold(
                 backgroundColor: Colors.transparent,
-                body: _tabs[homeCubit.currentIndex],
-
+                body: _tabs[activeIndex],
                 bottomNavigationBar: CustomFloatingNavBar(homeCubit: homeCubit),
               );
             },
