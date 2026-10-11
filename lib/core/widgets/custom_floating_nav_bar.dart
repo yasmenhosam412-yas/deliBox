@@ -25,14 +25,17 @@ class CustomFloatingNavBar extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildNavbarItem(icon: Icons.home_filled, label: "الرئيسية", index: 0),
-          _buildNavbarItem(icon: Icons.shopping_cart_rounded, label: "السلة", index: 1),
-          _buildNavbarItem(icon: Icons.favorite_rounded, label: "المفضلة", index: 2),
-          _buildNavbarItem(icon: Icons.person_rounded, label: "حسابي", index: 3),
-        ],
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildNavbarItem(icon: Icons.home_filled, label: "الرئيسية", index: 0),
+            _buildNavbarItem(icon: Icons.shopping_cart_rounded, label: "السلة", index: 1),
+            _buildNavbarItem(icon: Icons.favorite_rounded, label: "المفضلة", index: 2),
+            _buildNavbarItem(icon: Icons.person_rounded, label: "حسابي", index: 3),
+          ],
+        ),
       ),
     );
   }
