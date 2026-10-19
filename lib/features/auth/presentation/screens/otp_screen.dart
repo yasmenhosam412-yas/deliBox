@@ -84,7 +84,7 @@ class OtpScreen extends StatelessWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('تم تفعيل الحساب بنجاح!')),
                     );
-                    Navigator.pushNamedAndRemoveUntil(context, Routes.home, (route) => false);
+                    Navigator.pushNamedAndRemoveUntil(context, Routes.address, (route) => false);
                   }
                   if (state is AuthError) {
                     UiUtils.hideLoadingDialog(context);
