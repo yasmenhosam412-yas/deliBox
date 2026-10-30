@@ -28,9 +28,10 @@ class DeliBox extends StatelessWidget {
           child: MaterialApp(
             title: 'DeliBox',
             debugShowCheckedModeBanner: false,
-
             initialRoute: Routes.home,
+
             onGenerateRoute: RouteGenerator.getRoute,
+
           ),
         );
       },

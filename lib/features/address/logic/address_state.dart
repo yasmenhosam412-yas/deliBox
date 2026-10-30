@@ -1,9 +1,20 @@
+import '../data/models/city_model.dart';
+import '../data/models/region_model.dart';
+
 abstract class AddressState {}
-class AddressInitial extends AddressState {}
-class AddressLoading extends AddressState {}
-class AddressFetchSuccess extends AddressState {}
-class AddressAddSuccess extends AddressState {}
-class AddressError extends AddressState {
-  final String error;
-  AddressError(this.error);
+
+class AddressInitialState extends AddressState {}
+class AddressLoadingState extends AddressState {}
+class CitiesLoadedState extends AddressState {
+  final List<CityModel> cities;
+  CitiesLoadedState(this.cities);
+}
+class RegionsLoadedState extends AddressState {
+  final List<RegionModel> regions;
+  RegionsLoadedState(this.regions);
+}
+class AddressSuccessState extends AddressState {}
+class AddressErrorState extends AddressState {
+  final String message;
+  AddressErrorState(this.message);
 }

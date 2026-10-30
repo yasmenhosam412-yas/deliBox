@@ -1,54 +1,145 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/widgets/custom_floating_nav_bar.dart';
-import '../../../cart/presentation/tabs/cart_tab.dart';
-import '../../../favorite/presentation/tabs/favorite_tab.dart';
-import '../../../profile/presentation/screens/profile_screen.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/resources/color_manager.dart';
+import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/routes/routes.dart';
+
+import '../../data/models/service_model.dart';
 import '../../logic/home_cubit.dart';
 import '../../logic/home_state.dart';
-import '../tabs/home_tab.dart';
+import '../../widgets/home_promo_banner.dart';
+import '../../widgets/service_card_item.dart';
+
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  final List<Widget> _tabs = const [
-    HomeTab(),
-    CartTab(),
-    FavoriteTab(),
-    ProfileTab(),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final homeCubit = BlocProvider.of<HomeCubit>(context);
+
+    context.read<HomeCubit>().getServices();
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.white, Color(0xFFF1FAF5), Colors.white],
-            stops: [0.0, 0.7, 1.0],
-          ),
-        ),
-        child: SafeArea(
-          child: BlocBuilder<HomeCubit, HomeState>(
-            builder: (context, state) {
-              int activeIndex = homeCubit.currentIndex;
-              if (state is HomeTabChanged) {
-                activeIndex = state.index;
-              }
+      backgroundColor: const Color(0xFFFBFBFB),
+      body: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 14.w),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              SizedBox(height: 10.h),
 
-              return Scaffold(
-                backgroundColor: Colors.transparent,
-                body: _tabs[activeIndex],
-                bottomNavigationBar: CustomFloatingNavBar(homeCubit: homeCubit),
-              );
-            },
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                textDirection: TextDirection.rtl,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        "الخدمات المتاحة",
+                        style: getBoldStyle(fontSize: 18, color: ColorManager.gradientDark),
+                      ),
+                      SizedBox(width: 6.w),
+                      Container(
+                        width: 5.w,
+                        height: 18.h,
+                        decoration: BoxDecoration(
+                          color: ColorManager.primaryGreen,
+                          borderRadius: BorderRadius.circular(4.r),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text("اختر الخدمة للطلب", style: getRegularStyle(fontSize: 12, color: Colors.grey)),
+                ],
+              ),
+              SizedBox(height: 14.h),
+
+              Expanded(
+                child: ListView(
+                  physics: const BouncingScrollPhysics(),
+                  children: [
+                    HomePromoBanner(
+                      onOrderTap: () => Navigator.pushNamed(context, Routes.customOrder),
+                    ),
+                    SizedBox(height: 20.h),
+
+                    BlocBuilder<HomeCubit, HomeState>(
+                      buildWhen: (previous, current) =>
+                      current is HomeServicesLoading ||
+                          current is HomeServicesSuccess ||
+                          current is HomeServicesError,
+                      builder: (context, state) {
+
+                        if (state is HomeServicesLoading) {
+                          return SizedBox(
+                            height: 200.h,
+                            child: const Center(
+                              child: CircularProgressIndicator(color: ColorManager.primaryGreen),
+                            ),
+                          );
+                        }
+
+                        if (state is HomeServicesError) {
+                          return SizedBox(
+                            height: 200.h,
+                            child: Center(
+                              child: Text(
+                                "فشل تحميل الخدمات: ${state.errorMessage}",
+                                style: getRegularStyle(fontSize: 14, color: Colors.red),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          );
+                        }
+
+                        if (state is HomeServicesSuccess) {
+                          final List<ServiceModel> services = state.services;
+
+                          if (services.isEmpty) {
+                            return SizedBox(
+                              height: 200.h,
+                              child: Center(
+                                child: Text(
+                                  "لا توجد خدمات متاحة حالياً",
+                                  style: getRegularStyle(fontSize: 14, color: Colors.grey),
+                                ),
+                              ),
+                            );
+                          }
+
+                          return Column(
+                            children: services.map((service) => ServiceCardItem(
+                              title: service.title,
+                              description: service.description,
+                              imagePath: service.imagePath,
+                              badgeText: service.badgeText,
+                              tagText: service.tagText,
+                              onTap: () {
+                                if (service.title == "صيدليات") {
+                                  Navigator.pushNamed(context, Routes.customOrder);
+                                } else {
+                                  Navigator.pushNamed(
+                                    context,
+                                    Routes.restaurantDetails,
+                                    arguments: service.title,
+                                  );
+                                }
+                              },
+                            )).toList(),
+                          );
+                        }
+
+                        return const SizedBox.shrink();
+                      },
+                    ),
+
+                    SizedBox(height: 20.h),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

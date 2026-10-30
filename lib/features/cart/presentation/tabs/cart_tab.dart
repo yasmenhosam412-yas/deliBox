@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/routes/routes.dart';
 import '../../widgets/cart_header.dart';
 import '../../widgets/cart_products.dart';
 import '../../widgets/cart_summary_section.dart';
-
 
 class CartTab extends StatelessWidget {
   const CartTab({super.key});
@@ -39,11 +39,15 @@ class CartTab extends StatelessWidget {
             ),
 
             Container(
-              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 95.h),
               decoration: BoxDecoration(
                 color: Colors.white,
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -4)),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -4),
+                  ),
                 ],
               ),
               child: SizedBox(
@@ -51,7 +55,8 @@ class CartTab extends StatelessWidget {
                 height: 54.h,
                 child: ElevatedButton(
                   onPressed: () {
-
+                    Navigator.pushNamed(context, Routes.rate);
+                    // API
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ColorManager.gradientDark,
@@ -63,8 +68,10 @@ class CartTab extends StatelessWidget {
                     textDirection: TextDirection.rtl,
                     children: [
                       const Icon(Icons.shopping_bag_rounded, color: Colors.white),
-                      SizedBox(width: 8.w),
-                      Text("تأكيد الطلب والدفع  ←", style: getBoldStyle(fontSize: 16, color: Colors.white)),
+                      SizedBox(width: 7.w),
+                      Text("تأكيد الطلب والدفع  ←", style: getBoldStyle(fontSize: 16, color: Colors.white)
+
+                      ),
                     ],
                   ),
                 ),

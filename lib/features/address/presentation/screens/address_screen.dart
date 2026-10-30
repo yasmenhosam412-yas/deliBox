@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../logic/address_cubit.dart';
 import '../../logic/address_state.dart';
 import '../widgets/address_item_card.dart';
+import '../widgets/map_picker_screen.dart';
+import 'address_details_screen.dart';
 
 class AddressScreen extends StatelessWidget {
   const AddressScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final titleField = TextEditingController();
-    final detailsField = TextEditingController();
-
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
@@ -24,7 +24,6 @@ class AddressScreen extends StatelessWidget {
         centerTitle: true,
         title: Text(
           "قائمة العناوين",
-
           style: getBoldStyle(fontSize: 20, color: ColorManager.gradientDark),
         ),
       ),
@@ -44,69 +43,55 @@ class AddressScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 20.h),
 
-
                   Expanded(
-                    child: ListView.separated(
+                    child: cubit.savedAddresses.isEmpty
+                        ? Center(
+                      child: Text(
+                        "لا توجد عناوين مسجلة حالياً",
+                        style: getRegularStyle(fontSize: 14, color: Colors.grey),
+                      ),
+                    )
+                        : ListView.separated(
                       itemCount: cubit.savedAddresses.length,
                       separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                      itemBuilder: (_, i) => AddressItemCard(
-                        title: cubit.savedAddresses[i].title,
-                        description: cubit.savedAddresses[i].description,
-                      ),
+                      itemBuilder: (_, i) {
+                        final address = cubit.savedAddresses[i];
+                        return AddressItemCard(
+                          label: address.addressLabel,
+                          details: "${address.cityName ?? ''} - ${address.regionName ?? ''} - ${address.streetDetails}",
+                        );
+                      },
                     ),
                   ),
 
-
-                  if (cubit.isFormVisible)
-                    Container(
-                      margin: EdgeInsets.symmetric(vertical: 12.h),
-                      padding: EdgeInsets.all(14.w),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16.r),
-
-                        border: Border.all(color: ColorManager.gradientLight.withValues(alpha: 0.3)),
-                      ),
-                      child: Column(
-                        children: [
-                          TextField(
-                            controller: titleField,
-                            textDirection: TextDirection.rtl,
-                            decoration: const InputDecoration(
-                              hintText: "اسم العنوان (المنزل، العمل)",
-                              hintTextDirection: TextDirection.rtl,
-                            ),
-                          ),
-                          SizedBox(height: 8.h),
-                          TextField(
-                            controller: detailsField,
-                            textDirection: TextDirection.rtl,
-                            decoration: const InputDecoration(
-                              hintText: "تفاصيل العنوان بالكامل",
-                              hintTextDirection: TextDirection.rtl,
-                            ),
-                          ),
-                          SizedBox(height: 12.h),
-                          CustomButton(
-                            text: "حفظ العنوان في القائمة",
-                            backgroundColor: ColorManager.gradientDark,
-                            textColor: Colors.white,
-                            onPressed: () {
-                              cubit.saveAddress(title: titleField.text, details: detailsField.text);
-                              titleField.clear(); detailsField.clear();
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-
+                  SizedBox(height: 16.h),
 
                   CustomButton(
-                    text: cubit.isFormVisible ? "إلغاء الإدخال" : "إضافة عنوان جديد",
-
-                    backgroundColor: cubit.isFormVisible ? Colors.grey : ColorManager.gradientDark,
+                    text: "إضافة عنوان جديد",
+                    backgroundColor: ColorManager.gradientDark,
                     textColor: Colors.white,
-                    onPressed: () => cubit.toggleForm(),
+                    onPressed: () async {
+
+                      final LatLng? chosenLatLng = await Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const MapPickerScreen()),
+                      );
+
+                      if (chosenLatLng != null && context.mounted) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => BlocProvider.value(
+                              value: cubit,
+                              child: AddressDetailsScreen(
+                                latitude: chosenLatLng.latitude,
+                                longitude: chosenLatLng.longitude,
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                    },
                   ),
                 ],
               ),

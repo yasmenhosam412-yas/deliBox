@@ -44,10 +44,9 @@ class StoreCard extends StatelessWidget {
           ],
         ),
         child: Row(
-          textDirection: TextDirection.rtl, // دعم محاذاة RTL من اليمين لليسار
+          textDirection: TextDirection.rtl,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // 1. مربع اللوجو والصورة الجانبية مع شارة العروض والمفضلة
             Stack(
               clipBehavior: Clip.none,
               children: [
@@ -64,7 +63,6 @@ class StoreCard extends StatelessWidget {
                     child: Image.asset(imagePath, fit: BoxFit.cover),
                   ),
                 ),
-                // شارة Offers الخضراء أسفل اللوجو كالتصميم بالظبط
                 if (hasOffers)
                   Positioned(
                     bottom: -6.h,
@@ -83,7 +81,6 @@ class StoreCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                // قلب المفضلة العلوي الصغير
                 Positioned(
                   top: 4.h,
                   right: 4.w,
@@ -97,13 +94,11 @@ class StoreCard extends StatelessWidget {
             ),
             SizedBox(width: 14.w),
 
-            // 2. تفاصيل المطعم وبيانات التوصيل والتقييم
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 textDirection: TextDirection.rtl,
                 children: [
-                  // شارة الاستثنائي Exceptional البرتقالية إذا وجدت (مثل بوفالو برجر)
                   if (exceptionalTag != null)
                     Container(
                       margin: EdgeInsets.only(bottom: 4.h),
@@ -122,7 +117,6 @@ class StoreCard extends StatelessWidget {
                       ),
                     ),
 
-                  // اسم المطعم وشارة الـ pro البنفسجية الأنيقة كالتصميم
                   Row(
                     textDirection: TextDirection.rtl,
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -141,7 +135,6 @@ class StoreCard extends StatelessWidget {
                   ),
                   SizedBox(height: 6.h),
 
-                  // السطر الذهبي للبيانات الحسابية (التقييم 👈 الوقت 👈 سعر التوصيل)
                   Row(
                     textDirection: TextDirection.rtl,
                     mainAxisAlignment: MainAxisAlignment.end,

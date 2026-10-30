@@ -6,6 +6,13 @@ class Routes{
   static const String address = '/address';
   static const String customOrder = '/customOrder';
   static const String restaurantDetails = '/restaurantDetails';
+  static const String rate = '/rate';
+  static const String productDetails = "/productDetails";
+  static const String mapPicker = '/mapPicker';
+  static const String AddressDetails = '/AddressDetails';
+  static const String store = "/storeScreen";
+  static const String hatlyServices = '/hatlyServices';
+  static const String profile = '/profile';
 
 
 }

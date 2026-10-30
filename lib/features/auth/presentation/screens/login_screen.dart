@@ -77,6 +77,7 @@ class LoginScreen extends StatelessWidget {
                           backgroundColor: Colors.white,
                           textColor: ColorManager.gradientLight,
                           onPressed: () {
+                            Navigator.pushNamed(context, Routes.otp ,  arguments: authCubit.phoneController.text);
                             if (formKey.currentState!.validate()) {
                               authCubit.sendOtp();
                             }
