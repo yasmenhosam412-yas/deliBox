@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
-
 import '../../features/home/data/models/service_model.dart';
 import '../../features/product/data/models/product_item_model.dart';
 import '../../features/address/data/models/city_model.dart';
@@ -13,7 +12,7 @@ abstract class ApiService {
 
   // ==================== 1. City & Regions ====================
   @GET('/city')
-  Future<CityModel> getClientCity();
+  Future<dynamic> getClientCity();
 
   @GET('/cities/{cityId}/regions')
   Future<dynamic> getRegionsByCity(
@@ -21,27 +20,27 @@ abstract class ApiService {
       );
 
   // ==================== 2. Services & Stores ====================
-  @GET('/services')
+  @GET('services')
   Future<List<ServiceModel>> fetchServices();
 
-  @GET('/services/{serviceId}/stores')
+  @GET('services/{serviceId}/stores')
   Future<dynamic> getStoresByService(
-      @Path('serviceId') int serviceId,
+      @Path('serviceId') String serviceId,
       );
 
-  @GET('/services/{serviceId}/stores/{storeId}')
+  @GET('services/{serviceId}/stores/{storeId}')
   Future<dynamic> getStoresCategory(
-      @Path('serviceId') int serviceId,
-      @Path('storeId') int storeId,
+      @Path('serviceId') String serviceId,
+      @Path('storeId') String storeId,
       );
 
-  @GET('/services/{serviceId}/stores/{storeId}/products')
+  @GET('services/{serviceId}/stores/{storeId}/products')
   Future<List<ProductItemModel>> getProductsByServiceAndStore(
       @Path('serviceId') String serviceId,
       @Path('storeId') String storeId,
       );
 
-  @GET('/services/{serviceId}/stores/{storeId}/products/{productId}')
+  @GET('services/{serviceId}/stores/{storeId}/products/{productId}')
   Future<ProductItemModel> getProductDetails(
       @Path('serviceId') String serviceId,
       @Path('storeId') String storeId,

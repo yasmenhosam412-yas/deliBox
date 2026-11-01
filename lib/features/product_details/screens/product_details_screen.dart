@@ -163,7 +163,7 @@ class ProductDetailsScreen extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          // العداد (+ و -)
+
                           Container(
                             decoration: BoxDecoration(
                               color: Colors.grey[100],

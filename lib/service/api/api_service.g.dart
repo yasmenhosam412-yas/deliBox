@@ -23,12 +23,12 @@ class _ApiService implements ApiService {
   final ParseErrorLogger? errorLogger;
 
   @override
-  Future<CityModel> getClientCity() async {
+  Future<dynamic> getClientCity() async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<CityModel>(
+    final _options = _setStreamType<dynamic>(
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
@@ -38,14 +38,8 @@ class _ApiService implements ApiService {
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
-    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late CityModel _value;
-    try {
-      _value = CityModel.fromJson(_result.data!);
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options, response: _result);
-      rethrow;
-    }
+    final _result = await _dio.fetch(_options);
+    final _value = _result.data;
     return _value;
   }
 
@@ -80,7 +74,7 @@ class _ApiService implements ApiService {
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/services',
+            'services',
             queryParameters: queryParameters,
             data: _data,
           )
@@ -100,7 +94,7 @@ class _ApiService implements ApiService {
   }
 
   @override
-  Future<dynamic> getStoresByService(int serviceId) async {
+  Future<dynamic> getStoresByService(String serviceId) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
@@ -109,7 +103,7 @@ class _ApiService implements ApiService {
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/services/${serviceId}/stores',
+            'services/${serviceId}/stores',
             queryParameters: queryParameters,
             data: _data,
           )
@@ -121,7 +115,7 @@ class _ApiService implements ApiService {
   }
 
   @override
-  Future<dynamic> getStoresCategory(int serviceId, int storeId) async {
+  Future<dynamic> getStoresCategory(String serviceId, String storeId) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
@@ -130,7 +124,7 @@ class _ApiService implements ApiService {
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/services/${serviceId}/stores/${storeId}',
+            'services/${serviceId}/stores/${storeId}',
             queryParameters: queryParameters,
             data: _data,
           )
@@ -154,7 +148,7 @@ class _ApiService implements ApiService {
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/services/${serviceId}/stores/${storeId}/products',
+            'services/${serviceId}/stores/${storeId}/products',
             queryParameters: queryParameters,
             data: _data,
           )
@@ -189,7 +183,7 @@ class _ApiService implements ApiService {
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/services/${serviceId}/stores/${storeId}/products/${productId}',
+            'services/${serviceId}/stores/${storeId}/products/${productId}',
             queryParameters: queryParameters,
             data: _data,
           )

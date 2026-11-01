@@ -12,7 +12,7 @@ import '../../widgets/store_card.dart';
 
 class SubCategoryScreen extends StatelessWidget {
   final String categoryTitle;
-  final int serviceId;
+  final String serviceId;
 
   const SubCategoryScreen({
     super.key,
@@ -29,7 +29,7 @@ class SubCategoryScreen extends StatelessWidget {
     return BlocProvider(
       create: (context) => SubCategoryCubit(
         SubCategoryRepository(SubCategoryApiService()),
-      )..fetchStores(serviceId),
+      )..fetchStores( serviceId),
 
       child: Scaffold(
         backgroundColor: const Color(0xFFFDFDFD),
@@ -155,8 +155,11 @@ class SubCategoryScreen extends StatelessWidget {
                                 onTap: () {
                                   Navigator.pushNamed(
                                     context,
-                                    Routes.restaurantDetails,
-                                    arguments: {'serviceId': serviceId, 'storeId': store.id},
+                                    Routes.store,
+                                    arguments: {'serviceId': serviceId.toString(),
+                                      'storeId': store.id.toString(),
+                                      'storeName': store.name
+                                      },
                                   );
                                 },
                               );

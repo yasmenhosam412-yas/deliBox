@@ -1,4 +1,5 @@
 import 'package:deli_box/features/profile/presentation/screens/profile_screen.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../features/address/logic/address_cubit.dart';
@@ -9,14 +10,21 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_screen.dart';
 import '../../features/custom_order/logic/custom_order_cubit.dart';
 import '../../features/custom_order/presentation/screens/custom_order_screen.dart';
+import '../../features/home/data/repositories/sub_category_repository.dart';
+import '../../features/home/data/web_services/sub_category_api_service.dart';
 import '../../features/home/logic/home_cubit.dart';
+import '../../features/home/manager/sub_category_cubit.dart';
 import '../../features/home/presentation/screens/hatly_services_screen.dart';
 import '../../features/home/presentation/screens/main_layout.dart';
 import '../../features/home/presentation/screens/sub_category_screen.dart';
 import '../../features/product/presentation/screens/unified_products_screen.dart';
+import '../../features/profile/presentation/screens/wallet_screen.dart';
 import '../../features/rating/logic/rating_cubit.dart';
 import '../../features/rating/presentation/screens/rate_screen.dart';
+import '../../features/store/logic/store_screen_cubit.dart';
+import '../../features/store/repositories/store_screen_repository.dart';
 import '../../features/store/store_screen.dart';
+import '../../service/api/api_service.dart';
 import 'routes.dart';
 
 class RouteGenerator {
@@ -66,37 +74,30 @@ class RouteGenerator {
 
         if (argument is Map<String, dynamic>) {
           final String categoryTitle = argument['categoryTitle'] ?? '';
-          final int serviceId = argument['serviceId'] ?? 1;
+          final String serviceId = argument['serviceId'] ?? ''; // تم جعله String هنا
 
           return MaterialPageRoute(
-            builder: (_) => SubCategoryScreen(
-              categoryTitle: categoryTitle,
-              serviceId: serviceId,
-            ),
-          );
-        } else if (argument == "مطاعم وكافيهات") {
-          return MaterialPageRoute(
-            builder: (_) => const SubCategoryScreen(
-              categoryTitle: "مطاعم وكافيهات",
-              serviceId: 1,
-            ),
-          );
-        } else if (argument == "سوبر ماركت") {
-          return MaterialPageRoute(
-            builder: (_) => const SubCategoryScreen(
-              categoryTitle: "سوبر ماركت",
-              serviceId: 2,
-            ),
-          );
-        } else {
-          return MaterialPageRoute(
-            builder: (_) => UnifiedProductsScreen(
-              title: argument?.toString() ?? '',
-              serviceId: '',
-              storeId: '',
+            builder: (_) => BlocProvider(
+              create: (context) => SubCategoryCubit(
+                SubCategoryRepository(
+                  SubCategoryApiService(),
+                ),
+              )..fetchStores(serviceId),
+              child: SubCategoryScreen(
+                categoryTitle: categoryTitle,
+                serviceId:  serviceId, // تأكد أيضاً أن الـ SubCategoryScreen تستقبل String
+              ),
             ),
           );
         }
+
+        return _errorRoute();
+
+        return _errorRoute();
+
+        return _errorRoute();
+
+
 
       case Routes.rate:
         return MaterialPageRoute(
@@ -123,23 +124,30 @@ class RouteGenerator {
           ),
         );
 
-      case Routes.store:
+      case Routes.store: // أو Routes.restaurantDetails
         final args = settings.arguments;
 
-        int serviceId = 1;
-        int storeId = 1;
-
         if (args is Map<String, dynamic>) {
-          serviceId = args['serviceId'] ?? 1;
-          storeId = args['storeId'] ?? 1;
+          // استخدام toString() يحل المشكلة فوراً سواء كانت القيمة int أو String
+          final String serviceId = args['serviceId']?.toString() ?? '';
+          final String storeId = args['storeId']?.toString() ?? '';
+          final String storeName = args['storeName']?.toString() ?? '';
+
+          return MaterialPageRoute(
+            builder: (_) => BlocProvider(
+              create: (context) => StoreScreenCubit(
+                StoreScreenRepository(ApiService(Dio())),
+              )..fetchStoreData(serviceId, storeId),
+              child: StoreScreen(
+                serviceId: serviceId,
+                storeId: storeId,
+                storeName: storeName,
+              ),
+            ),
+          );
         }
 
-        return MaterialPageRoute(
-          builder: (_) => StoreScreen(
-             serviceId: serviceId,
-            storeId: storeId, storeName:'',
-          ),
-        );
+        return _errorRoute();
 
 
 
@@ -153,9 +161,16 @@ class RouteGenerator {
           builder: (_) => const ProfileScreen(),
         );
 
+      case Routes.wallet:
+        return MaterialPageRoute(
+          builder: (_) => const WalletScreen(),
+          settings: settings,
+        );
+
       default:
         return _errorRoute();
     }
+
   }
 
   static Route<dynamic> _errorRoute() {

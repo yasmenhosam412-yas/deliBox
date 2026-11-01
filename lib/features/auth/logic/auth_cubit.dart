@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'auth_state.dart';
 
 class AuthCubit extends Cubit<AuthState> {
@@ -10,10 +11,8 @@ class AuthCubit extends Cubit<AuthState> {
   final List<TextEditingController> otpControllers = List.generate(6, (_) => TextEditingController());
   final List<FocusNode> otpFocusNodes = List.generate(6, (_) => FocusNode());
 
-  //
   final Dio _dio = Dio();
-  final String _baseUrl = "http://192.168.1.49:8000/";
-
+  final String _baseUrl = "https://enable-overtly-dorsal.ngrok-free.dev/api/v1";
 
   static String? userToken;
 
@@ -30,7 +29,6 @@ class AuthCubit extends Cubit<AuthState> {
     return otpControllers.map((c) => c.text).join();
   }
 
-  //
   void sendOtp() async {
     emit(AuthLoading());
     try {
@@ -55,7 +53,6 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  //
   void verifyOtp() async {
     emit(AuthLoading());
     try {
@@ -70,11 +67,18 @@ class AuthCubit extends Cubit<AuthState> {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-
+        String? token;
         if (response.data['token'] != null) {
-          userToken = response.data['token'];
+          token = response.data['token'];
         } else if (response.data['data'] != null && response.data['data']['token'] != null) {
-          userToken = response.data['data']['token'];
+          token = response.data['data']['token'];
+        }
+
+        if (token != null) {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('auth_token', token);
+
+          userToken = token;
         }
 
         emit(OtpVerified());

@@ -22,8 +22,12 @@ class DioClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          // حط التوكن يدوياً هنا مباشرة وثابت
-          options.headers['Authorization'] = 'Bearer 4|4BDptM2dOx93OJGlIOa8qdP15ceRetaoyFhLyszG62ba7de2';
+          final prefs = await SharedPreferences.getInstance();
+          final token = prefs.getString('auth_token');
+
+          if (token != null && token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
 
           return handler.next(options);
         },

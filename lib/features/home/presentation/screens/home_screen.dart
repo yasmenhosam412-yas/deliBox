@@ -117,15 +117,14 @@ class HomeScreen extends StatelessWidget {
                               badgeText: service.badgeText,
                               tagText: service.tagText,
                               onTap: () {
-                                if (service.title == "صيدليات") {
-                                  Navigator.pushNamed(context, Routes.customOrder);
-                                } else {
-                                  Navigator.pushNamed(
-                                    context,
-                                    Routes.restaurantDetails,
-                                    arguments: service.title,
-                                  );
-                                }
+                                Navigator.pushNamed(
+                                  context,
+                                  Routes.restaurantDetails,
+                                  arguments: {
+                                    'categoryTitle': service.title, // اسم الخدمة (مثل مطاعم، سوبر ماركت...)
+                                    'serviceId': service.id,         // الـ ID الحقيقي القادم من الـ API (مثلاً 1, 2, 3...)
+                                  },
+                                );
                               },
                             )).toList(),
                           );

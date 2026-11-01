@@ -1,28 +1,10 @@
-import 'package:json_annotation/json_annotation.dart';
-
-part 'service_model.g.dart';
-
-@JsonSerializable()
 class ServiceModel {
-  @JsonKey(name: 'id')
   final String id;
-
-  @JsonKey(name: 'name')
   final String title;
-
-  @JsonKey(name: 'description')
   final String description;
-
-  @JsonKey(name: 'icon_url')
   final String imagePath;
-
-  @JsonKey(name: 'badge_text')
   final String badgeText;
-
-  @JsonKey(name: 'tag_text')
   final String tagText;
-
-  @JsonKey(name: 'is_pro')
   final bool isPro;
 
   ServiceModel({
@@ -35,7 +17,27 @@ class ServiceModel {
     this.isPro = false,
   });
 
-  factory ServiceModel.fromJson(Map<String, dynamic> json) => _$ServiceModelFromJson(json);
+  factory ServiceModel.fromJson(Map<String, dynamic> json) {
+    return ServiceModel(
+      id: json['id']?.toString() ?? '',
+      title: json['name']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      imagePath: json['icon_url']?.toString() ?? '',
+      badgeText: json['badge_text']?.toString() ?? '',
+      tagText: json['tag_text']?.toString() ?? '',
+      isPro: json['is_pro'] ?? false,
+    );
+  }
 
-  Map<String, dynamic> toJson() => _$ServiceModelToJson(this);
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': title,
+      'description': description,
+      'icon_url': imagePath,
+      'badge_text': badgeText,
+      'tag_text': tagText,
+      'is_pro': isPro,
+    };
+  }
 }

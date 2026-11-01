@@ -1,8 +1,11 @@
+import 'package:deli_box/features/store/repositories/store_screen_repository.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../service/api/api_service.dart';
 import '../product/presentation/widgets/product_grid_card.dart';
 import '../product_details/screens/product_details_screen.dart';
 
@@ -10,8 +13,8 @@ import 'logic/store_screen_cubit.dart';
 import 'logic/store_screen_state.dart';
 
 class StoreScreen extends StatelessWidget {
-  final int serviceId;
-  final int storeId;
+  final String serviceId;
+  final String storeId;
   final String storeName;
 
   const StoreScreen({
@@ -26,7 +29,9 @@ class StoreScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: BlocProvider(
-        create: (context) => StoreScreenCubit()..fetchStoreData(serviceId, storeId),
+        create: (context) => StoreScreenCubit(
+          StoreScreenRepository(ApiService(Dio())),
+        )..fetchStoreData(serviceId, storeId),
         child: Scaffold(
           backgroundColor: const Color(0xFFFDFDFD),
           body: BlocBuilder<StoreScreenCubit, StoreScreenState>(
@@ -159,7 +164,7 @@ class StoreScreen extends StatelessWidget {
                             itemCount: state.categories.length,
                             separatorBuilder: (_, __) => SizedBox(width: 8.w),
                             itemBuilder: (context, index) {
-                              final isSelected = index == 0; // افتراض الأول مختار للتجربة
+                              final isSelected = index == 0;
                               return GestureDetector(
                                 onTap: () {
                                   context.read<StoreScreenCubit>().filterByCategory(state.categories[index]);
@@ -186,7 +191,6 @@ class StoreScreen extends StatelessWidget {
                       ),
                     ),
 
-                    // 4. شبكة المنتجات (Products Grid) باستخدام ProductGridCard
                     state.products.isEmpty
                         ? SliverFillRemaining(
                       child: Center(
@@ -211,7 +215,6 @@ class StoreScreen extends StatelessWidget {
                             return ProductGridCard(
                               product: product,
                               onFavoriteTap: () {
-                                // تحديث حالة المفضلة
                               },
                               onAddTap: () {
                                 Navigator.push(
