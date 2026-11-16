@@ -1,5 +1,6 @@
-package com.example.deli_box
+package com.delibox.app
 
 import io.flutter.embedding.android.FlutterActivity
 
+@Suppress("UnusedMainParameter", "unused")
 class MainActivity : FlutterActivity()

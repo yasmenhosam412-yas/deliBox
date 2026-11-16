@@ -1,37 +1,47 @@
+import 'package:delibox/service/socket_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'core/app_bloc_observer.dart';
 import 'core/routes/route_generator.dart';
 import 'core/routes/routes.dart';
 import 'features/auth/logic/auth_cubit.dart';
+import 'features/favorite/logic/favorite_cubit.dart';
 
-void main() {
+Future<void> main() async {
   Bloc.observer = AppBlocObserver();
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // (اختياري) إذا كان المستخدم مسجل دخول بالفعل، يمكنك بدء الاتصال بالـ Socket فوراً عند فتحه للتطبيق
+  SharedPreferences prefs = await SharedPreferences.getInstance();
+  String? token = prefs.getString('auth_token');
+  if (token != null) {
+    NotificationSocketService().initNotificationSocket();
+  }
 
   runApp(const DeliBox());
 }
 
 class DeliBox extends StatelessWidget {
-  const DeliBox({super.key});
-
+  const DeliBox({Key? key}) : super(key: key);
   @override
   Widget build(BuildContext context) {
     return ScreenUtilInit(
       designSize: const Size(430, 932),
       minTextAdapt: true,
       splitScreenMode: true,
-
       builder: (context, child) {
-        return BlocProvider(
-          create: (context) => AuthCubit(),
+        return MultiBlocProvider(
+          providers: [
+            BlocProvider(create: (context) => AuthCubit()),
+            BlocProvider(create: (context) => FavoriteCubit()),
+          ],
           child: MaterialApp(
             title: 'DeliBox',
             debugShowCheckedModeBanner: false,
             initialRoute: Routes.login,
-
             onGenerateRoute: RouteGenerator.getRoute,
-
           ),
         );
       },

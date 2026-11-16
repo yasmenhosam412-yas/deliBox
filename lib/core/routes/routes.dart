@@ -14,6 +14,8 @@ class Routes{
   static const String hatlyServices = '/hatlyServices';
   static const String profile = '/profile';
   static const String wallet = '/wallet';
+  static const String updateProfile = '/update';
+  static const String favorite = '/favorite';
 
 
 }

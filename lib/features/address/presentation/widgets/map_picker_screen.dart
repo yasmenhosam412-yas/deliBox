@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../../core/resources/color_manager.dart';
 import '../../../../../core/resources/styles_manager.dart';
@@ -14,6 +15,46 @@ class MapPickerScreen extends StatefulWidget {
 class _MapPickerScreenState extends State<MapPickerScreen> {
   LatLng selectedLocation = const LatLng(30.0444, 31.2357);
   final MapController mapController = MapController();
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _determinePosition();
+  }
+
+  Future<void> _determinePosition() async {
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      setState(() => isLoading = false);
+      return;
+    }
+
+    permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        setState(() => isLoading = false);
+        return;
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      setState(() => isLoading = false);
+      return;
+    }
+
+    Position position = await Geolocator.getCurrentPosition();
+    setState(() {
+      selectedLocation = LatLng(position.latitude, position.longitude);
+      isLoading = false;
+    });
+
+    mapController.move(selectedLocation, 15.0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +63,9 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
         title: Text("اختر الموقع على الخريطة", style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark)),
         centerTitle: true,
       ),
-      body: Stack(
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator(color: ColorManager.gradientDark))
+          : Stack(
         children: [
           FlutterMap(
             mapController: mapController,
@@ -32,7 +75,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
               onPositionChanged: (position, hasGesture) {
                 if (hasGesture && position.center != null) {
                   setState(() {
-                    selectedLocation = position.center;
+                    selectedLocation = position.center!;
                   });
                 }
               },

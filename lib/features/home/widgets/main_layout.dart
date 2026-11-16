@@ -1,13 +1,12 @@
-import 'package:deli_box/features/cart/presentation/tabs/cart_tab.dart';
-import 'package:deli_box/features/favorite/presentation/tabs/favorite_tab.dart';
+import 'package:delibox/features/cart/presentation/tabs/cart_tab.dart';
+import 'package:delibox/features/favorite/presentation/tabs/favorite_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/widgets/custom_floating_nav_bar.dart';
-import '../../../profile/presentation/screens/profile_screen.dart';
-import '../../../profile/presentation/tabs/profile_tab.dart';
-import '../../logic/home_cubit.dart';
-import '../../logic/home_state.dart';
-import '../tabs/home_tab.dart';
+import '../../../core/widgets/custom_floating_nav_bar.dart';
+import '../../profile/presentation/tabs/profile_tab.dart';
+import '../logic/home_cubit.dart';
+import '../logic/home_state.dart';
+import '../presentation/tabs/home_tab.dart';
 
 class MainLayout extends StatelessWidget {
   const MainLayout({super.key});

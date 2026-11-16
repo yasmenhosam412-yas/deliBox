@@ -1,3 +1,4 @@
+import 'package:delibox/features/cart/models/cart_response_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/resources/color_manager.dart';
@@ -36,7 +37,7 @@ class CartSuccessAlert extends StatelessWidget {
 }
 
 class CartStoreCard extends StatelessWidget {
-  const CartStoreCard({super.key});
+  const CartStoreCard({super.key, CartStoreModel? store});
 
   @override
   Widget build(BuildContext context) {

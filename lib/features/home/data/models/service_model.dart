@@ -3,6 +3,7 @@ class ServiceModel {
   final String title;
   final String description;
   final String imagePath;
+  final String categoryType;
   final String badgeText;
   final String tagText;
   final bool isPro;
@@ -12,6 +13,7 @@ class ServiceModel {
     required this.title,
     required this.description,
     required this.imagePath,
+    required this.categoryType,
     required this.badgeText,
     required this.tagText,
     this.isPro = false,
@@ -23,6 +25,7 @@ class ServiceModel {
       title: json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       imagePath: json['icon_url']?.toString() ?? '',
+      categoryType: json['category_type']?.toString() ?? '',
       badgeText: json['badge_text']?.toString() ?? '',
       tagText: json['tag_text']?.toString() ?? '',
       isPro: json['is_pro'] ?? false,
@@ -35,6 +38,7 @@ class ServiceModel {
       'name': title,
       'description': description,
       'icon_url': imagePath,
+      'category_type': categoryType,
       'badge_text': badgeText,
       'tag_text': tagText,
       'is_pro': isPro,

@@ -2,12 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../models/cart_response_model.dart';
 
 class CartSummarySection extends StatelessWidget {
-  const CartSummarySection({super.key});
+  final List<CartItemModel> items;
+
+  const CartSummarySection({super.key, required this.items});
 
   @override
   Widget build(BuildContext context) {
+    double subTotal = 0.0;
+    for (var item in items) {
+      double unitPrice = double.tryParse(item.product?.unitPrice ?? '0') ?? 0.0;
+      subTotal += unitPrice * item.quantity;
+    }
+
+    const double deliveryFee = 15.0;
+    double total = subTotal + deliveryFee;
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(16.w),
@@ -23,20 +35,11 @@ class CartSummarySection extends StatelessWidget {
         children: [
           Text("ملخص الحساب", style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark)),
           SizedBox(height: 16.h),
-          _buildSummaryRow("المجموع الفرعي (2 منتج)", "30.00 ج.م"),
+          _buildSummaryRow("المجموع الفرعي (${items.length} عنصر)", "${subTotal.toStringAsFixed(2)} ج.م"),
           SizedBox(height: 8.h),
-          _buildSummaryRow("رسوم التوصيل السريع ⚡", "15.00 ج.م"),
+          _buildSummaryRow("رسوم التوصيل السريع ⚡", "$deliveryFee.00 ج.م"),
           SizedBox(height: 8.h),
           _buildSummaryRow("الضريبة المضافة (14%)", "مشمولة بالأسعار"),
-          SizedBox(height: 8.h),
-          Row(
-            textDirection: TextDirection.rtl,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text("كوبون الخصم (DELIBOX2025)", style: getRegularStyle(fontSize: 14, color: ColorManager.primaryGreen)),
-              Text("-20.00 ج.م", style: getBoldStyle(fontSize: 14, color: ColorManager.primaryGreen)),
-            ],
-          ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(),
@@ -46,7 +49,7 @@ class CartSummarySection extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text("الإجمالي النهائي للدفع", style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark)),
-              Text("25.00 ج.م", style: getBoldStyle(fontSize: 20, color: ColorManager.gradientDark)),
+              Text("${total.toStringAsFixed(2)} ج.م", style: getBoldStyle(fontSize: 20, color: ColorManager.gradientDark)),
             ],
           ),
         ],

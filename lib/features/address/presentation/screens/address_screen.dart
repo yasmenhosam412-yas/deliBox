@@ -4,15 +4,28 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/routes/routes.dart';
 import '../../../../core/widgets/custom_button.dart';
+import '../../../auth/logic/auth_cubit.dart';
 import '../../logic/address_cubit.dart';
 import '../../logic/address_state.dart';
 import '../widgets/address_item_card.dart';
 import '../widgets/map_picker_screen.dart';
 import 'address_details_screen.dart';
 
-class AddressScreen extends StatelessWidget {
+class AddressScreen extends StatefulWidget {
   const AddressScreen({super.key});
+
+  @override
+  State<AddressScreen> createState() => _AddressScreenState();
+}
+
+class _AddressScreenState extends State<AddressScreen> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<AddressCubit>().fetchAddresses();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,9 +69,23 @@ class AddressScreen extends StatelessWidget {
                       separatorBuilder: (_, __) => SizedBox(height: 12.h),
                       itemBuilder: (_, i) {
                         final address = cubit.savedAddresses[i];
-                        return AddressItemCard(
-                          label: address.addressLabel,
-                          details: "${address.cityName ?? ''} - ${address.regionName ?? ''} - ${address.streetDetails}",
+                        return InkWell(
+                          onTap: () {
+                            cubit.selectActiveAddress(address);
+                            Navigator.pushNamedAndRemoveUntil(
+                              context,
+                              Routes.home,
+                                  (route) => false,
+                            );
+                          },
+                          child: AddressItemCard(
+                            label: address.addressLabel,
+                            details: """
+${address.cityName ?? ''}
+${address.regionName ?? ''}
+${address.streetDetails}
+""",
+                          ),
                         );
                       },
                     ),
@@ -71,6 +98,7 @@ class AddressScreen extends StatelessWidget {
                     backgroundColor: ColorManager.gradientDark,
                     textColor: Colors.white,
                     onPressed: () async {
+                      final String userPhone = context.read<AuthCubit>().phoneController.text.trim();
 
                       final LatLng? chosenLatLng = await Navigator.push(
                         context,
@@ -78,7 +106,7 @@ class AddressScreen extends StatelessWidget {
                       );
 
                       if (chosenLatLng != null && context.mounted) {
-                        Navigator.push(
+                        await Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => BlocProvider.value(
@@ -86,10 +114,12 @@ class AddressScreen extends StatelessWidget {
                               child: AddressDetailsScreen(
                                 latitude: chosenLatLng.latitude,
                                 longitude: chosenLatLng.longitude,
+                                phoneNumber: userPhone,
                               ),
                             ),
                           ),
                         );
+                        cubit.fetchAddresses();
                       }
                     },
                   ),

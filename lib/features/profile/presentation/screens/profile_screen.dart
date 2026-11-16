@@ -1,175 +1,73 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/resources/color_manager.dart';
+import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/routes/routes.dart';
 import '../../logic/profile_cubit.dart';
 
-
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => ProfileCubit()..getProfileData(),
-      child: const ProfileView(),
-    );
-  }
-}
-
-class ProfileView extends StatefulWidget {
-  const ProfileView({Key? key}) : super(key: key);
-
-  @override
-  State<ProfileView> createState() => _ProfileViewState();
-}
-
-class _ProfileViewState extends State<ProfileView> {
-  final _formKey = GlobalKey<FormState>();
-  late TextEditingController _nameController;
-  late TextEditingController _phoneController;
-  late TextEditingController _ageController;
-  late TextEditingController _genderController;
-  late TextEditingController _emailController;
-
-  @override
-  void initState() {
-    super.initState();
-    _nameController = TextEditingController();
-    _phoneController = TextEditingController();
-    _ageController = TextEditingController();
-    _genderController = TextEditingController();
-    _emailController = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _phoneController.dispose();
-    _ageController.dispose();
-    _genderController.dispose();
-    _emailController.dispose();
-    super.dispose();
-  }
+  const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ColorManager.textWhite,
+      backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
-        backgroundColor: ColorManager.textWhite,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         title: Text(
-          'تعديل الملف الشخصي',
-          style: TextStyle(
-            color: ColorManager.backgroundBlack,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-
-          ),
+          "الملف الشخصي",
+          style: getBoldStyle(fontSize: 20, color: ColorManager.gradientDark),
         ),
-        iconTheme: IconThemeData(color: ColorManager.backgroundBlack),
       ),
-      body: BlocConsumer<ProfileCubit, ProfileState>(
-        listener: (context, state) {
-          if (state is ProfileUpdateSuccess) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: ColorManager.gradientDark,
-              ),
-            );
-          } else if (state is ProfileError) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-        },
+      body: BlocBuilder<ProfileCubit, ProfileState>(
         builder: (context, state) {
-          if (state is ProfileLoading) {
-            return Center(
-              child: CircularProgressIndicator(
-                color: ColorManager.gradientDark,
-              ),
-            );
-          }
-
+          Map<String, dynamic> userData = {};
           if (state is ProfileLoaded) {
-            _nameController.text = state.userData['name'] ?? '';
-            _phoneController.text = state.userData['phone'] ?? '';
-            _ageController.text = state.userData['age']?.toString() ?? '';
-            _genderController.text = state.userData['gender'] ?? '';
-            _emailController.text = state.userData['email'] ?? '';
+            userData = state.userData;
           }
 
           return Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                children: [
-                  _buildCustomTextField(
-                    label: 'اسم المستخدم',
-                    controller: _nameController,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildCustomTextField(
-                    label: 'رقم الهاتف',
-                    controller: _phoneController,
-                    readOnly: true,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildCustomTextField(
-                    label: 'العمر',
-                    controller: _ageController,
-                    keyboardType: TextInputType.number,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildCustomTextField(
-                    label: 'الجنس',
-                    controller: _genderController,
-                    suffixIcon: Icons.arrow_drop_down,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildCustomTextField(
-                    label: 'البريد الالكتروني',
-                    controller: _emailController,
-                  ),
-                  const SizedBox(height: 32),
-
-                  SizedBox(
-                    height: 50,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: ColorManager.gradientDark,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      onPressed: () {
-                        if (_formKey.currentState!.validate()) {
-                          context.read<ProfileCubit>().updateProfileData(
-                            name: _nameController.text,
-                            email: _emailController.text,
-                            phone: _phoneController.text,
-                          );
-                        }
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+            child: Column(
+              textDirection: TextDirection.rtl,
+              children: [
+                _buildProfileItem(
+                  icon: Icons.person_outline_rounded,
+                  title: "تعديل الملف الشخصي",
+                  onTap: () {
+                    Navigator.pushNamed(
+                      context,
+                      Routes.updateProfile,
+                      arguments: {
+                        'cubit': context.read<ProfileCubit>(),
+                        'phoneNumber': userData['phone'] ?? '',
                       },
-                      child: Text(
-                        'حفظ التعديلات',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: ColorManager.textWhite,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                    );
+                  },
+                ),
+                SizedBox(height: 12.h),
+
+                _buildProfileItem(
+                  icon: Icons.location_on_outlined,
+                  title: "قائمة العناوين",
+                  onTap: () {
+                    Navigator.pushNamed(context, Routes.address);
+                  },
+                ),
+                SizedBox(height: 12.h),
+
+                // 3. المحفظة
+                _buildProfileItem(
+                  icon: Icons.account_balance_wallet_outlined,
+                  title: "المحفظة",
+                  onTap: () {
+                    Navigator.pushNamed(context, Routes.wallet);
+                  },
+                ),
+              ],
             ),
           );
         },
@@ -177,50 +75,43 @@ class _ProfileViewState extends State<ProfileView> {
     );
   }
 
-  Widget _buildCustomTextField({
-    required String label,
-    required TextEditingController controller,
-    bool readOnly = false,
-    TextInputType? keyboardType,
-    IconData? suffixIcon,
+  Widget _buildProfileItem({
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: ColorManager.backgroundBlack,
-          ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12.r),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12.r),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: controller,
-          readOnly: readOnly,
-          keyboardType: keyboardType,
-          textAlign: TextAlign.right,
-          decoration: InputDecoration(
-            suffixIcon: suffixIcon != null ? Icon(suffixIcon, color: ColorManager.backgroundBlack) : null,
-            filled: true,
-            fillColor: ColorManager.textWhite,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: ColorManager.backgroundBlack),
+        child: Row(
+          textDirection: TextDirection.rtl,
+          children: [
+            Icon(icon, color: ColorManager.gradientDark, size: 22),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                title,
+                style: getBoldStyle(fontSize: 15, color: Colors.black),
+                textDirection: TextDirection.rtl,
+              ),
             ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: ColorManager.backgroundBlack),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: ColorManager.gradientDark, width: 1.5),
-            ),
-          ),
+            const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

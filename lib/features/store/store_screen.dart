@@ -1,8 +1,8 @@
-import 'package:deli_box/features/store/repositories/store_screen_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../service/api/api_service.dart';
@@ -11,6 +11,7 @@ import '../product_details/screens/product_details_screen.dart';
 
 import 'logic/store_screen_cubit.dart';
 import 'logic/store_screen_state.dart';
+import 'repositories/store_screen_repository.dart';
 
 class StoreScreen extends StatelessWidget {
   final String serviceId;
@@ -30,7 +31,7 @@ class StoreScreen extends StatelessWidget {
       textDirection: TextDirection.rtl,
       child: BlocProvider(
         create: (context) => StoreScreenCubit(
-          StoreScreenRepository(ApiService(Dio())),
+          StoreScreenRepository(ApiService(DioClient().dio)),
         )..fetchStoreData(serviceId, storeId),
         child: Scaffold(
           backgroundColor: const Color(0xFFFDFDFD),
@@ -42,15 +43,20 @@ class StoreScreen extends StatelessWidget {
                 );
               } else if (state is StoreScreenError) {
                 return Center(
-                  child: Text(
-                    state.message,
-                    style: getRegularStyle(fontSize: 14, color: Colors.red),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24.w),
+                    child: Text(
+                      state.message,
+                      style: getRegularStyle(fontSize: 14, color: Colors.red),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 );
               } else if (state is StoreScreenSuccess) {
                 return CustomScrollView(
                   physics: const BouncingScrollPhysics(),
                   slivers: [
+                    // 1. صورة المتجر من الـ API
                     SliverAppBar(
                       expandedHeight: 200.h,
                       pinned: true,
@@ -61,9 +67,15 @@ class StoreScreen extends StatelessWidget {
                         background: Stack(
                           fit: StackFit.expand,
                           children: [
-                            Image.asset(
-                              "assets/images/market.png",
+                            Image.network(
+                              "https://example.com/logos/carrefour.png",
                               fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Image.asset(
+                                  "assets/images/market.png",
+                                  fit: BoxFit.cover,
+                                );
+                              },
                             ),
                             DecoratedBox(
                               decoration: BoxDecoration(
@@ -164,10 +176,12 @@ class StoreScreen extends StatelessWidget {
                             itemCount: state.categories.length,
                             separatorBuilder: (_, __) => SizedBox(width: 8.w),
                             itemBuilder: (context, index) {
-                              final isSelected = index == 0;
+                              final categoryName = state.categories[index];
+                              final isSelected = state.selectedCategory == categoryName;
+
                               return GestureDetector(
                                 onTap: () {
-                                  context.read<StoreScreenCubit>().filterByCategory(state.categories[index]);
+                                  context.read<StoreScreenCubit>().filterByCategory(categoryName);
                                 },
                                 child: Container(
                                   padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
@@ -177,7 +191,7 @@ class StoreScreen extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(20.r),
                                   ),
                                   child: Text(
-                                    state.categories[index],
+                                    categoryName,
                                     style: getMediumStyle(
                                       fontSize: 13,
                                       color: isSelected ? Colors.white : ColorManager.gradientDark,
@@ -191,6 +205,7 @@ class StoreScreen extends StatelessWidget {
                       ),
                     ),
 
+                    // 4. عرض المنتجات الخاصة بالمتاجر
                     state.products.isEmpty
                         ? SliverFillRemaining(
                       child: Center(
@@ -214,13 +229,18 @@ class StoreScreen extends StatelessWidget {
                             final product = state.products[index];
                             return ProductGridCard(
                               product: product,
-                              onFavoriteTap: () {
-                              },
+                              serviceId: serviceId, // 👈 تمرير معرف الخدمة الصحيح
+                              storeId: storeId,     // 👈 تمرير معرف المتجر الصحيح
+                              onFavoriteTap: () {},
                               onAddTap: () {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (_) => ProductDetailsScreen(product: product),
+                                    builder: (_) => ProductDetailsScreen(
+                                      serviceId: serviceId,
+                                      storeId: storeId,
+                                      productId: product.id,
+                                    ),
                                   ),
                                 );
                               },

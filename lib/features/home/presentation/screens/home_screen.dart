@@ -5,19 +5,19 @@ import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
 
+import '../../../address/logic/address_cubit.dart';
+import '../../../address/logic/address_state.dart';
 import '../../data/models/service_model.dart';
 import '../../logic/home_cubit.dart';
 import '../../logic/home_state.dart';
 import '../../widgets/home_promo_banner.dart';
 import '../../widgets/service_card_item.dart';
 
-
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-
     context.read<HomeCubit>().getServices();
 
     return Scaffold(
@@ -29,6 +29,54 @@ class HomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               SizedBox(height: 10.h),
+
+              BlocBuilder<AddressCubit, AddressState>(
+                builder: (context, state) {
+                  final addressCubit = context.read<AddressCubit>();
+
+                  if (addressCubit.selectedAddress == null && addressCubit.savedAddresses.isNotEmpty) {
+                    addressCubit.selectedAddress = addressCubit.savedAddresses.first;
+                  }
+
+                  final activeAddress = addressCubit.selectedAddress;
+
+                  final displayText = activeAddress != null
+                      ? "${activeAddress.addressLabel}: ${activeAddress.streetDetails}"
+                      : "جاري تحميل العنوان...";
+
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.pushNamed(context, Routes.address);
+                    },
+                    child: Container(
+
+                      child: Row(
+                        textDirection: TextDirection.rtl,
+                        children: [
+                          const Icon(Icons.location_on_rounded, color: Colors.redAccent, size: 22),
+                          SizedBox(width: 8.w),
+                          Text(
+                            "توصيل إلى: ",
+                            style: getBoldStyle(fontSize: 13, color: ColorManager.gradientDark),
+                          ),
+                          Expanded(
+                            child: Text(
+                              displayText,
+                              style: getRegularStyle(fontSize: 12, color: Colors.black54),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textDirection: TextDirection.rtl,
+                            ),
+                          ),
+                          const Icon(Icons.arrow_back_ios_rounded, size: 14, color: Colors.grey),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+
+              SizedBox(height: 16.h),
 
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -71,7 +119,6 @@ class HomeScreen extends StatelessWidget {
                           current is HomeServicesSuccess ||
                           current is HomeServicesError,
                       builder: (context, state) {
-
                         if (state is HomeServicesLoading) {
                           return SizedBox(
                             height: 200.h,
@@ -121,8 +168,8 @@ class HomeScreen extends StatelessWidget {
                                   context,
                                   Routes.restaurantDetails,
                                   arguments: {
-                                    'categoryTitle': service.title, // اسم الخدمة (مثل مطاعم، سوبر ماركت...)
-                                    'serviceId': service.id,         // الـ ID الحقيقي القادم من الـ API (مثلاً 1, 2, 3...)
+                                    'categoryTitle': service.title,
+                                    'serviceId': service.id,
                                   },
                                 );
                               },
@@ -133,7 +180,6 @@ class HomeScreen extends StatelessWidget {
                         return const SizedBox.shrink();
                       },
                     ),
-
                     SizedBox(height: 20.h),
                   ],
                 ),

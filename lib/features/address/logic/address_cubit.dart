@@ -1,5 +1,6 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../data/models/adress_model.dart';
+import '../data/models/address_model.dart';
 import '../data/models/city_model.dart';
 import '../data/models/region_model.dart';
 import '../service/address_remote_data_source.dart';
@@ -16,13 +17,20 @@ class AddressCubit extends Cubit<AddressState> {
   List<RegionModel> regions = [];
   List<AddressModel> savedAddresses = [];
 
+  AddressModel? selectedAddress;
+
+  void selectActiveAddress(AddressModel address) {
+    selectedAddress = address;
+    emit(AddressActiveSelectedState(address));
+  }
+
   void fetchCities() async {
     emit(AddressLoadingState());
     try {
       cities = await dataSource.getCities();
       emit(CitiesLoadedState(cities));
     } catch (e) {
-      emit(AddressErrorState(e.toString()));
+      emit(AddressErrorState(_errorMessage(e)));
     }
   }
 
@@ -32,7 +40,25 @@ class AddressCubit extends Cubit<AddressState> {
       regions = await dataSource.getRegions(cityId);
       emit(RegionsLoadedState(regions));
     } catch (e) {
-      emit(AddressErrorState(e.toString()));
+      emit(AddressErrorState(_errorMessage(e)));
+    }
+  }
+
+  void fetchAddresses() async {
+    emit(AddressLoadingState());
+    try {
+      savedAddresses = await dataSource.getAddresses();
+
+      if (selectedAddress == null && savedAddresses.isNotEmpty) {
+        selectedAddress = savedAddresses.firstWhere(
+              (addr) => addr.isDefault,
+          orElse: () => savedAddresses.first,
+        );
+      }
+
+      emit(AddressesLoadedState(List<AddressModel>.from(savedAddresses)));
+    } catch (e) {
+      emit(AddressErrorState(_errorMessage(e)));
     }
   }
 
@@ -43,7 +69,29 @@ class AddressCubit extends Cubit<AddressState> {
       savedAddresses.add(model);
       emit(AddressSuccessState());
     } catch (e) {
-      emit(AddressErrorState(e.toString()));
+      emit(AddressErrorState(_errorMessage(e)));
     }
+  }
+
+  void deleteAddress(int addressId) async {
+    emit(AddressLoadingState());
+    try {
+      await dataSource.deleteAddress(addressId);
+      savedAddresses.removeWhere((address) => address.id == addressId);
+      emit(AddressesLoadedState(List<AddressModel>.from(savedAddresses)));
+    } catch (e) {
+      emit(AddressErrorState(_errorMessage(e)));
+    }
+  }
+
+  String _errorMessage(Object error) {
+    if (error is DioException) {
+      final data = error.response?.data;
+      if (data is Map && data['message'] != null) {
+        return data['message'].toString();
+      }
+      return 'فشل الاتصال بالسيرفر';
+    }
+    return error.toString();
   }
 }

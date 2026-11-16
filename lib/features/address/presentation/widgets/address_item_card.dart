@@ -5,12 +5,14 @@ import '../../../../core/resources/styles_manager.dart';
 
 class AddressItemCard extends StatelessWidget {
   final String label, details;
+  final bool isDefault;
   final VoidCallback? onDelete;
 
   const AddressItemCard({
     super.key,
     required this.label,
     required this.details,
+    this.isDefault = false,
     this.onDelete,
   });
 
@@ -18,37 +20,49 @@ class AddressItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(14.w),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           )
         ],
       ),
       child: Row(
         textDirection: TextDirection.rtl,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Icon(Icons.location_on_rounded, color: ColorManager.gradientDark, size: 26),
-          SizedBox(width: 12.w),
+          const Icon(Icons.location_on_rounded, color: ColorManager.gradientDark, size: 22),
+          SizedBox(width: 10.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               textDirection: TextDirection.rtl,
               children: [
-                Text(
-                  label,
-                  style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: getBoldStyle(fontSize: 14, color: ColorManager.gradientDark),
+                      ),
+                    ),
+                    if (isDefault)
+                      Text(
+                        "افتراضي",
+                        style: getBoldStyle(fontSize: 11, color: ColorManager.primaryGreen),
+                      ),
+                  ],
                 ),
-                SizedBox(height: 4.h),
+                SizedBox(height: 2.h),
                 Text(
                   details,
-                  style: getRegularStyle(fontSize: 13, color: Colors.black87),
-                  maxLines: 2,
+                  style: getRegularStyle(fontSize: 12, color: Colors.black87),
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -56,7 +70,9 @@ class AddressItemCard extends StatelessWidget {
           ),
           if (onDelete != null)
             IconButton(
-              icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 22),
+              constraints: const BoxConstraints(),
+              padding: EdgeInsets.zero,
+              icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
               onPressed: onDelete,
             ),
         ],

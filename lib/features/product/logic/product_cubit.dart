@@ -1,7 +1,8 @@
-import 'package:deli_box/features/product/logic/product_state.dart';
+import 'package:delibox/features/product/logic/product_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:deli_box/core/network/dio_client.dart';
+import 'package:delibox/core/network/dio_client.dart';
 import '../../../service/api/api_service.dart';
+import '../data/models/product_item_model.dart';
 
 class ProductCubit extends Cubit<ProductState> {
   final ApiService _apiService = ApiService(DioClient().dio);
@@ -14,17 +15,31 @@ class ProductCubit extends Cubit<ProductState> {
   }) async {
     emit(ProductLoadingState());
     try {
-      final products = await _apiService.getProductsByServiceAndStore(
+      final response = await _apiService.getProductsByServiceAndStore(
         serviceId,
         storeId,
       );
+
+      dynamic productsData = response;
+      if (response is Map) {
+        productsData = response['data'] ?? response['products'] ?? [];
+      }
+
+      if (productsData is! List) {
+        throw const FormatException('استجابة المنتجات غير متوقعة');
+      }
+
+      final List<ProductItemModel> products = (productsData as List)
+          .map((json) => ProductItemModel.fromJson(Map<String, dynamic>.from(json)))
+          .toList();
+
       emit(ProductsLoadedState(products: products));
     } catch (e) {
       emit(ProductErrorState(message: e.toString()));
     }
   }
 
-  Future<void> fetchProductDetails({
+  Future<void> getProductDetails({
     required String serviceId,
     required String storeId,
     required String productId,

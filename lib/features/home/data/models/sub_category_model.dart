@@ -20,10 +20,15 @@ class StoreItemModel {
   });
 
   factory StoreItemModel.fromJson(Map<String, dynamic> json) {
+    print('StoreItem Raw JSON: $json');
+
+    final rawId = json['id'] ?? json['store_id'] ?? json['storeId'] ?? json['store_code'];
+    final id = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '') ?? 0;
+
     return StoreItemModel(
-      id: json['id'] ?? 0,
-      name: json['name'] ?? '',
-      imagePath: json['image_url'] ?? json['logo_url'] ?? '',
+      id: id,
+      name: json['name']?.toString() ?? '',
+      imagePath: json['image_url'] ?? json['logo_url'] ?? json['image'] ?? '',
       rating: double.tryParse(json['rating']?.toString() ?? '0.0') ?? 0.0,
       deliveryTime: json['delivery_time']?.toString() ?? '20-30 mins',
       deliveryPrice: double.tryParse(json['delivery_price']?.toString() ?? '0.0') ?? 0.0,

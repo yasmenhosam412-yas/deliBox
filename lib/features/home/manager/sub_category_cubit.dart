@@ -1,5 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart'; // <--- أضف هذا السطر
-import 'package:deli_box/features/home/manager/sub_category_state.dart';
+import 'package:delibox/features/home/manager/sub_category_state.dart';
 import '../data/repositories/sub_category_repository.dart';
 
 class SubCategoryCubit extends Cubit<SubCategoryState> {

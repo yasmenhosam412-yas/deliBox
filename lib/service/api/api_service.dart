@@ -1,65 +1,57 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
+import '../../features/cart/models/cart_response_model.dart';
 import '../../features/home/data/models/service_model.dart';
 import '../../features/product/data/models/product_item_model.dart';
-import '../../features/address/data/models/city_model.dart';
+import '../../features/store/models/store_response_model.dart';
 
 part 'api_service.g.dart';
 
-@RestApi(baseUrl: "https://enable-overtly-dorsal.ngrok-free.dev/api/v1/client/")
+@RestApi(baseUrl: "https://enable-overtly-dorsal.ngrok-free.dev/api/v1/client")
 abstract class ApiService {
   factory ApiService(Dio dio, {String baseUrl}) = _ApiService;
 
-  // ==================== 1. City & Regions ====================
+  // --- المدن والمناطق ---
   @GET('/city')
   Future<dynamic> getClientCity();
 
   @GET('/cities/{cityId}/regions')
-  Future<dynamic> getRegionsByCity(
-      @Path('cityId') int cityId,
-      );
+  Future<dynamic> getRegionsByCity(@Path('cityId') int cityId);
 
-  // ==================== 2. Services & Stores ====================
-  @GET('services')
-  Future<List<ServiceModel>> fetchServices();
+  // --- الخدمات والمتاجر ---
+  @GET('/services')
+  Future<dynamic> fetchServices(); // 👈 تعديل لتجنب إيرور الـ Cast المباشر
 
-  @GET('services/{serviceId}/stores')
-  Future<dynamic> getStoresByService(
-      @Path('serviceId') String serviceId,
-      );
+  @GET('/services/{serviceId}/stores')
+  Future<dynamic> getStoresByService(@Path('serviceId') serviceId);
 
-  @GET('services/{serviceId}/stores/{storeId}')
-  Future<dynamic> getStoresCategory(
+  @GET('/services/{serviceId}/stores/{storeId}')
+  Future<StoreResponseModel> getStoresCategory(
       @Path('serviceId') String serviceId,
       @Path('storeId') String storeId,
       );
 
-  @GET('services/{serviceId}/stores/{storeId}/products')
-  Future<List<ProductItemModel>> getProductsByServiceAndStore(
+  @GET('/services/{serviceId}/stores/{storeId}/products')
+  Future<dynamic> getProductsByServiceAndStore(
       @Path('serviceId') String serviceId,
       @Path('storeId') String storeId,
       );
 
-  @GET('services/{serviceId}/stores/{storeId}/products/{productId}')
+  @GET('/services/{serviceId}/stores/{storeId}/products/{productId}')
   Future<ProductItemModel> getProductDetails(
       @Path('serviceId') String serviceId,
       @Path('storeId') String storeId,
       @Path('productId') String productId,
       );
-
-  // ==================== 3. Addresses ====================
+  // --- العناوين ---
   @POST('/addresses')
-  Future<dynamic> addAddress(
-      @Body() Map<String, dynamic> body,
-      );
+  Future<dynamic> addAddress(@Body() Map<String, dynamic> body);
 
   @GET('/addresses')
   Future<dynamic> getAddresses();
 
   @GET('/addresses/{addressId}')
-  Future<dynamic> editAddress(
-      @Path('addressId') int addressId,
-      );
+  Future<dynamic> editAddress(@Path('addressId') int addressId);
 
   @PUT('/addresses/{addressId}')
   Future<dynamic> updateAddress(
@@ -68,20 +60,15 @@ abstract class ApiService {
       );
 
   @DELETE('/addresses/{addressId}')
-  Future<dynamic> deleteAddress(
-      @Path('addressId') int addressId,
-      );
+  Future<dynamic> deleteAddress(@Path('addressId') int addressId);
 
-  // ==================== 4. Profile ====================
+  // --- الملف الشخصي والإشعارات ---
   @GET('/profile')
   Future<dynamic> getProfile();
 
   @PUT('/profile')
-  Future<dynamic> updateProfile(
-      @Body() Map<String, dynamic> body,
-      );
+  Future<dynamic> updateProfile(@Body() Map<String, dynamic> body);
 
-  // ==================== 5. Notifications ====================
   @GET('/notifications')
   Future<dynamic> getNotifications();
 
@@ -90,17 +77,40 @@ abstract class ApiService {
       @Path('notificationId') int notificationId,
       );
 
-  // ==================== 6. Cart & Orders ====================
+  // --- السلة (Cart) ---
+  @GET('/cart')
+  Future<CartResponseModel> getCart();
+
   @POST('/cart/items')
-  Future<dynamic> addToCart({
-    @Body() required Map<String, dynamic> body,
-  });
+  Future<dynamic> addToCart({@Body() required Map<String, dynamic> body});
 
   @DELETE('/cart/items/{itemId}')
-  Future<dynamic> removeCartItem(
-      @Path('itemId') String itemId,
-      );
+  Future<dynamic> removeCartItem(@Path('itemId') String itemId);
 
   @DELETE('/cart')
   Future<dynamic> clearCart();
+
+  // --- الطلبات وتأكيد الدفع (Orders & Checkout) ---
+  @POST('/orders')
+  Future<dynamic> createOrder({@Body() required Map<String, dynamic> body});
+
+  // --- الطلبات الخاصة (Custom Orders) ---
+  @POST('/custom-orders/uploads')
+  Future<dynamic> createUploadUrl();
+
+  @POST('/custom-orders')
+  Future<dynamic> createCustomOrder({@Body() required Map<String, dynamic> body});
+
+  // --- التقييمات (Ratings) ---
+  @POST('/orders/{orderId}/ratings/store')
+  Future<dynamic> rateStore(
+      @Path('orderId') int orderId,
+      @Body() Map<String, dynamic> body,
+      );
+
+  @POST('/orders/{orderId}/ratings/driver')
+  Future<dynamic> rateDriver(
+      @Path('orderId') int orderId,
+      @Body() Map<String, dynamic> body,
+      );
 }

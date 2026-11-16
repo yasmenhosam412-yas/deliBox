@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
-import '../../data/models/adress_model.dart';
+import '../../data/models/address_model.dart';
 import '../../data/models/city_model.dart';
 import '../../data/models/region_model.dart';
 import '../../logic/address_cubit.dart';
@@ -13,8 +13,14 @@ import '../widgets/address_form_widget.dart';
 class AddressDetailsScreen extends StatefulWidget {
   final double latitude;
   final double longitude;
+  final String phoneNumber;
 
-  const AddressDetailsScreen({super.key, required this.latitude, required this.longitude});
+  const AddressDetailsScreen({
+    super.key,
+    required this.latitude,
+    required this.longitude,
+    required this.phoneNumber,
+  });
 
   @override
   State<AddressDetailsScreen> createState() => _AddAddressDetailsScreenState();
@@ -36,6 +42,20 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
   void initState() {
     super.initState();
     context.read<AddressCubit>().fetchCities();
+
+    phoneController.text = widget.phoneNumber;
+  }
+
+  @override
+  void dispose() {
+    labelController.dispose();
+    phoneController.dispose();
+    landmarkController.dispose();
+    streetController.dispose();
+    buildingController.dispose();
+    floorController.dispose();
+    apartmentController.dispose();
+    super.dispose();
   }
 
   @override
@@ -54,7 +74,6 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
       body: BlocConsumer<AddressCubit, AddressState>(
         listener: (context, state) {
           if (state is AddressSuccessState) {
-
             Navigator.pushNamedAndRemoveUntil(
               context,
               Routes.home,
@@ -65,7 +84,8 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
               SnackBar(content: Text(state.message), backgroundColor: Colors.red),
             );
           }
-        },        builder: (context, state) {
+        },
+        builder: (context, state) {
           final cubit = context.read<AddressCubit>();
           bool isLoading = state is AddressLoadingState;
 
@@ -99,7 +119,10 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
             onSubmit: () {
               if (selectedRegion == null) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("الرجاء اختيار المدينة والمنطقة"), backgroundColor: Colors.orange),
+                  const SnackBar(
+                    content: Text("الرجاء اختيار المدينة والمنطقة"),
+                    backgroundColor: Colors.orange,
+                  ),
                 );
                 return;
               }
@@ -107,7 +130,7 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
               final addressModel = AddressModel(
                 regionId: selectedRegion!.id,
                 addressLabel: labelController.text,
-                streetDetails: "${streetController.text} - مبنى: ${buildingController.text} - طابق: ${floorController.text}",
+                streetDetails: "${streetController.text} - مبنى: ${buildingController.text}\nطابق: ${floorController.text}",
                 latitude: widget.latitude,
                 longitude: widget.longitude,
                 landmark: landmarkController.text,

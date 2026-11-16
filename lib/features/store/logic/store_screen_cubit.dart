@@ -8,30 +8,46 @@ class StoreScreenCubit extends Cubit<StoreScreenState> {
 
   StoreScreenCubit(this._repository) : super(StoreScreenInitial());
 
+  List<ProductItemModel> _allProducts = [];
+
   void fetchStoreData(String serviceId, String storeId) async {
     emit(StoreScreenLoading());
     try {
-      // 1. جلب تفاصيل المتجر والأقسام الحقيقية باستخدام الدالة الجديدة
       final storeResponse = await _repository.getStoreDetails(serviceId, storeId);
+      _allProducts = await _repository.getProducts(serviceId, storeId);
 
-      // 2. جلب المنتجات الخاصة بالمتجر
-      final products = await _repository.getProducts(serviceId, storeId);
-
-      // 3. استخراج أسماء الأقسام الحقيقية من الـ Response مع إضافة "الكل" في البداية
       List<String> categories = ["الكل"];
-      for (var cat in storeResponse.data.categories) {
+      for (var cat in storeResponse.categories) {
         categories.add(cat.name);
       }
 
-      // 4. إرسال البيانات بنجاح للشاشة
-      emit(StoreScreenSuccess(categories: categories, products: products));
-
+      emit(StoreScreenSuccess(
+        categories: categories,
+        products: _allProducts,
+        selectedCategory: "الكل",
+      ));
     } catch (e) {
       emit(StoreScreenError(e.toString()));
     }
   }
 
   void filterByCategory(String categoryName) {
-    // منطق تصفية المنتجات حسب القسم عند الضغط عليه
+    if (state is StoreScreenSuccess) {
+      final currentState = state as StoreScreenSuccess;
+
+      List<ProductItemModel> filteredProducts;
+      if (categoryName == "الكل") {
+        filteredProducts = _allProducts;
+      } else {
+        filteredProducts = _allProducts.where((product) {
+          return true; // عدلها حسب حقل القسم في موديل المنتج لديك إن وجد
+        }).toList();
+      }
+
+      emit(currentState.copyWith(
+        selectedCategory: categoryName,
+        products: filteredProducts,
+      ));
+    }
   }
 }

@@ -1,0 +1,75 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/resources/color_manager.dart';
+import '../../../../core/resources/styles_manager.dart';
+import '../models/cart_response_model.dart';
+
+class CartStoreCard extends StatelessWidget {
+  final CartStoreModel? store;
+
+  const CartStoreCard({super.key, required this.store});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        textDirection: TextDirection.rtl,
+        children: [
+          Container(
+            width: 50.w,
+            height: 50.w,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 6),
+              ],
+            ),
+            child: const Icon(Icons.storefront_rounded, color: ColorManager.gradientDark),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              textDirection: TextDirection.rtl,
+              children: [
+                Text(
+                  store?.name ?? "المتجر",
+                  style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark),
+                ),
+                SizedBox(height: 4.h),
+                Text("توصيل سريع", style: getRegularStyle(fontSize: 12, color: Colors.grey)),
+              ],
+            ),
+          ),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20.r),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.access_time_filled_rounded, color: ColorManager.accentOrange, size: 16),
+                SizedBox(width: 4.w),
+                Text("20-30 دقيقة", style: getBoldStyle(fontSize: 11, color: Colors.black)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

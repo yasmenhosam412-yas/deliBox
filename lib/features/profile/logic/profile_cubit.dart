@@ -1,53 +1,41 @@
-import 'package:deli_box/core/network/dio_client.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../repositories/profile_repository.dart';
 
-import '../../../service/api/api_service.dart';
-
-part 'profile_state.dart';
+abstract class ProfileState {}
+class ProfileInitial extends ProfileState {}
+class ProfileLoading extends ProfileState {}
+class ProfileLoaded extends ProfileState {
+  final Map<String, dynamic> userData;
+  ProfileLoaded(this.userData);
+}
+class ProfileUpdateSuccess extends ProfileState {}
+class ProfileError extends ProfileState {
+  final String message;
+  ProfileError(this.message);
+}
 
 class ProfileCubit extends Cubit<ProfileState> {
-  final ApiService _apiService = ApiService(DioClient().dio);
+  final ProfileRepository _repository;
 
-  ProfileCubit() : super(ProfileInitial());
+  ProfileCubit(this._repository) : super(ProfileInitial());
 
   void getProfileData() async {
     emit(ProfileLoading());
     try {
-
-      await Future.delayed(const Duration(milliseconds: 800));
-
-      // ✨ بيانات وهمية لعرضها في الـ UI
-      final mockUserData = {
-        'name': 'مريم محمد',
-        'email': 'mariam.dev@example.com',
-        'phone': '01012345678',
-        'gender': 'female',
-      };
-
-      emit(ProfileLoaded(mockUserData));
+      final response = await _repository.getProfile();
+      final data = response is Map ? (response['data'] ?? response) : response;
+      emit(ProfileLoaded(Map<String, dynamic>.from(data)));
     } catch (e) {
       emit(ProfileError(e.toString()));
     }
   }
 
-  void updateProfileData({
-    required String name,
-    required String email,
-    required String phone,
-    String? gender,
-  }) async {
-    emit(ProfileUpdateLoading());
+  void updateProfileData(Map<String, dynamic> body) async {
+    emit(ProfileLoading());
     try {
-      await Future.delayed(const Duration(milliseconds: 800));
-
-      emit(ProfileUpdateSuccess('تم تحديث البيانات بنجاح (وضع التجربة الوهمية)'));
-
-      emit(ProfileLoaded({
-        'name': name,
-        'email': email,
-        'phone': phone,
-        'gender': gender ?? 'female',
-      }));
+      await _repository.updateProfile(body);
+      emit(ProfileUpdateSuccess());
+      getProfileData();
     } catch (e) {
       emit(ProfileError(e.toString()));
     }
