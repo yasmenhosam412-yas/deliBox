@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 import '../../features/cart/models/cart_response_model.dart';
-import '../../features/home/data/models/service_model.dart';
 import '../../features/product/data/models/product_item_model.dart';
 import '../../features/store/models/store_response_model.dart';
 

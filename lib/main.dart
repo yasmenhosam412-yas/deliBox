@@ -15,6 +15,7 @@ Future<void> main() async {
 
   // (اختياري) إذا كان المستخدم مسجل دخول بالفعل، يمكنك بدء الاتصال بالـ Socket فوراً عند فتحه للتطبيق
   SharedPreferences prefs = await SharedPreferences.getInstance();
+  
   String? token = prefs.getString('auth_token');
   if (token != null) {
     NotificationSocketService().initNotificationSocket();
@@ -24,7 +25,7 @@ Future<void> main() async {
 }
 
 class DeliBox extends StatelessWidget {
-  const DeliBox({Key? key}) : super(key: key);
+  const DeliBox({super.key});
   @override
   Widget build(BuildContext context) {
     return ScreenUtilInit(

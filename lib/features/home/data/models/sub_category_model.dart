@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class StoreItemModel {
   final int id;
   final String name;
@@ -20,7 +22,9 @@ class StoreItemModel {
   });
 
   factory StoreItemModel.fromJson(Map<String, dynamic> json) {
-    print('StoreItem Raw JSON: $json');
+    if (kDebugMode) {
+      print('StoreItem Raw JSON: $json');
+    }
 
     final rawId = json['id'] ?? json['store_id'] ?? json['storeId'] ?? json['store_code'];
     final id = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '') ?? 0;

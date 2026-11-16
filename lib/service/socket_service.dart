@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -17,7 +18,9 @@ class NotificationSocketService {
     int? userId = prefs.getInt('user_id');
 
     if (token == null || userId == null) {
-      print("⚠️ لا يمكن الاتصال بالـ Socket لعدم توفر التوكن أو الـ User ID");
+      if (kDebugMode) {
+        print("⚠️ لا يمكن الاتصال بالـ Socket لعدم توفر التوكن أو الـ User ID");
+      }
       return;
     }
 
@@ -39,15 +42,21 @@ class NotificationSocketService {
       await pusher.subscribe(
         channelName: "private-App.Models.User.$userId",
         onEvent: (event) {
-          print("📥 وصل إشعار جديد: ${event.data}");
+          if (kDebugMode) {
+            print("📥 وصل إشعار جديد: ${event.data}");
+          }
         },
       );
 
       await pusher.connect();
       _isConnected = true;
-      print("✅ تم الاتصال بنجاح");
+      if (kDebugMode) {
+        print("✅ تم الاتصال بنجاح");
+      }
     } catch (e) {
-      print("❌ Socket Connection Error: $e");
+      if (kDebugMode) {
+        print("❌ Socket Connection Error: $e");
+      }
     }
   }
 
@@ -56,7 +65,9 @@ class NotificationSocketService {
       await pusher.disconnect();
       _isConnected = false;
     } catch (e) {
-      print("❌ Disconnect Error: $e");
+      if (kDebugMode) {
+        print("❌ Disconnect Error: $e");
+      }
     }
   }
 }
