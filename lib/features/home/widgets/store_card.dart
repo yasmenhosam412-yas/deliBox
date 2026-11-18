@@ -56,7 +56,9 @@ class StoreCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8F9FA),
                     borderRadius: BorderRadius.circular(16.r),
-                    border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
+                    border: Border.all(
+                      color: Colors.grey.withValues(alpha: 0.15),
+                    ),
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(16.r),
@@ -87,7 +89,11 @@ class StoreCard extends StatelessWidget {
                   child: CircleAvatar(
                     radius: 12.r,
                     backgroundColor: Colors.white.withValues(alpha: 0.85),
-                    child: const Icon(Icons.favorite_rounded, color: Colors.grey, size: 14),
+                    child: const Icon(
+                      Icons.favorite_rounded,
+                      color: Colors.grey,
+                      size: 14,
+                    ),
                   ),
                 ),
               ],
@@ -102,7 +108,10 @@ class StoreCard extends StatelessWidget {
                   if (exceptionalTag != null)
                     Container(
                       margin: EdgeInsets.only(bottom: 4.h),
-                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8.w,
+                        vertical: 2.h,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFFEBE3),
                         borderRadius: BorderRadius.circular(6.r),
@@ -110,9 +119,19 @@ class StoreCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(exceptionalTag!, style: getBoldStyle(fontSize: 11, color: const Color(0xFFE65100))),
+                          Text(
+                            exceptionalTag!,
+                            style: getBoldStyle(
+                              fontSize: 11,
+                              color: const Color(0xFFE65100),
+                            ),
+                          ),
                           SizedBox(width: 4.w),
-                          const Icon(Icons.emoji_events_rounded, color: Color(0xFFE65100), size: 12),
+                          const Icon(
+                            Icons.emoji_events_rounded,
+                            color: Color(0xFFE65100),
+                            size: 12,
+                          ),
                         ],
                       ),
                     ),
@@ -121,15 +140,30 @@ class StoreCard extends StatelessWidget {
                     textDirection: TextDirection.rtl,
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Text(name, style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark)),
+                      Text(
+                        name,
+                        style: getBoldStyle(
+                          fontSize: 16,
+                          color: ColorManager.gradientDark,
+                        ),
+                      ),
                       SizedBox(width: 6.w),
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 4.w,
+                          vertical: 1.h,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFF7B1FA2),
                           borderRadius: BorderRadius.circular(4.r),
                         ),
-                        child: Text("pro", style: getBoldStyle(fontSize: 10, color: Colors.white)),
+                        child: Text(
+                          "pro",
+                          style: getBoldStyle(
+                            fontSize: 10,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -139,21 +173,53 @@ class StoreCard extends StatelessWidget {
                     textDirection: TextDirection.rtl,
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Text("EGP $deliveryPrice", style: getMediumStyle(fontSize: 13, color: Colors.black87)),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4.w),
-                        child: Text("•", style: TextStyle(color: Colors.grey.withValues(alpha: 0.5))),
+                      Text(
+                        "EGP $deliveryPrice",
+                        style: getMediumStyle(
+                          fontSize: 13,
+                          color: Colors.black87,
+                        ),
                       ),
-                      Text(deliveryTime, style: getRegularStyle(fontSize: 13, color: Colors.black87)),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 4.w),
-                        child: Text("•", style: TextStyle(color: Colors.grey.withValues(alpha: 0.5))),
+                        child: Text(
+                          "•",
+                          style: TextStyle(
+                            color: Colors.grey.withValues(alpha: 0.5),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        deliveryTime,
+                        style: getRegularStyle(
+                          fontSize: 13,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4.w),
+                        child: Text(
+                          "•",
+                          style: TextStyle(
+                            color: Colors.grey.withValues(alpha: 0.5),
+                          ),
+                        ),
                       ),
                       Row(
                         children: [
-                          Text("$rating", style: getBoldStyle(fontSize: 13, color: Colors.black87)),
+                          Text(
+                            "$rating",
+                            style: getBoldStyle(
+                              fontSize: 13,
+                              color: Colors.black87,
+                            ),
+                          ),
                           SizedBox(width: 2.w),
-                          const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
+                          const Icon(
+                            Icons.star_rounded,
+                            color: Colors.amber,
+                            size: 16,
+                          ),
                         ],
                       ),
                     ],

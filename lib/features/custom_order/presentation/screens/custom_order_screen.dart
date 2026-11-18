@@ -78,7 +78,7 @@ class CustomOrderScreen extends StatelessWidget {
                             decoration: InputDecoration(
                               prefixIcon: Icon(Icons.phone_in_talk_rounded, color: ColorManager.primaryGreen),
                               filled: true,
-                              fillColor: Colors.grey.withOpacity(0.04),
+                              fillColor: Colors.grey.withValues(alpha: 0.04),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r), borderSide: BorderSide.none),
                             ),
                           ),
@@ -99,11 +99,11 @@ class CustomOrderScreen extends StatelessWidget {
                             textDirection: TextDirection.rtl,
                             decoration: InputDecoration(
                               hintText: "اكتب بالتفصيل المنتجات المطلوبة (الاسم، التركيز، الكمية، أو المتجر المفضل)... على سبيل المثال: بنادول إكسترا شريطين، ومحلول عدسات رينو كبير من صيدلية العزبي.",
-                              hintStyle: getRegularStyle(fontSize: 13, color: Colors.grey.withOpacity(0.7)),
+                              hintStyle: getRegularStyle(fontSize: 13, color: Colors.grey.withValues(alpha: 0.7)),
                               hintTextDirection: TextDirection.rtl,
                               filled: true,
                               fillColor: Colors.white,
-                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide(color: Colors.grey.withOpacity(0.2))),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide(color: Colors.grey.withValues(alpha: 0.2))),
                               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide(color: ColorManager.primaryGreen)),
                             ),
                           ),

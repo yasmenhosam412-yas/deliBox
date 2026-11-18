@@ -35,10 +35,16 @@ class CartStoreCard extends StatelessWidget {
               color: Colors.white,
               shape: BoxShape.circle,
               boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 6),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 6,
+                ),
               ],
             ),
-            child: const Icon(Icons.storefront_rounded, color: ColorManager.gradientDark),
+            child: const Icon(
+              Icons.storefront_rounded,
+              color: ColorManager.gradientDark,
+            ),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -48,10 +54,16 @@ class CartStoreCard extends StatelessWidget {
               children: [
                 Text(
                   store?.name ?? "المتجر",
-                  style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark),
+                  style: getBoldStyle(
+                    fontSize: 16,
+                    color: ColorManager.gradientDark,
+                  ),
                 ),
                 SizedBox(height: 4.h),
-                Text("توصيل سريع", style: getRegularStyle(fontSize: 12, color: Colors.grey)),
+                Text(
+                  "توصيل سريع",
+                  style: getRegularStyle(fontSize: 12, color: Colors.grey),
+                ),
               ],
             ),
           ),
@@ -62,9 +74,16 @@ class CartStoreCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.access_time_filled_rounded, color: ColorManager.accentOrange, size: 16),
+                Icon(
+                  Icons.access_time_filled_rounded,
+                  color: ColorManager.accentOrange,
+                  size: 16,
+                ),
                 SizedBox(width: 4.w),
-                Text("20-30 دقيقة", style: getBoldStyle(fontSize: 11, color: Colors.black)),
+                Text(
+                  "20-30 دقيقة",
+                  style: getBoldStyle(fontSize: 11, color: Colors.black),
+                ),
               ],
             ),
           ),

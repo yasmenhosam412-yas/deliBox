@@ -37,7 +37,7 @@ class InfoBanner extends StatelessWidget {
                 SizedBox(height: 6.h),
                 Text(
                   "ملاحظة: في حين عدم توفر المنتج في أول صيدلية / متجر، تزيد تكلفة التوصيل لحين توفير المنتج من أقرب فرع بديل.",
-                  style: getMediumStyle(fontSize: 13, color: Colors.white.withOpacity(0.9)),
+                  style: getMediumStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.9)),
                 ),
               ],
             ),

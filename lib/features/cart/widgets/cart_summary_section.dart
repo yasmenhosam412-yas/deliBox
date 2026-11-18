@@ -9,16 +9,20 @@ class CartSummarySection extends StatelessWidget {
 
   const CartSummarySection({super.key, required this.items});
 
+  static const double deliveryFee = 15.0;
+
+  /// Total of all lines, without delivery.
+  static double subTotalOf(List<CartItemModel> items) =>
+      items.fold(0.0, (sum, item) => sum + item.lineTotal);
+
   @override
   Widget build(BuildContext context) {
-    double subTotal = 0.0;
-    for (var item in items) {
-      double unitPrice = double.tryParse(item.product?.unitPrice ?? '0') ?? 0.0;
-      subTotal += unitPrice * item.quantity;
-    }
-
-    const double deliveryFee = 15.0;
-    double total = subTotal + deliveryFee;
+    final subTotal = subTotalOf(items);
+    final totalQuantity = items.fold<int>(
+      0,
+      (sum, item) => sum + item.quantity,
+    );
+    final total = subTotal + deliveryFee;
 
     return Container(
       width: double.infinity,
@@ -27,17 +31,29 @@ class CartSummarySection extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+          ),
         ],
       ),
       child: Column(
         textDirection: TextDirection.rtl,
         children: [
-          Text("ملخص الحساب", style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark)),
+          Text(
+            "ملخص الحساب",
+            style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark),
+          ),
           SizedBox(height: 16.h),
-          _buildSummaryRow("المجموع الفرعي (${items.length} عنصر)", "${subTotal.toStringAsFixed(2)} ج.م"),
+          _buildSummaryRow(
+            "المجموع الفرعي ($totalQuantity قطعة)",
+            "${subTotal.toStringAsFixed(2)} ج.م",
+          ),
           SizedBox(height: 8.h),
-          _buildSummaryRow("رسوم التوصيل السريع ⚡", "$deliveryFee.00 ج.م"),
+          _buildSummaryRow(
+            "رسوم التوصيل السريع ⚡",
+            "${deliveryFee.toStringAsFixed(2)} ج.م",
+          ),
           SizedBox(height: 8.h),
           _buildSummaryRow("الضريبة المضافة (14%)", "مشمولة بالأسعار"),
           const Padding(
@@ -48,8 +64,20 @@ class CartSummarySection extends StatelessWidget {
             textDirection: TextDirection.rtl,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text("الإجمالي النهائي للدفع", style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark)),
-              Text("${total.toStringAsFixed(2)} ج.م", style: getBoldStyle(fontSize: 20, color: ColorManager.gradientDark)),
+              Text(
+                "الإجمالي النهائي للدفع",
+                style: getBoldStyle(
+                  fontSize: 16,
+                  color: ColorManager.gradientDark,
+                ),
+              ),
+              Text(
+                "${total.toStringAsFixed(2)} ج.م",
+                style: getBoldStyle(
+                  fontSize: 20,
+                  color: ColorManager.gradientDark,
+                ),
+              ),
             ],
           ),
         ],
@@ -62,7 +90,10 @@ class CartSummarySection extends StatelessWidget {
       textDirection: TextDirection.rtl,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: getRegularStyle(fontSize: 14, color: Colors.black87)),
+        Text(
+          label,
+          style: getRegularStyle(fontSize: 14, color: Colors.black87),
+        ),
         Text(value, style: getMediumStyle(fontSize: 14, color: Colors.black)),
       ],
     );

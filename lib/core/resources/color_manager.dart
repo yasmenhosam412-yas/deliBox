@@ -11,4 +11,9 @@ class ColorManager {
   static const Color surfaceGrey = Color(0x0DFFFFFF);
   static const Color error = Color(0xFFEF5350);
   static const Color accentOrange  = Color(0xFFE48362);
+
+  
+  static const Color titleColor = Color(0xFF1B2B24);
+  static const Color subtitleColor = Color(0xFF6B7A72);
+
 }

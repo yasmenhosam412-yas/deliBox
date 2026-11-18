@@ -35,17 +35,27 @@ class ServiceCardItem extends StatelessWidget {
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 10,
-              offset:  Offset(0, 4),
+              offset: Offset(0, 4),
             ),
           ],
         ),
         child: Stack(
           children: [
-
             Positioned.fill(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(24.r),
-                child: Image.network(imagePath, fit: BoxFit.cover),
+                child: Image.network(
+                  imagePath,
+                  fit: BoxFit.cover,
+                  cacheWidth: 800,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: Colors.grey.shade300,
+                    child: const Icon(
+                      Icons.broken_image_rounded,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ),
               ),
             ),
 
@@ -70,33 +80,48 @@ class ServiceCardItem extends StatelessWidget {
               right: 12.w,
               child: Row(
                 children: [
-
                   Container(
-                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 10.w,
+                      vertical: 4.h,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: Text(
                       tagText,
-                      style: getBoldStyle(fontSize: 11, color: ColorManager.gradientDark),
+                      style: getBoldStyle(
+                        fontSize: 11,
+                        color: ColorManager.gradientDark,
+                      ),
                     ),
                   ),
                   SizedBox(width: 6.w),
 
                   Container(
-                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 10.w,
+                      vertical: 4.h,
+                    ),
                     decoration: BoxDecoration(
                       color: ColorManager.gradientLight,
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: Row(
                       children: [
-                         Icon(Icons.flash_on_rounded, color: Colors.white, size: 12),
+                        Icon(
+                          Icons.flash_on_rounded,
+                          color: Colors.white,
+                          size: 12,
+                        ),
                         SizedBox(width: 2.w),
                         Text(
                           badgeText,
-                          style: getBoldStyle(fontSize: 11, color: Colors.white),
+                          style: getBoldStyle(
+                            fontSize: 11,
+                            color: Colors.white,
+                          ),
                         ),
                       ],
                     ),
@@ -119,7 +144,10 @@ class ServiceCardItem extends StatelessWidget {
                   SizedBox(height: 2.h),
                   Text(
                     description,
-                    style: getRegularStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.85)),
+                    style: getRegularStyle(
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
                     textAlign: TextAlign.right,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -128,7 +156,6 @@ class ServiceCardItem extends StatelessWidget {
                 ],
               ),
             ),
-
 
             Positioned(
               bottom: 14.h,

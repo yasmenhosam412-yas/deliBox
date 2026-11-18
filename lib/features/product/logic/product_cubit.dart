@@ -29,7 +29,7 @@ class ProductCubit extends Cubit<ProductState> {
         throw const FormatException('استجابة المنتجات غير متوقعة');
       }
 
-      final List<ProductItemModel> products = (productsData as List)
+      final List<ProductItemModel> products = (productsData)
           .map((json) => ProductItemModel.fromJson(Map<String, dynamic>.from(json)))
           .toList();
 
