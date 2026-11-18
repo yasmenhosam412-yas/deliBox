@@ -1,4 +1,4 @@
-package com.delibox.app
+package com.app.deli_box
 
 import io.flutter.embedding.android.FlutterActivity
 

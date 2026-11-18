@@ -13,7 +13,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.delibox.app"
+    namespace = "com.app.deli_box"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -23,7 +23,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.delibox.app"
+        applicationId = "com.app.deli_box"
 
         minSdk = flutter.minSdkVersion
         targetSdk = 36
@@ -51,6 +51,10 @@ android {
 
             isMinifyEnabled = true
             isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

@@ -14,6 +14,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   SharedPreferences prefs = await SharedPreferences.getInstance();
+  
   String? token = prefs.getString('auth_token');
   if (token != null) {
     NotificationSocketService().initNotificationSocket();
@@ -23,7 +24,7 @@ Future<void> main() async {
 }
 
 class DeliBox extends StatelessWidget {
-  const DeliBox({Key? key}) : super(key: key);
+  const DeliBox({super.key});
   @override
   Widget build(BuildContext context) {
     return ScreenUtilInit(

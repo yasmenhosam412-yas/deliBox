@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DioClient {
@@ -26,22 +27,36 @@ class DioClient {
 
 
           final token = (prefs.getString('auth_token') ?? prefs.getString('token'))?.trim();
-          print("----------------------------------------");
-          print("🌐 API Request URL: ${options.uri}");
-          print("🔑 Retrieved Token: $token");
-          print("----------------------------------------");
+          if (kDebugMode) {
+            print("----------------------------------------");
+          }
+          if (kDebugMode) {
+            print("🌐 API Request URL: ${options.uri}");
+          }
+          if (kDebugMode) {
+            print("🔑 Retrieved Token: $token");
+          }
+          if (kDebugMode) {
+            print("----------------------------------------");
+          }
 
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           } else {
-            print("⚠️ تحذير: يتم إرسال الطلب بدون توكن (Token is null or empty)");
+            if (kDebugMode) {
+              print("⚠️ تحذير: يتم إرسال الطلب بدون توكن (Token is null or empty)");
+            }
           }
 
           return handler.next(options);
         },
         onError: (DioException e, handler) {
-          print("❌ Dio Error [${e.response?.statusCode}]: ${e.requestOptions.path}");
-          print("Response Data: ${e.response?.data}");
+          if (kDebugMode) {
+            print("❌ Dio Error [${e.response?.statusCode}]: ${e.requestOptions.path}");
+          }
+          if (kDebugMode) {
+            print("Response Data: ${e.response?.data}");
+          }
           return handler.next(e);
         },
       ),
