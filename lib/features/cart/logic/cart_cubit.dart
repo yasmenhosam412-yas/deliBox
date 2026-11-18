@@ -1,328 +1,121 @@
 import 'dart:async';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../core/network/api_handler.dart';
 import '../models/cart_response_model.dart';
 import '../repositories/cart_repository.dart';
 import 'cart_state.dart';
 
-/// Cart logic with an *optimistic* UI:
-///
-/// * quantity changes, removals and "clear" update the screen instantly;
-/// * quantity taps are debounced, so tapping "+" five times sends **one**
-///   request with the final quantity;
-/// * if the server rejects a change, the cart is reloaded (rolled back) and an
-///   error message is shown.
 class CartCubit extends Cubit<CartState> {
   final CartRepository _cartRepository;
+  final Map<int, Timer> _quantityTimers = {};
 
   CartCubit(this._cartRepository) : super(CartInitial());
 
-  static const Duration _quantityDebounce = Duration(milliseconds: 450);
-
-  /// Message of the last failed action, for callers outside the cart screen.
-  String? lastError;
-
-  // Debounced quantity updates, keyed by cart item id.
-  final Map<int, Timer> _quantityTimers = {};
-  final Map<int, int> _pendingQuantities = {};
-
-  // Requests currently running against the server.
-  int _inFlight = 0;
-
-  /// True while local (optimistic) changes haven't been confirmed yet.
-  bool get _hasPendingChanges => _quantityTimers.isNotEmpty || _inFlight > 0;
-
-  /// Number of items currently in the cart (used for badges, etc.).
-  int get itemCount {
-    final s = state;
-    return s is CartSuccess ? (s.cartModel.data?.itemCount ?? 0) : 0;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Loading
-  // ---------------------------------------------------------------------------
-
-  /// Loads the cart.
-  ///
-  /// The full-screen loader is shown only when there is no cart on screen yet.
-  /// Pass [silent] to never show it (pull-to-refresh, background syncs).
+  /// 1. جلب بيانات السلة
   Future<void> fetchCart({bool silent = false}) async {
-    final current = state;
-    final hasCart = current is CartSuccess;
-
-    if (!silent && !hasCart) emit(CartLoading());
-
+    if (!silent) emit(CartLoading());
     try {
-      final cartResponse = await _cartRepository.getCart();
-      if (isClosed) return;
-
-      // The user changed something while this request was running; the
-      // response is already outdated. The pending change will re-sync.
-      if (_hasPendingChanges) return;
-
-      emit(CartSuccess(cartResponse));
+      final response = await _cartRepository.getCart();
+      emit(CartSuccess(cartModel: response));
     } catch (e) {
-      if (isClosed) return;
-      _log('fetchCart', e);
-      final message = ApiExceptionHandler.getErrorMessage(e);
-      if (hasCart) {
-        emit(
-          (state as CartSuccess).copyWith(
-            isUpdating: false,
-            errorMessage: message,
-          ),
-        );
-      } else {
-        emit(
-          CartError(
-            message,
-            isNetworkError: ApiExceptionHandler.isNetworkError(e),
-          ),
-        );
-      }
+      emit(CartError("فشل تحميل السلة",
+          isNetworkError: e.toString().contains('SocketException')));
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Add (from product screens)
-  // ---------------------------------------------------------------------------
-
-  /// Adds a product to the cart (or sets its quantity, depending on backend).
-  /// Returns `true` on success.
-  Future<bool> addProductToCart({
+  /// 2. دالة الإضافة الأساسية (التي تسببت في الخطأ في unified_products_screen)
+  Future<void> addToCart({
     required int productId,
     required int quantity,
     String? notes,
-    dynamic options,
+    List<Map<String, dynamic>>? options,
   }) async {
-    final current = state;
-    if (current is CartSuccess) emit(current.copyWith(isUpdating: true));
+    // إذا كانت السلة محملة بالفعل، نظهر مؤشر تحديث علوي
+    if (state is CartSuccess) {
+      emit((state as CartSuccess).copyWith(isUpdating: true));
+    } else {
+      emit(CartLoading());
+    }
 
-    _inFlight++;
     try {
-      await _cartRepository.addToCart(
+      final response = await _cartRepository.addToCart(
         productId: productId,
         quantity: quantity,
         notes: notes,
         options: options,
       );
+      // تحديث الحالة بالسلة الجديدة القادمة من السيرفر
+      emit(CartSuccess(cartModel: response, isUpdating: false));
     } catch (e) {
-      _inFlight--;
-      _log('addProductToCart', e);
-      lastError = ApiExceptionHandler.getErrorMessage(e);
-      if (!isClosed && state is CartSuccess) {
-        emit(
-          (state as CartSuccess).copyWith(
-            isUpdating: false,
-            errorMessage: lastError,
-          ),
-        );
+      if (state is CartSuccess) {
+        emit((state as CartSuccess).copyWith(
+          isUpdating: false,
+          errorMessage: "عذراً، تعذر إضافة المنتج",
+        ));
+      } else {
+        emit(CartError("فشل الإضافة للسلة"));
       }
-      return false;
+      rethrow; // لإتاحة الفرصة للـ UI للإمساك بالخطأ وعرض SnackBar
     }
-    _inFlight--;
-
-    await fetchCart(silent: true);
-    return true;
   }
 
-  // ---------------------------------------------------------------------------
-  // Quantity (optimistic + debounced)
-  // ---------------------------------------------------------------------------
-
-  /// Changes the quantity of an existing cart line. A quantity lower than 1
-  /// removes the line. The screen updates immediately.
+  /// 3. تحديث الكمية (للعناصر الموجودة بالفعل في السلة)
   void updateItemQuantity(CartItemModel item, int newQuantity) {
-    if (newQuantity < 1) {
-      removeCartItem(item.id.toString());
-      return;
+    if (newQuantity < 1) return;
+
+    final currentState = state;
+    if (currentState is CartSuccess) {
+      final currentData = currentState.cartModel.data;
+      if (currentData != null) {
+        // Optimistic UI Update
+        final newItems = currentData.items.map((i) =>
+        i.id == item.id ? i.copyWith(quantity: newQuantity) : i).toList();
+
+        final updatedModel = currentState.cartModel.copyWith(
+            data: currentData.copyWithItems(newItems));
+
+        emit(currentState.copyWith(cartModel: updatedModel, isUpdating: true));
+
+        // Debounce لتقليل الطلبات المرسلة للسيرفر
+        _quantityTimers[item.id]?.cancel();
+        _quantityTimers[item.id] = Timer(const Duration(milliseconds: 500), () {
+          _sendUpdateToServer(item, newQuantity);
+        });
+      }
     }
-
-    final changed = _mutateLocally(
-      (items) => [
-        for (final i in items)
-          if (i.id == item.id) i.copyWith(quantity: newQuantity) else i,
-      ],
-    );
-    if (!changed) return;
-
-    _pendingQuantities[item.id] = newQuantity;
-    _quantityTimers[item.id]?.cancel();
-    _quantityTimers[item.id] = Timer(
-      _quantityDebounce,
-      () => _flushQuantity(item.id),
-    );
   }
 
-  Future<void> _flushQuantity(int itemId) async {
-    _quantityTimers.remove(itemId);
-    final quantity = _pendingQuantities.remove(itemId);
-    if (quantity == null || isClosed) return;
-
-    final item = _findItem(itemId);
-    if (item == null) return;
-
-    _inFlight++;
+  Future<void> _sendUpdateToServer(CartItemModel item, int quantity) async {
     try {
       await _cartRepository.addToCart(
-        productId: item.product?.id ?? 0,
+        productId: item.product.id,
         quantity: quantity,
         notes: item.notes,
-        options: item.requestOptions,
+        options: item.optionsJson.whereType<Map<String, dynamic>>().toList(),
       );
+      final freshCart = await _cartRepository.getCart();
+      if (!isClosed) emit(CartSuccess(cartModel: freshCart, isUpdating: false));
     } catch (e) {
-      _inFlight--;
-      await _rollback(e);
-      return;
+      if (!isClosed && state is CartSuccess) {
+        emit((state as CartSuccess).copyWith(
+            isUpdating: false, errorMessage: "تعذر التحديث"));
+        fetchCart(silent: true);
+      }
     }
-    _inFlight--;
-
-    await _syncIfIdle();
   }
 
-  // ---------------------------------------------------------------------------
-  // Remove / clear (optimistic)
-  // ---------------------------------------------------------------------------
-
-  Future<bool> removeCartItem(String itemId) async {
-    final id = int.tryParse(itemId);
-
-    if (id != null) {
-      _quantityTimers.remove(id)?.cancel();
-      _pendingQuantities.remove(id);
-      _mutateLocally((items) => items.where((i) => i.id != id).toList());
-    }
-
-    _inFlight++;
-    try {
-      await _cartRepository.removeItem(itemId);
-    } catch (e) {
-      _inFlight--;
-      await _rollback(e);
-      return false;
-    }
-    _inFlight--;
-
-    await _syncIfIdle();
-    return true;
-  }
-
-  Future<bool> clearCart() async {
-    for (final timer in _quantityTimers.values) {
-      timer.cancel();
-    }
-    _quantityTimers.clear();
-    _pendingQuantities.clear();
-
-    _mutateLocally((_) => <CartItemModel>[]);
-
-    _inFlight++;
+  Future<void> clearCart() async {
+    emit(CartLoading());
     try {
       await _cartRepository.clearCart();
+      fetchCart();
     } catch (e) {
-      _inFlight--;
-      await _rollback(e);
-      return false;
+      emit(CartError("فشل إفراغ السلة"));
     }
-    _inFlight--;
-
-    await _syncIfIdle();
-    return true;
-  }
-
-  /// Clears local cart data (call on logout).
-  void reset() {
-    for (final timer in _quantityTimers.values) {
-      timer.cancel();
-    }
-    _quantityTimers.clear();
-    _pendingQuantities.clear();
-    emit(CartInitial());
   }
 
   @override
   Future<void> close() {
-    for (final timer in _quantityTimers.values) {
-      timer.cancel();
-    }
-    _quantityTimers.clear();
+    _quantityTimers.values.forEach((t) => t.cancel());
     return super.close();
-  }
-
-  // ---------------------------------------------------------------------------
-  // Helpers
-  // ---------------------------------------------------------------------------
-
-  /// Prints the raw error in debug builds only; users see the friendly
-  /// message from [ApiExceptionHandler].
-  void _log(String where, Object error) {
-    if (kDebugMode) debugPrint('❌ CartCubit.$where: $error');
-  }
-
-  CartItemModel? _findItem(int id) {
-    final s = state;
-    if (s is! CartSuccess) return null;
-    final items = s.cartModel.data?.items ?? const <CartItemModel>[];
-    for (final item in items) {
-      if (item.id == id) return item;
-    }
-    return null;
-  }
-
-  /// Applies [transform] to the items of the cart on screen and emits it.
-  /// Returns `false` when there is no cart to change.
-  bool _mutateLocally(
-    List<CartItemModel> Function(List<CartItemModel> items) transform,
-  ) {
-    final s = state;
-    if (s is! CartSuccess) return false;
-    final data = s.cartModel.data;
-    if (data == null) return false;
-
-    final newItems = transform(data.items);
-    final newData = data.copyWithItems(newItems);
-
-    emit(
-      CartSuccess(
-        s.cartModel.copyWith(data: newData),
-        isUpdating: true,
-        errorMessage: null,
-      ),
-    );
-    return true;
-  }
-
-  /// After a confirmed change, reload from the server once nothing else is
-  /// waiting, so totals and ids are exactly what the backend has.
-  Future<void> _syncIfIdle() async {
-    if (_hasPendingChanges || isClosed) return;
-    await fetchCart(silent: true);
-  }
-
-  /// A change was rejected: drop every pending edit, reload the real cart and
-  /// tell the user.
-  Future<void> _rollback(Object error) async {
-    _log('rollback', error);
-    final message = ApiExceptionHandler.getErrorMessage(error);
-    lastError = message;
-
-    for (final timer in _quantityTimers.values) {
-      timer.cancel();
-    }
-    _quantityTimers.clear();
-    _pendingQuantities.clear();
-
-    if (isClosed) return;
-
-    await fetchCart(silent: true);
-    if (isClosed) return;
-
-    final s = state;
-    // fetchCart may already have reported a load error; don't show it twice.
-    if (s is CartSuccess && s.errorMessage == null) {
-      emit(s.copyWith(isUpdating: false, errorMessage: message));
-    }
   }
 }

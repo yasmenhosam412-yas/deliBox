@@ -11,16 +11,16 @@ class CartSummarySection extends StatelessWidget {
 
   static const double deliveryFee = 15.0;
 
-  /// Total of all lines, without delivery.
+  /// حساب المجموع الفرعي يدوياً بناءً على الكمية وسعر الوحدة من الموديل الجديد
   static double subTotalOf(List<CartItemModel> items) =>
-      items.fold(0.0, (sum, item) => sum + item.lineTotal);
+      items.fold(0.0, (sum, item) => sum + (item.product.unitPriceValue * item.quantity));
 
   @override
   Widget build(BuildContext context) {
     final subTotal = subTotalOf(items);
     final totalQuantity = items.fold<int>(
       0,
-      (sum, item) => sum + item.quantity,
+          (sum, item) => sum + item.quantity,
     );
     final total = subTotal + deliveryFee;
 
@@ -32,7 +32,8 @@ class CartSummarySection extends StatelessWidget {
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.05),
+            // تم تعديلها لتناسب الإصدارات المستقرة
             blurRadius: 10,
           ),
         ],

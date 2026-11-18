@@ -8,8 +8,6 @@ import '../models/cart_response_model.dart';
 
 class CartProductsList extends StatelessWidget {
   final List<CartItemModel> items;
-
-  /// Disables the quantity / delete buttons while a request is running.
   final bool enabled;
 
   const CartProductsList({super.key, required this.items, this.enabled = true});
@@ -24,7 +22,7 @@ class CartProductsList extends StatelessWidget {
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
           ),
         ],
@@ -51,8 +49,6 @@ class CartProductsList extends StatelessWidget {
             ],
           ),
           SizedBox(height: 16.h),
-          // A plain Column: the page already scrolls, and a shrink-wrapped
-          // ListView would measure every row twice.
           for (int i = 0; i < items.length; i++) ...[
             if (i != 0) Divider(height: 24.h),
             _CartItemTile(
@@ -77,8 +73,12 @@ class _CartItemTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<CartCubit>();
     final product = item.product;
-    final imageUrl = product?.imageUrl;
-    final options = item.displayOptions;
+    final imageUrl = product.imageUrl;
+
+    // حساب الإجمالي والأسعار لأنها أصبحت String في الموديل
+    final double unitPrice = product.unitPriceValue;
+    final double lineTotal = unitPrice * item.lineTotal;
+    product.imageUrl;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,25 +90,26 @@ class _CartItemTile extends StatelessWidget {
               width: 60.w,
               height: 60.w,
               decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: 0.1),
+                color: Colors.grey.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12.r),
                 child: imageUrl != null && imageUrl.isNotEmpty
                     ? Image.network(
-                        imageUrl,
-                        fit: BoxFit.cover,
-                        cacheWidth: 180,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.image_not_supported_outlined,
-                          color: Colors.grey,
-                        ),
-                      )
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  cacheWidth: 180,
+                  errorBuilder: (_, __, ___) =>
+                  const Icon(
+                    Icons.image_not_supported_outlined,
+                    color: Colors.grey,
+                  ),
+                )
                     : const Icon(
-                        Icons.shopping_basket_rounded,
-                        color: ColorManager.gradientLight,
-                      ),
+                  Icons.shopping_basket_rounded,
+                  color: ColorManager.gradientLight,
+                ),
               ),
             ),
             SizedBox(width: 12.w),
@@ -118,7 +119,7 @@ class _CartItemTile extends StatelessWidget {
                 textDirection: TextDirection.rtl,
                 children: [
                   Text(
-                    product?.name ?? '',
+                    product.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: getBoldStyle(
@@ -128,12 +129,12 @@ class _CartItemTile extends StatelessWidget {
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    "${item.unitPrice.toStringAsFixed(2)} ج.م للواحدة",
+                    "${unitPrice.toStringAsFixed(2)} ج.م للواحدة",
                     style: getRegularStyle(fontSize: 12, color: Colors.grey),
                   ),
                   SizedBox(height: 2.h),
                   Text(
-                    "${item.lineTotal.toStringAsFixed(2)} ج.م",
+                    "${lineTotal.toStringAsFixed(2)} ج.م",
                     style: getBoldStyle(
                       fontSize: 13,
                       color: ColorManager.primaryGreen,
@@ -152,12 +153,13 @@ class _CartItemTile extends StatelessWidget {
             ),
           ],
         ),
-        if (item.notes.isNotEmpty) ...[
+        // التأكد من أن الملاحظات ليست null قبل عرضها
+        if (item.notes != null && item.notes!.isNotEmpty) ...[
           SizedBox(height: 8.h),
           Container(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
             decoration: BoxDecoration(
-              color: Colors.amber.withValues(alpha: 0.1),
+              color: Colors.amber.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8.r),
             ),
             child: Row(
@@ -179,17 +181,14 @@ class _CartItemTile extends StatelessWidget {
             ),
           ),
         ],
-        if (options.isNotEmpty) ...[
+        // عرض الخيارات (options_json) إذا كانت موجودة
+        if (item.optionsJson.isNotEmpty) ...[
           SizedBox(height: 6.h),
-          ...options.map(
-            (option) => Padding(
-              padding: EdgeInsets.only(top: 4.h),
-              child: Text(
-                option.key.isEmpty
-                    ? option.value.join(', ')
-                    : "${option.key}: ${option.value.join(', ')}",
-                style: getRegularStyle(fontSize: 11, color: Colors.blueGrey),
-              ),
+          Padding(
+            padding: EdgeInsets.only(top: 4.h),
+            child: Text(
+              "إضافات مختارة (${item.optionsJson.length})",
+              style: getRegularStyle(fontSize: 11, color: Colors.blueGrey),
             ),
           ),
         ],
@@ -218,7 +217,7 @@ class _QuantityStepper extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: Colors.grey.withValues(alpha: 0.08),
+        color: Colors.grey.withOpacity(0.08),
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Row(
@@ -240,7 +239,6 @@ class _QuantityStepper extends StatelessWidget {
             onTap: enabled ? onDecrement : null,
             radius: 20.r,
             child: Icon(
-              // At quantity 1 the minus button removes the item.
               quantity > 1 ? Icons.remove_circle_rounded : Icons.delete_rounded,
               color: quantity > 1
                   ? (enabled ? Colors.grey : Colors.grey.shade300)

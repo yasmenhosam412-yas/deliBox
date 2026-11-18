@@ -289,39 +289,53 @@ class ProductDetailsScreen extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(12.r),
                                   ),
                                 ),
+                                // product_details_screen.dart
+
+// ... (الإضافات السابقة كما هي)
+
                                 onPressed: () async {
                                   final cartPayload = cubit.getCartPayload();
                                   final cartCubit = context.read<CartCubit>();
                                   final messenger = ScaffoldMessenger.of(
-                                    context,
-                                  );
+                                      context);
                                   final navigator = Navigator.of(context);
 
-                                  final added = await cartCubit
-                                      .addProductToCart(
-                                        productId: int.parse(product.id),
-                                        quantity: currentQty,
-                                        notes: cartPayload['notes'],
-                                        options: cartPayload['options_json'],
-                                      );
+                                  try {
+                                    // 1. استدعاء دالة addToCart الجديدة في الكيوبيت
+                                    // تحويل الـ id إلى int لأن الكيوبيت يتوقعه هكذا
+                                    await cartCubit.addToCart(
+                                      productId: int.parse(product.id),
+                                      quantity: currentQty,
+                                      notes: cartPayload['notes'],
+                                      // تحويل الخيارات لشكل List<Map<String, dynamic>>
+                                      options: (cartPayload['options_json'] as List?)
+                                          ?.map((e) =>
+                                      e as Map<String,
+                                          dynamic>)
+                                          .toList(),
+                                    );
 
-                                  if (added) {
+                                    // 2. التحقق من نجاح العملية (إذا لم يرمِ خطأ)
                                     messenger.showSnackBar(
                                       const SnackBar(
                                         content: Text(
-                                          "تم إضافة المنتج إلى السلة بنجاح",
-                                        ),
+                                            "تم إضافة المنتج إلى السلة بنجاح"),
+                                        backgroundColor: ColorManager
+                                            .primaryGreen,
+                                        behavior: SnackBarBehavior.floating,
                                       ),
                                     );
+
+                                    // العودة للخلف بعد النجاح
                                     navigator.pop();
-                                  } else {
+                                  } catch (e) {
+                                    // 3. معالجة الخطأ في حالة فشل الطلب
                                     messenger.showSnackBar(
                                       SnackBar(
-                                        content: Text(
-                                          cartCubit.lastError ??
-                                              "تعذر إضافة المنتج إلى السلة",
-                                        ),
+                                        content: const Text(
+                                            "تعذر إضافة المنتج إلى السلة، يرجى المحاولة لاحقاً"),
                                         backgroundColor: ColorManager.error,
+                                        behavior: SnackBarBehavior.floating,
                                       ),
                                     );
                                   }
@@ -346,6 +360,7 @@ class ProductDetailsScreen extends StatelessWidget {
                                     ),
                                   ],
                                 ),
+// ... (باقي الملف كما هو)
                               ),
                             ),
                           ],

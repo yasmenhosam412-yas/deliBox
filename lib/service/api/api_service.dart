@@ -81,13 +81,15 @@ abstract class ApiService {
   Future<CartResponseModel> getCart();
 
   @POST('/cart/items')
-  Future<dynamic> addToCart({@Body() required Map<String, dynamic> body});
+  Future<CartResponseModel> addToCart({
+    @Body() required Map<String, dynamic> body,
+  });
 
   @DELETE('/cart/items/{itemId}')
-  Future<dynamic> removeCartItem(@Path('itemId') String itemId);
+  Future<CartResponseModel> removeCartItem(@Path('itemId') String itemId);
 
   @DELETE('/cart')
-  Future<dynamic> clearCart();
+  Future<CartResponseModel> clearCart();
 
   // --- الطلبات وتأكيد الدفع (Orders & Checkout) ---
   @POST('/orders')

@@ -26,7 +26,8 @@ class UnifiedProductsScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: BlocProvider(
-        create: (context) => ProductCubit()
+        create: (context) =>
+        ProductCubit()
           ..fetchProducts(serviceId: serviceId, storeId: storeId),
         child: Scaffold(
           backgroundColor: Colors.white,
@@ -37,11 +38,13 @@ class UnifiedProductsScreen extends StatelessWidget {
             iconTheme: const IconThemeData(color: ColorManager.gradientDark),
             title: Text(
               title,
-              style: getBoldStyle(fontSize: 18, color: ColorManager.gradientDark),
+              style: getBoldStyle(
+                  fontSize: 18, color: ColorManager.gradientDark),
             ),
             actions: [
               IconButton(
-                icon: const Icon(Icons.search_rounded, color: ColorManager.gradientDark, size: 24),
+                icon: const Icon(Icons.search_rounded,
+                    color: ColorManager.gradientDark, size: 24),
                 onPressed: () {},
               )
             ],
@@ -57,13 +60,15 @@ class UnifiedProductsScreen extends StatelessWidget {
                       builder: (context, state) {
                         if (state is ProductLoadingState) {
                           return const Center(
-                            child: CircularProgressIndicator(color: ColorManager.gradientLight),
+                            child: CircularProgressIndicator(
+                                color: ColorManager.gradientLight),
                           );
                         } else if (state is ProductErrorState) {
                           return Center(
                             child: Text(
                               state.message,
-                              style: getRegularStyle(fontSize: 14, color: Colors.red),
+                              style: getRegularStyle(
+                                  fontSize: 14, color: Colors.red),
                               textAlign: TextAlign.center,
                             ),
                           );
@@ -74,7 +79,8 @@ class UnifiedProductsScreen extends StatelessWidget {
                             return Center(
                               child: Text(
                                 "لا توجد منتجات متاحة حالياً",
-                                style: getRegularStyle(fontSize: 14, color: Colors.grey),
+                                style: getRegularStyle(
+                                    fontSize: 14, color: Colors.grey),
                               ),
                             );
                           }
@@ -83,7 +89,8 @@ class UnifiedProductsScreen extends StatelessWidget {
                             padding: EdgeInsets.symmetric(vertical: 8.h),
                             physics: const BouncingScrollPhysics(),
                             itemCount: productsList.length,
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            gridDelegate:
+                            SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
                               crossAxisSpacing: 14.w,
                               mainAxisSpacing: 16.h,
@@ -109,36 +116,49 @@ class UnifiedProductsScreen extends StatelessWidget {
                                     return;
                                   }
 
+                                  // إذا كان للمنتج خيارات (Options)، نذهب لصفحة التفاصيل
                                   if (item.options.isNotEmpty) {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (_) => ProductDetailsScreen(
-                                          serviceId: serviceId,
-                                          storeId: storeId,
-                                          productId: item.id,
-                                        ),
+                                        builder: (_) =>
+                                            ProductDetailsScreen(
+                                              serviceId: serviceId,
+                                              storeId: storeId,
+                                              productId: item.id,
+                                            ),
                                       ),
                                     );
                                   } else {
+                                    // إضافة سريعة للمنتجات التي لا تملك خيارات
                                     final cartCubit = context.read<CartCubit>();
-                                    final messenger = ScaffoldMessenger.of(context);
+                                    final messenger =
+                                    ScaffoldMessenger.of(context);
 
-                                    final added = await cartCubit.addProductToCart(
-                                      productId: int.parse(item.id),
-                                      quantity: 1,
-                                    );
+                                    try {
+                                      await cartCubit.addToCart(
+                                        productId: int.parse(item.id),
+                                        quantity: 1,
+                                      );
 
-                                    messenger.showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          added
-                                              ? "تم إضافة المنتج إلى السلة بنجاح"
-                                              : (cartCubit.lastError ?? "تعذر إضافة المنتج إلى السلة"),
+                                      messenger.showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                              "تم إضافة المنتج إلى السلة بنجاح"),
+                                          duration: Duration(seconds: 1),
+                                          behavior: SnackBarBehavior.floating,
                                         ),
-                                        duration: const Duration(seconds: 1),
-                                      ),
-                                    );
+                                      );
+                                    } catch (e) {
+                                      messenger.showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                              "عذراً، تعذر إضافة المنتج للسلة"),
+                                          backgroundColor: ColorManager.error,
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                    }
                                   }
                                 },
                               );
