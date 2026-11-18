@@ -13,7 +13,6 @@ Future<void> main() async {
   Bloc.observer = AppBlocObserver();
   WidgetsFlutterBinding.ensureInitialized();
 
-  // (اختياري) إذا كان المستخدم مسجل دخول بالفعل، يمكنك بدء الاتصال بالـ Socket فوراً عند فتحه للتطبيق
   SharedPreferences prefs = await SharedPreferences.getInstance();
   String? token = prefs.getString('auth_token');
   if (token != null) {
