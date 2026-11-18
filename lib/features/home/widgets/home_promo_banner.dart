@@ -40,7 +40,11 @@ class HomePromoBanner extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.flash_on_rounded, color: Colors.greenAccent, size: 14),
+                    const Icon(
+                      Icons.flash_on_rounded,
+                      color: Colors.greenAccent,
+                      size: 14,
+                    ),
                     SizedBox(width: 4.w),
                     Text(
                       "إعلان حصري • DeliBox Express",
@@ -52,14 +56,21 @@ class HomePromoBanner extends StatelessWidget {
               CircleAvatar(
                 radius: 16.r,
                 backgroundColor: Colors.white.withValues(alpha: 0.2),
-                child: const Icon(Icons.all_inclusive_rounded, color: Colors.white, size: 16),
+                child: const Icon(
+                  Icons.all_inclusive_rounded,
+                  color: Colors.white,
+                  size: 16,
+                ),
               ),
             ],
           ),
           SizedBox(height: 16.h),
 
           // Main Marketing Headers
-          Text("أي حاجة في بالك؟", style: getBoldStyle(fontSize: 22, color: Colors.white)),
+          Text(
+            "أي حاجة في بالك؟",
+            style: getBoldStyle(fontSize: 22, color: Colors.white),
+          ),
           Text(
             "صورها وديلي بوكس يجيبهالك!",
             style: getBoldStyle(fontSize: 20, color: Colors.greenAccent),
@@ -67,7 +78,10 @@ class HomePromoBanner extends StatelessWidget {
           SizedBox(height: 6.h),
           Text(
             "مشوار مستعجل، أوراق، أو طلب من أي مكان؟ مناديبنا جاهزون لخدمتك بأسرع وقت.",
-            style: getRegularStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.85)),
+            style: getRegularStyle(
+              fontSize: 12,
+              color: Colors.white.withValues(alpha: 0.85),
+            ),
             textAlign: TextAlign.right,
             textDirection: TextDirection.rtl,
           ),
@@ -83,22 +97,37 @@ class HomePromoBanner extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
-                child: Text("خصم 20% بكود: DELI20", style: getBoldStyle(fontSize: 12, color: Colors.white)),
+                child: Text(
+                  "خصم 20% بكود: DELI20",
+                  style: getBoldStyle(fontSize: 12, color: Colors.white),
+                ),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 20.w,
+                    vertical: 10.h,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16.r),
+                  ),
                 ),
                 onPressed: onOrderTap,
                 child: Row(
                   children: [
-                    const Icon(Icons.arrow_back_rounded, color: ColorManager.gradientDark, size: 16),
+                    const Icon(
+                      Icons.arrow_back_rounded,
+                      color: ColorManager.gradientDark,
+                      size: 16,
+                    ),
                     SizedBox(width: 6.w),
                     Text(
                       "اطلب الآن",
-                      style: getBoldStyle(fontSize: 14, color: ColorManager.gradientDark),
+                      style: getBoldStyle(
+                        fontSize: 14,
+                        color: ColorManager.gradientDark,
+                      ),
                     ),
                   ],
                 ),

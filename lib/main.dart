@@ -7,7 +7,11 @@ import 'core/app_bloc_observer.dart';
 import 'core/routes/route_generator.dart';
 import 'core/routes/routes.dart';
 import 'features/auth/logic/auth_cubit.dart';
+import 'core/network/dio_client.dart';
+import 'features/cart/logic/cart_cubit.dart';
+import 'features/cart/repositories/cart_repository.dart';
 import 'features/favorite/logic/favorite_cubit.dart';
+import 'service/api/api_service.dart';
 
 Future<void> main() async {
   Bloc.observer = AppBlocObserver();
@@ -15,7 +19,7 @@ Future<void> main() async {
 
   // (اختياري) إذا كان المستخدم مسجل دخول بالفعل، يمكنك بدء الاتصال بالـ Socket فوراً عند فتحه للتطبيق
   SharedPreferences prefs = await SharedPreferences.getInstance();
-  
+
   String? token = prefs.getString('auth_token');
   if (token != null) {
     NotificationSocketService().initNotificationSocket();
@@ -37,6 +41,11 @@ class DeliBox extends StatelessWidget {
           providers: [
             BlocProvider(create: (context) => AuthCubit()),
             BlocProvider(create: (context) => FavoriteCubit()),
+            // One shared cart for the whole app (product screens, cart tab).
+            BlocProvider(
+              create: (context) =>
+                  CartCubit(CartRepository(ApiService(DioClient().dio))),
+            ),
           ],
           child: MaterialApp(
             title: 'DeliBox',

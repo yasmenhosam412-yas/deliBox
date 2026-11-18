@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import '../../../service/api/api_service.dart';
 import '../models/cart_response_model.dart';
 

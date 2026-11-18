@@ -1,3 +1,4 @@
+import 'package:delibox/features/home/data/repositories/home_repository.dart';
 import 'package:delibox/features/profile/presentation/screens/profile_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,9 +8,7 @@ import '../../features/address/presentation/screens/address_screen.dart';
 import '../../features/address/presentation/widgets/map_picker_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_screen.dart';
-import '../../features/cart/logic/cart_cubit.dart';
 import '../../features/cart/presentation/screens/cart_screen.dart';
-import '../../features/cart/repositories/cart_repository.dart';
 import '../../features/custom_order/logic/custom_order_cubit.dart';
 import '../../features/custom_order/presentation/screens/custom_order_screen.dart';
 import '../../features/favorite/logic/favorite_cubit.dart'; // 👈 استيراد FavoriteCubit
@@ -36,13 +35,10 @@ import '../network/dio_client.dart';
 import 'routes.dart';
 
 class RouteGenerator {
-
   static Route<dynamic> getRoute(RouteSettings settings) {
     switch (settings.name) {
       case Routes.login:
-        return MaterialPageRoute(
-          builder: (_) => const LoginScreen(),
-        );
+        return MaterialPageRoute(builder: (_) => const LoginScreen());
 
       case Routes.otp:
         final args = settings.arguments;
@@ -54,7 +50,8 @@ class RouteGenerator {
         return _errorRoute();
 
       case Routes.home:
-        final AddressCubit? passedAddressCubit = settings.arguments is AddressCubit
+        final AddressCubit? passedAddressCubit =
+            settings.arguments is AddressCubit
             ? settings.arguments as AddressCubit
             : null;
 
@@ -62,21 +59,16 @@ class RouteGenerator {
           builder: (_) => MultiBlocProvider(
             providers: [
               BlocProvider(
-                create: (context) => HomeCubit(ApiService(DioClient().dio))..getServices(),
+                create: (context) =>
+                    HomeCubit(HomeRepository(ApiService(DioClient().dio)))
+                      ..getServices(),
               ),
               BlocProvider(
-                create: (context) => CartCubit(
-                  CartRepository(ApiService(DioClient().dio)),
-                )..fetchCart(),
+                create: (context) =>
+                    ProfileCubit(ProfileRepository(ApiService(DioClient().dio)))
+                      ..getProfileData(),
               ),
-              BlocProvider(
-                create: (context) => ProfileCubit(
-                  ProfileRepository(ApiService(DioClient().dio)),
-                )..getProfileData(),
-              ),
-              BlocProvider(
-                create: (context) => FavoriteCubit(),
-              ),
+              BlocProvider(create: (context) => FavoriteCubit()),
               BlocProvider<AddressCubit>.value(
                 value: passedAddressCubit ?? (AddressCubit()..fetchAddresses()),
               ),
@@ -131,11 +123,9 @@ class RouteGenerator {
         );
 
       case Routes.mapPicker:
-        return MaterialPageRoute(
-          builder: (_) => const MapPickerScreen(),
-        );
+        return MaterialPageRoute(builder: (_) => const MapPickerScreen());
 
-      case Routes.AddressDetails:
+      case Routes.addressDetails:
         final args = settings.arguments;
         if (args is Map<String, dynamic> && args['cubit'] is AddressCubit) {
           final double lat = args['latitude'] ?? 0.0;
@@ -179,16 +169,14 @@ class RouteGenerator {
         return _errorRoute();
 
       case Routes.hatlyServices:
-        return MaterialPageRoute(
-          builder: (_) => const HatlyServicesScreen(),
-        );
+        return MaterialPageRoute(builder: (_) => const HatlyServicesScreen());
 
       case Routes.profile:
         return MaterialPageRoute(
           builder: (_) => BlocProvider(
-            create: (context) => ProfileCubit(
-              ProfileRepository(ApiService(DioClient().dio)),
-            )..getProfileData(),
+            create: (context) =>
+                ProfileCubit(ProfileRepository(ApiService(DioClient().dio)))
+                  ..getProfileData(),
             child: const ProfileScreen(),
           ),
         );
@@ -211,20 +199,16 @@ class RouteGenerator {
 
         return MaterialPageRoute(
           builder: (_) => BlocProvider.value(
-            value: passedCubit ?? ProfileCubit(ProfileRepository(ApiService(DioClient().dio))),
+            value:
+                passedCubit ??
+                ProfileCubit(ProfileRepository(ApiService(DioClient().dio))),
             child: UpdateProfileScreen(phoneNumber: phoneNumber),
           ),
         );
 
       case Routes.cart:
-        return MaterialPageRoute(
-          builder: (_) => BlocProvider(
-            create: (context) => CartCubit(
-              CartRepository(ApiService(DioClient().dio)),
-            )..fetchCart(),
-            child: const CartScreen(),
-          ),
-        );
+        // CartCubit is provided app-wide in main.dart.
+        return MaterialPageRoute(builder: (_) => const CartScreen());
 
       case Routes.favorite:
         return MaterialPageRoute(

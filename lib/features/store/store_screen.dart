@@ -69,6 +69,7 @@ class StoreScreen extends StatelessWidget {
                             Image.network(
                               "https://example.com/logos/carrefour.png",
                               fit: BoxFit.cover,
+                              cacheWidth: 900,
                               errorBuilder: (context, error, stackTrace) {
                                 return Image.asset(
                                   "assets/images/market.png",

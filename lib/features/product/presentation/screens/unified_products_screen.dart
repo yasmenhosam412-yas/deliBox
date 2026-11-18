@@ -98,7 +98,7 @@ class UnifiedProductsScreen extends StatelessWidget {
                                 onFavoriteTap: () {
                                   item.isFavorite = !item.isFavorite;
                                 },
-                                onAddTap: () {
+                                onAddTap: () async {
                                   if (!item.isAvailable) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
@@ -121,15 +121,22 @@ class UnifiedProductsScreen extends StatelessWidget {
                                       ),
                                     );
                                   } else {
-                                    context.read<CartCubit>().addProductToCart(
+                                    final cartCubit = context.read<CartCubit>();
+                                    final messenger = ScaffoldMessenger.of(context);
+
+                                    final added = await cartCubit.addProductToCart(
                                       productId: int.parse(item.id),
                                       quantity: 1,
                                     );
 
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text("تم إضافة المنتج إلى السلة بنجاح"),
-                                        duration: Duration(seconds: 1),
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          added
+                                              ? "تم إضافة المنتج إلى السلة بنجاح"
+                                              : (cartCubit.lastError ?? "تعذر إضافة المنتج إلى السلة"),
+                                        ),
+                                        duration: const Duration(seconds: 1),
                                       ),
                                     );
                                   }

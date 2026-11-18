@@ -60,61 +60,67 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("اختر الموقع على الخريطة", style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark)),
+        title: Text(
+          "اختر الموقع على الخريطة",
+          style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark),
+        ),
         centerTitle: true,
       ),
       body: isLoading
-          ? const Center(child: CircularProgressIndicator(color: ColorManager.gradientDark))
+          ? const Center(
+              child: CircularProgressIndicator(
+                color: ColorManager.gradientDark,
+              ),
+            )
           : Stack(
-        children: [
-          FlutterMap(
-            mapController: mapController,
-            options: MapOptions(
-              initialCenter: selectedLocation,
-              initialZoom: 15.0,
-              onPositionChanged: (position, hasGesture) {
-                if (hasGesture && position.center != null) {
-                  setState(() {
-                    selectedLocation = position.center!;
-                  });
-                }
-              },
+              children: [
+                FlutterMap(
+                  mapController: mapController,
+                  options: MapOptions(
+                    initialCenter: selectedLocation,
+                    initialZoom: 15.0,
+                    onPositionChanged: (position, hasGesture) {
+                      if (hasGesture) {
+                        setState(() {
+                          selectedLocation = position.center;
+                        });
+                      }
+                    },
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.example.deli_box',
+                    ),
+                  ],
+                ),
+                const Center(
+                  child: Icon(Icons.location_pin, size: 45, color: Colors.red),
+                ),
+                Positioned(
+                  bottom: 30,
+                  left: 20,
+                  right: 20,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ColorManager.gradientDark,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(context, selectedLocation);
+                    },
+                    child: Text(
+                      "تأكيد هذا الموقع",
+                      style: getBoldStyle(fontSize: 16, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.example.deli_box',
-              ),
-            ],
-          ),
-          const Center(
-            child: Icon(
-              Icons.location_pin,
-              size: 45,
-              color: Colors.red,
-            ),
-          ),
-          Positioned(
-            bottom: 30,
-            left: 20,
-            right: 20,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ColorManager.gradientDark,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: () {
-                Navigator.pop(context, selectedLocation);
-              },
-              child: Text(
-                "تأكيد هذا الموقع",
-                style: getBoldStyle(fontSize: 16, color: Colors.white),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

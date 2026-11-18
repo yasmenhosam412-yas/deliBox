@@ -83,7 +83,7 @@ class ImagePickerSection extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(color: ColorManager.primaryGreen.withOpacity(0.4)),
+              border: Border.all(color: ColorManager.primaryGreen.withValues(alpha: 0.4)),
             ),
             child: selectedImage == null
                 ? Column(

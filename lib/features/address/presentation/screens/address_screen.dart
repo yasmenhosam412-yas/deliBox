@@ -59,36 +59,40 @@ class _AddressScreenState extends State<AddressScreen> {
                   Expanded(
                     child: cubit.savedAddresses.isEmpty
                         ? Center(
-                      child: Text(
-                        "لا توجد عناوين مسجلة حالياً",
-                        style: getRegularStyle(fontSize: 14, color: Colors.grey),
-                      ),
-                    )
+                            child: Text(
+                              "لا توجد عناوين مسجلة حالياً",
+                              style: getRegularStyle(
+                                fontSize: 14,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          )
                         : ListView.separated(
-                      itemCount: cubit.savedAddresses.length,
-                      separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                      itemBuilder: (_, i) {
-                        final address = cubit.savedAddresses[i];
-                        return InkWell(
-                          onTap: () {
-                            cubit.selectActiveAddress(address);
-                            Navigator.pushNamedAndRemoveUntil(
-                              context,
-                              Routes.home,
-                                  (route) => false,
-                            );
-                          },
-                          child: AddressItemCard(
-                            label: address.addressLabel,
-                            details: """
+                            itemCount: cubit.savedAddresses.length,
+                            separatorBuilder: (_, __) => SizedBox(height: 12.h),
+                            itemBuilder: (_, i) {
+                              final address = cubit.savedAddresses[i];
+                              return InkWell(
+                                onTap: () {
+                                  cubit.selectActiveAddress(address);
+                                  Navigator.pushNamedAndRemoveUntil(
+                                    context,
+                                    Routes.home,
+                                    (route) => false,
+                                  );
+                                },
+                                child: AddressItemCard(
+                                  label: address.addressLabel,
+                                  details:
+                                      """
 ${address.cityName ?? ''}
 ${address.regionName ?? ''}
 ${address.streetDetails}
 """,
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
                   ),
 
                   SizedBox(height: 16.h),
@@ -98,11 +102,17 @@ ${address.streetDetails}
                     backgroundColor: ColorManager.gradientDark,
                     textColor: Colors.white,
                     onPressed: () async {
-                      final String userPhone = context.read<AuthCubit>().phoneController.text.trim();
+                      final String userPhone = context
+                          .read<AuthCubit>()
+                          .phoneController
+                          .text
+                          .trim();
 
                       final LatLng? chosenLatLng = await Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const MapPickerScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const MapPickerScreen(),
+                        ),
                       );
 
                       if (chosenLatLng != null && context.mounted) {

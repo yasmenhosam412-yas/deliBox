@@ -6,7 +6,6 @@ import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../service/api/api_service.dart';
 import '../../cart/logic/cart_cubit.dart';
-import '../../cart/repositories/cart_repository.dart';
 import '../logic/product_details_cubit.dart';
 import '../logic/product_details_state.dart';
 
@@ -39,7 +38,8 @@ class ProductDetailsScreen extends StatelessWidget {
             builder: (context, state) {
               final cubit = context.read<ProductDetailsCubit>();
 
-              if (state is ProductDetailsLoadingState || state is ProductDetailsInitial) {
+              if (state is ProductDetailsLoadingState ||
+                  state is ProductDetailsInitial) {
                 return const Center(child: CircularProgressIndicator());
               }
 
@@ -69,8 +69,21 @@ class ProductDetailsScreen extends StatelessWidget {
                             width: double.infinity,
                             color: Colors.grey[200],
                             child: product.imageUrl.isNotEmpty
-                                ? Image.network(product.imageUrl, fit: BoxFit.cover)
-                                : const Icon(Icons.image, size: 80, color: Colors.grey),
+                                ? Image.network(
+                                    product.imageUrl,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 900,
+                                    errorBuilder: (_, __, ___) => const Icon(
+                                      Icons.broken_image_rounded,
+                                      size: 80,
+                                      color: Colors.grey,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.image,
+                                    size: 80,
+                                    color: Colors.grey,
+                                  ),
                           ),
                           Positioned(
                             top: 16.h,
@@ -78,7 +91,10 @@ class ProductDetailsScreen extends StatelessWidget {
                             child: CircleAvatar(
                               backgroundColor: Colors.white,
                               child: IconButton(
-                                icon: const Icon(Icons.arrow_forward_rounded, color: ColorManager.gradientDark),
+                                icon: const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: ColorManager.gradientDark,
+                                ),
                                 onPressed: () => Navigator.pop(context),
                               ),
                             ),
@@ -94,12 +110,18 @@ class ProductDetailsScreen extends StatelessWidget {
                           children: [
                             Text(
                               product.name,
-                              style: getBoldStyle(fontSize: 22, color: ColorManager.gradientDark),
+                              style: getBoldStyle(
+                                fontSize: 22,
+                                color: ColorManager.gradientDark,
+                              ),
                             ),
                             SizedBox(height: 6.h),
                             Text(
                               product.description,
-                              style: getRegularStyle(fontSize: 14, color: Colors.grey),
+                              style: getRegularStyle(
+                                fontSize: 14,
+                                color: Colors.grey,
+                              ),
                             ),
                             SizedBox(height: 20.h),
 
@@ -113,10 +135,19 @@ class ProductDetailsScreen extends StatelessWidget {
                                     children: [
                                       Text(
                                         group.title,
-                                        style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark),
+                                        style: getBoldStyle(
+                                          fontSize: 16,
+                                          color: ColorManager.gradientDark,
+                                        ),
                                       ),
                                       if (group.isRequired)
-                                        Text(" (إجباري)", style: getRegularStyle(fontSize: 12, color: Colors.red)),
+                                        Text(
+                                          " (إجباري)",
+                                          style: getRegularStyle(
+                                            fontSize: 12,
+                                            color: Colors.red,
+                                          ),
+                                        ),
                                     ],
                                   ),
                                   SizedBox(height: 10.h),
@@ -124,22 +155,37 @@ class ProductDetailsScreen extends StatelessWidget {
                                     spacing: 8.w,
                                     runSpacing: 8.h,
                                     children: group.values.map((val) {
-                                      final isSelected = selectedOptions[group.id]?.contains(val.id) ?? false;
+                                      final isSelected =
+                                          selectedOptions[group.id]?.contains(
+                                            val.id,
+                                          ) ??
+                                          false;
                                       return ChoiceChip(
                                         label: Text(
-                                          val.price > 0 ? "${val.name} (${val.price} ج.م)" : val.name,
+                                          val.price > 0
+                                              ? "${val.name} (${val.price} ج.م)"
+                                              : val.name,
                                           style: getMediumStyle(
                                             fontSize: 13,
-                                            color: isSelected ? Colors.white : ColorManager.gradientDark,
+                                            color: isSelected
+                                                ? Colors.white
+                                                : ColorManager.gradientDark,
                                           ),
                                         ),
                                         selected: isSelected,
-                                        selectedColor: ColorManager.gradientDark,
+                                        selectedColor:
+                                            ColorManager.gradientDark,
                                         backgroundColor: Colors.white,
                                         shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(10.r),
+                                          borderRadius: BorderRadius.circular(
+                                            10.r,
+                                          ),
                                           side: BorderSide(
-                                            color: isSelected ? ColorManager.gradientDark : Colors.grey.withValues(alpha: 0.3),
+                                            color: isSelected
+                                                ? ColorManager.gradientDark
+                                                : Colors.grey.withValues(
+                                                    alpha: 0.3,
+                                                  ),
                                           ),
                                         ),
                                         onSelected: (_) {
@@ -159,7 +205,10 @@ class ProductDetailsScreen extends StatelessWidget {
 
                             Text(
                               "ملاحظات",
-                              style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark),
+                              style: getBoldStyle(
+                                fontSize: 16,
+                                color: ColorManager.gradientDark,
+                              ),
                             ),
                             SizedBox(height: 10.h),
                             TextField(
@@ -167,7 +216,10 @@ class ProductDetailsScreen extends StatelessWidget {
                               maxLines: 3,
                               decoration: InputDecoration(
                                 hintText: "اضف ملاحظة...",
-                                hintStyle: getRegularStyle(fontSize: 14, color: Colors.grey),
+                                hintStyle: getRegularStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey,
+                                ),
                                 filled: true,
                                 fillColor: Colors.grey[100],
                                 border: OutlineInputBorder(
@@ -204,15 +256,24 @@ class ProductDetailsScreen extends StatelessWidget {
                               child: Row(
                                 children: [
                                   IconButton(
-                                    icon: const Icon(Icons.remove, color: ColorManager.gradientDark),
+                                    icon: const Icon(
+                                      Icons.remove,
+                                      color: ColorManager.gradientDark,
+                                    ),
                                     onPressed: cubit.decrementQuantity,
                                   ),
                                   Text(
                                     "$currentQty",
-                                    style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark),
+                                    style: getBoldStyle(
+                                      fontSize: 16,
+                                      color: ColorManager.gradientDark,
+                                    ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.add, color: ColorManager.gradientDark),
+                                    icon: const Icon(
+                                      Icons.add,
+                                      color: ColorManager.gradientDark,
+                                    ),
                                     onPressed: cubit.incrementQuantity,
                                   ),
                                 ],
@@ -228,33 +289,60 @@ class ProductDetailsScreen extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(12.r),
                                   ),
                                 ),
-                                onPressed: () {
+                                onPressed: () async {
                                   final cartPayload = cubit.getCartPayload();
-
-                                  CartCubit(
-                                    CartRepository(ApiService(DioClient().dio)),
-                                  ).addProductToCart(
-                                    productId: int.parse(product.id),
-                                    quantity: currentQty,
-                                    notes: cartPayload['notes'],
+                                  final cartCubit = context.read<CartCubit>();
+                                  final messenger = ScaffoldMessenger.of(
+                                    context,
                                   );
+                                  final navigator = Navigator.of(context);
 
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text("تم إضافة المنتج إلى السلة بنجاح")),
-                                  );
-                                  Navigator.pop(context);
+                                  final added = await cartCubit
+                                      .addProductToCart(
+                                        productId: int.parse(product.id),
+                                        quantity: currentQty,
+                                        notes: cartPayload['notes'],
+                                        options: cartPayload['options_json'],
+                                      );
+
+                                  if (added) {
+                                    messenger.showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          "تم إضافة المنتج إلى السلة بنجاح",
+                                        ),
+                                      ),
+                                    );
+                                    navigator.pop();
+                                  } else {
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          cartCubit.lastError ??
+                                              "تعذر إضافة المنتج إلى السلة",
+                                        ),
+                                        backgroundColor: ColorManager.error,
+                                      ),
+                                    );
+                                  }
                                 },
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Text(
                                       "اضافة الى السلة",
-                                      style: getBoldStyle(fontSize: 16, color: Colors.white),
+                                      style: getBoldStyle(
+                                        fontSize: 16,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                     const Spacer(),
                                     Text(
                                       "${totalPrice.toStringAsFixed(1)} ج.م",
-                                      style: getBoldStyle(fontSize: 16, color: Colors.white),
+                                      style: getBoldStyle(
+                                        fontSize: 16,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ],
                                 ),

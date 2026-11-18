@@ -72,6 +72,7 @@ class FavoriteScreen extends StatelessWidget {
                             ? Image.network(
                           product.imageUrl,
                           fit: BoxFit.cover,
+                          cacheWidth: 200,
                           errorBuilder: (context, error, stackTrace) {
                             return Container(
                               color: Colors.grey.shade200,

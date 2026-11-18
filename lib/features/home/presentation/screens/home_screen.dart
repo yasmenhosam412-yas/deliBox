@@ -1,3 +1,4 @@
+import 'package:delibox/core/widgets/error_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -34,8 +35,10 @@ class HomeScreen extends StatelessWidget {
                 builder: (context, state) {
                   final addressCubit = context.read<AddressCubit>();
 
-                  if (addressCubit.selectedAddress == null && addressCubit.savedAddresses.isNotEmpty) {
-                    addressCubit.selectedAddress = addressCubit.savedAddresses.first;
+                  if (addressCubit.selectedAddress == null &&
+                      addressCubit.savedAddresses.isNotEmpty) {
+                    addressCubit.selectedAddress =
+                        addressCubit.savedAddresses.first;
                   }
 
                   final activeAddress = addressCubit.selectedAddress;
@@ -48,29 +51,40 @@ class HomeScreen extends StatelessWidget {
                     onTap: () {
                       Navigator.pushNamed(context, Routes.address);
                     },
-                    child: Container(
-
-                      child: Row(
-                        textDirection: TextDirection.rtl,
-                        children: [
-                          const Icon(Icons.location_on_rounded, color: Colors.redAccent, size: 22),
-                          SizedBox(width: 8.w),
-                          Text(
-                            "توصيل إلى: ",
-                            style: getBoldStyle(fontSize: 13, color: ColorManager.gradientDark),
+                    child: Row(
+                      textDirection: TextDirection.rtl,
+                      children: [
+                        const Icon(
+                          Icons.location_on_rounded,
+                          color: Colors.redAccent,
+                          size: 22,
+                        ),
+                        SizedBox(width: 8.w),
+                        Text(
+                          "توصيل إلى: ",
+                          style: getBoldStyle(
+                            fontSize: 13,
+                            color: ColorManager.gradientDark,
                           ),
-                          Expanded(
-                            child: Text(
-                              displayText,
-                              style: getRegularStyle(fontSize: 12, color: Colors.black54),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textDirection: TextDirection.rtl,
+                        ),
+                        Expanded(
+                          child: Text(
+                            displayText,
+                            style: getRegularStyle(
+                              fontSize: 12,
+                              color: Colors.black54,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: TextDirection.rtl,
                           ),
-                          const Icon(Icons.arrow_back_ios_rounded, size: 14, color: Colors.grey),
-                        ],
-                      ),
+                        ),
+                        const Icon(
+                          Icons.arrow_back_ios_rounded,
+                          size: 14,
+                          color: Colors.grey,
+                        ),
+                      ],
                     ),
                   );
                 },
@@ -86,7 +100,10 @@ class HomeScreen extends StatelessWidget {
                     children: [
                       Text(
                         "الخدمات المتاحة",
-                        style: getBoldStyle(fontSize: 18, color: ColorManager.gradientDark),
+                        style: getBoldStyle(
+                          fontSize: 18,
+                          color: ColorManager.gradientDark,
+                        ),
                       ),
                       SizedBox(width: 6.w),
                       Container(
@@ -99,7 +116,10 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  Text("اختر الخدمة للطلب", style: getRegularStyle(fontSize: 12, color: Colors.grey)),
+                  Text(
+                    "اختر الخدمة للطلب",
+                    style: getRegularStyle(fontSize: 12, color: Colors.grey),
+                  ),
                 ],
               ),
               SizedBox(height: 14.h),
@@ -109,13 +129,14 @@ class HomeScreen extends StatelessWidget {
                   physics: const BouncingScrollPhysics(),
                   children: [
                     HomePromoBanner(
-                      onOrderTap: () => Navigator.pushNamed(context, Routes.customOrder),
+                      onOrderTap: () =>
+                          Navigator.pushNamed(context, Routes.customOrder),
                     ),
                     SizedBox(height: 20.h),
 
                     BlocBuilder<HomeCubit, HomeState>(
                       buildWhen: (previous, current) =>
-                      current is HomeServicesLoading ||
+                          current is HomeServicesLoading ||
                           current is HomeServicesSuccess ||
                           current is HomeServicesError,
                       builder: (context, state) {
@@ -123,22 +144,15 @@ class HomeScreen extends StatelessWidget {
                           return SizedBox(
                             height: 200.h,
                             child: const Center(
-                              child: CircularProgressIndicator(color: ColorManager.primaryGreen),
+                              child: CircularProgressIndicator(
+                                color: ColorManager.primaryGreen,
+                              ),
                             ),
                           );
                         }
 
                         if (state is HomeServicesError) {
-                          return SizedBox(
-                            height: 200.h,
-                            child: Center(
-                              child: Text(
-                                "فشل تحميل الخدمات: ${state.errorMessage}",
-                                style: getRegularStyle(fontSize: 14, color: Colors.red),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          );
+                          return CustomErrorWidget(message: state.errorMessage);
                         }
 
                         if (state is HomeServicesSuccess) {
@@ -150,30 +164,37 @@ class HomeScreen extends StatelessWidget {
                               child: Center(
                                 child: Text(
                                   "لا توجد خدمات متاحة حالياً",
-                                  style: getRegularStyle(fontSize: 14, color: Colors.grey),
+                                  style: getRegularStyle(
+                                    fontSize: 14,
+                                    color: Colors.grey,
+                                  ),
                                 ),
                               ),
                             );
                           }
 
                           return Column(
-                            children: services.map((service) => ServiceCardItem(
-                              title: service.title,
-                              description: service.description,
-                              imagePath: service.imagePath,
-                              badgeText: service.badgeText,
-                              tagText: service.tagText,
-                              onTap: () {
-                                Navigator.pushNamed(
-                                  context,
-                                  Routes.restaurantDetails,
-                                  arguments: {
-                                    'categoryTitle': service.title,
-                                    'serviceId': service.id,
-                                  },
-                                );
-                              },
-                            )).toList(),
+                            children: services
+                                .map(
+                                  (service) => ServiceCardItem(
+                                    title: service.title,
+                                    description: service.description,
+                                    imagePath: service.imagePath,
+                                    badgeText: service.badgeText,
+                                    tagText: service.tagText,
+                                    onTap: () {
+                                      Navigator.pushNamed(
+                                        context,
+                                        Routes.restaurantDetails,
+                                        arguments: {
+                                          'categoryTitle': service.title,
+                                          'serviceId': service.id,
+                                        },
+                                      );
+                                    },
+                                  ),
+                                )
+                                .toList(),
                           );
                         }
 

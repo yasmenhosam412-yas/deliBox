@@ -1,4 +1,4 @@
-class Routes{
+class Routes {
   static const String home = '/home';
   static const String login = '/login';
   static const String cart = '/cart';
@@ -9,13 +9,11 @@ class Routes{
   static const String rate = '/rate';
   static const String productDetails = "/productDetails";
   static const String mapPicker = '/mapPicker';
-  static const String AddressDetails = '/AddressDetails';
+  static const String addressDetails = '/AddressDetails';
   static const String store = "/storeScreen";
   static const String hatlyServices = '/hatlyServices';
   static const String profile = '/profile';
   static const String wallet = '/wallet';
   static const String updateProfile = '/update';
   static const String favorite = '/favorite';
-
-
 }

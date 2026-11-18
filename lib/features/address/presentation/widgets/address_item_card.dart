@@ -29,14 +29,18 @@ class AddressItemCard extends StatelessWidget {
             color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
-          )
+          ),
         ],
       ),
       child: Row(
         textDirection: TextDirection.rtl,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Icon(Icons.location_on_rounded, color: ColorManager.gradientDark, size: 22),
+          const Icon(
+            Icons.location_on_rounded,
+            color: ColorManager.gradientDark,
+            size: 22,
+          ),
           SizedBox(width: 10.w),
           Expanded(
             child: Column(
@@ -48,13 +52,19 @@ class AddressItemCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         label,
-                        style: getBoldStyle(fontSize: 14, color: ColorManager.gradientDark),
+                        style: getBoldStyle(
+                          fontSize: 14,
+                          color: ColorManager.gradientDark,
+                        ),
                       ),
                     ),
                     if (isDefault)
                       Text(
                         "افتراضي",
-                        style: getBoldStyle(fontSize: 11, color: ColorManager.primaryGreen),
+                        style: getBoldStyle(
+                          fontSize: 11,
+                          color: ColorManager.primaryGreen,
+                        ),
                       ),
                   ],
                 ),
@@ -72,7 +82,11 @@ class AddressItemCard extends StatelessWidget {
             IconButton(
               constraints: const BoxConstraints(),
               padding: EdgeInsets.zero,
-              icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
+              icon: const Icon(
+                Icons.delete_outline_rounded,
+                color: Colors.redAccent,
+                size: 20,
+              ),
               onPressed: onDelete,
             ),
         ],

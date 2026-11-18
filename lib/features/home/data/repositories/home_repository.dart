@@ -7,26 +7,27 @@ class HomeRepository {
   HomeRepository(this._apiService);
 
   Future<List<ServiceModel>> getServices() async {
-    try {
-      final response = await _apiService.fetchServices();
+    final response = await _apiService.fetchServices();
 
-      dynamic servicesData = response;
+    dynamic servicesData = response;
 
-      // فك الاستجابة بأمان إذا كانت Map
-      if (response is Map) {
-        servicesData = response['data'] ?? response['services'];
-      }
-
-      // التأكد من أنها أصبحت List قبل التحويل
-      if (servicesData is! List) {
-        throw FormatException('استجابة الخدمات غير متوقعة: ${servicesData.runtimeType}');
-      }
-
-      return servicesData.map((item) {
-        return ServiceModel.fromJson(Map<String, dynamic>.from(item));
-      }).toList();
-    } catch (e) {
-      rethrow;
+    if (response is Map) {
+      servicesData =
+          response['data'] ??
+          response['services'] ??
+          response['data']?['services'];
     }
+
+    if (servicesData is! List) {
+      throw const FormatException('Invalid services response format');
+    }
+
+    return servicesData.map((item) {
+      if (item is! Map) {
+        throw const FormatException('Invalid service item format');
+      }
+
+      return ServiceModel.fromJson(Map<String, dynamic>.from(item));
+    }).toList();
   }
 }

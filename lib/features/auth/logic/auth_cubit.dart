@@ -1,3 +1,4 @@
+import 'package:delibox/core/network/api_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,7 +12,10 @@ class AuthCubit extends Cubit<AuthState> {
   AuthCubit() : super(AuthInitial());
 
   final TextEditingController phoneController = TextEditingController();
-  final List<TextEditingController> otpControllers = List.generate(6, (_) => TextEditingController());
+  final List<TextEditingController> otpControllers = List.generate(
+    6,
+    (_) => TextEditingController(),
+  );
   final List<FocusNode> otpFocusNodes = List.generate(6, (_) => FocusNode());
 
   static String? userToken;
@@ -29,75 +33,67 @@ class AuthCubit extends Cubit<AuthState> {
     return otpControllers.map((c) => c.text).join();
   }
 
-  void sendOtp() async {
+  Future<void> sendOtp() async {
     emit(AuthLoading());
+
     try {
       final response = await _dio.post(
         '/auth/otp/send',
-        data: {
-          'phone': phoneController.text.trim(),
-        },
+        data: {'phone': phoneController.text.trim()},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         emit(AuthSuccess());
       } else {
-        emit(AuthError(error: "حدث خطأ غير متوقع من السيرفر"));
+        emit(AuthError(error: 'حدث خطأ غير متوقع من السيرفر'));
       }
     } catch (e) {
-      emit(AuthError(error: "فشل الاتصال بالسيرفر، تأكدي من البيانات المدخلة"));
+      emit(AuthError(error: ApiExceptionHandler.getErrorMessage(e)));
     }
   }
 
-  void verifyOtp() async {
+  Future<void> verifyOtp() async {
     emit(AuthLoading());
-    try {
-      final String fullOtpCode = getFullOtp();
 
+    try {
       final response = await _dio.post(
         '/auth/otp/verify',
-        data: {
-          'phone': phoneController.text.trim(),
-          'otp': fullOtpCode,
-        },
+        data: {'phone': phoneController.text.trim(), 'otp': getFullOtp()},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        String? token;
-        int? userId;
+        final data = response.data;
 
-        // استخراج التوكن
-        if (response.data['token'] != null) {
-          token = response.data['token'];
-        } else if (response.data['data'] != null && response.data['data']['token'] != null) {
-          token = response.data['data']['token'];
+        final token = data['token'] ?? data['data']?['token'];
+
+        final userId = data['user']?['id'] ?? data['data']?['user']?['id'];
+
+        if (token == null) {
+          emit(AuthError(error: 'لم يتم استلام رمز الدخول من السيرفر'));
+          return;
         }
 
-        // استخراج الـ userId (مع مراعاة اختلاف شكل الاستجابة من الباك اند)
-        if (response.data['user'] != null && response.data['user']['id'] != null) {
-          userId = response.data['user']['id'];
-        } else if (response.data['data'] != null && response.data['data']['user'] != null) {
-          userId = response.data['data']['user']['id'];
+        final prefs = await SharedPreferences.getInstance();
+
+        await prefs.setString('auth_token', token.toString());
+
+        if (userId != null) {
+          await prefs.setInt(
+            'user_id',
+            userId is int ? userId : int.parse(userId.toString()),
+          );
         }
 
-        if (token != null) {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('auth_token', token);
-          if (userId != null) {
-            await prefs.setInt('user_id', userId);
-          }
-          userToken = token;
+        userToken = token.toString();
 
-          // 🔌 تشغيل خدمة الـ Socket فور نجاح التحقق وحفظ البيانات
-          await NotificationSocketService().initNotificationSocket();
-        }
+        await NotificationSocketService().initNotificationSocket();
 
         emit(OtpVerified());
       } else {
-        emit(AuthError(error: "كود التحقق غير صحيح"));
+        emit(AuthError(error: 'فشل التحقق من الكود'));
       }
     } catch (e) {
-      emit(AuthError(error: "كود التحقق غير صحيح أو منتهي الصلاحية"));
+      emit(AuthError(error: ApiExceptionHandler.getErrorMessage(e)));
     }
   }
 

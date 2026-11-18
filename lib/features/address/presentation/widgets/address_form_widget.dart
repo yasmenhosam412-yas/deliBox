@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/custom_button.dart';
+import '../../../../core/widgets/custom_text_field.dart';
 import '../../data/models/city_model.dart';
 import '../../data/models/region_model.dart';
 
@@ -42,107 +44,171 @@ class AddressFormWidget extends StatelessWidget {
     required this.isLoading,
   });
 
+  static const Color _titleColor = Color(0xFF1B2B24);
+  static const Color _subtitleColor = Color(0xFF6B7A72);
+  static const Color _fieldFill = Color(0xFFF4F7F5);
+  static const Color _fieldBorder = Color(0xFFE1E8E4);
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+    return Directionality(
+      textDirection: TextDirection.rtl,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        textDirection: TextDirection.rtl,
         children: [
-          // المدينة
-          _buildLabel("المدينة *"),
-          SizedBox(height: 6.h),
-          DropdownButtonFormField<CityModel>(
-            value: selectedCity,
-            hint: Text("اختر المدينة", style: getRegularStyle(fontSize: 14, color: Colors.grey)),
-            decoration: _inputDecoration(),
-            items: cities.map((city) {
-              return DropdownMenuItem(
-                value: city,
-                child: Text(city.name, style: getRegularStyle(fontSize: 14, color: Colors.black87)),
-              );
-            }).toList(),
-            onChanged: onCityChanged,
-          ),
-          SizedBox(height: 16.h),
-
-          // المنطقة
-          _buildLabel("المنطقة *"),
-          SizedBox(height: 6.h),
-          DropdownButtonFormField<RegionModel>(
-            value: selectedRegion,
-            hint: Text("اختر المنطقة", style: getRegularStyle(fontSize: 14, color: Colors.grey)),
-            decoration: _inputDecoration(),
-            items: regions.map((region) {
-              return DropdownMenuItem(
-                value: region,
-                child: Text(region.name, style: getRegularStyle(fontSize: 14, color: Colors.black87)),
-              );
-            }).toList(),
-            onChanged: onRegionChanged,
-          ),
-          SizedBox(height: 16.h),
-
-
-          _buildLabel("مسمى العنوان * (مثل: المنزل، العمل)"),
-          SizedBox(height: 6.h),
-          _buildTextField(controller: labelController, hint: "المنزل"),
-          SizedBox(height: 16.h),
-
-
-          _buildLabel("رقم الهاتف *"),
-          SizedBox(height: 6.h),
-          _buildTextField(controller: phoneController, hint: "01205179358", keyboardType: TextInputType.phone),
-          SizedBox(height: 16.h),
-
-
-          _buildLabel("علامة مميزة"),
-          SizedBox(height: 6.h),
-          _buildTextField(controller: landmarkController, hint: "بجوار مسجد..."),
-          SizedBox(height: 16.h),
-
-
-          _buildLabel("الشارع"),
-          SizedBox(height: 6.h),
-          _buildTextField(controller: streetController, hint: "اسم الشارع"),
-          SizedBox(height: 16.h),
-
-
-          Row(
-            children: [
-              Expanded(
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => FocusScope.of(context).unfocus(),
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildLabel("المبنى"),
-                    SizedBox(height: 6.h),
-                    _buildTextField(controller: buildingController, hint: "رقم المبنى"),
+                    _buildLocationBanner(),
+                    SizedBox(height: 16.h),
+                    _buildSection(
+                      icon: Icons.map_rounded,
+                      title: "المدينة والمنطقة",
+                      children: [
+                        _buildLabel("المدينة *"),
+                        _buildDropdown<CityModel>(
+                          value: selectedCity,
+                          hint: "اختر المدينة",
+                          items: cities,
+                          itemLabel: (c) => c.name,
+                          onChanged: onCityChanged,
+                        ),
+                        _buildLabel("المنطقة *"),
+                        _buildDropdown<RegionModel>(
+                          value: selectedRegion,
+                          hint: "اختر المنطقة",
+                          items: regions,
+                          itemLabel: (r) => r.name,
+                          onChanged: onRegionChanged,
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 16.h),
+                    _buildSection(
+                      icon: Icons.home_work_rounded,
+                      title: "بيانات العنوان",
+                      children: [
+                        CustomTextField(
+                          controller: labelController,
+                          label: "مسمى العنوان * (مثل: المنزل، العمل)",
+                          hintText: "المنزل",
+                          prefixIcon: Icons.bookmark_border_rounded,
+                          textInputAction: TextInputAction.next,
+                        ),
+                        SizedBox(height: 16.h),
+                        CustomTextField(
+                          controller: phoneController,
+                          label: "رقم الهاتف *",
+                          hintText: "01xxxxxxxxx",
+                          keyboardType: TextInputType.phone,
+                          prefixIcon: Icons.phone_iphone_rounded,
+                          textDirection: TextDirection.ltr,
+                          textAlign: TextAlign.right,
+                          textInputAction: TextInputAction.next,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                        ),
+                        SizedBox(height: 16.h),
+                        CustomTextField(
+                          controller: streetController,
+                          label: "الشارع",
+                          hintText: "اسم الشارع",
+                          prefixIcon: Icons.signpost_outlined,
+                          textInputAction: TextInputAction.next,
+                        ),
+                        SizedBox(height: 16.h),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: CustomTextField(
+                                controller: buildingController,
+                                label: "المبنى",
+                                hintText: "رقم المبنى",
+                                prefixIcon: Icons.apartment_rounded,
+                                textInputAction: TextInputAction.next,
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: CustomTextField(
+                                controller: floorController,
+                                label: "الطابق",
+                                hintText: "رقم الطابق",
+                                prefixIcon: Icons.layers_outlined,
+                                textInputAction: TextInputAction.next,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 16.h),
+                        CustomTextField(
+                          controller: landmarkController,
+                          label: "علامة مميزة",
+                          hintText: "بجوار مسجد...",
+                          prefixIcon: Icons.flag_outlined,
+                          textInputAction: TextInputAction.done,
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    _buildLabel("الطابق"),
-                    SizedBox(height: 6.h),
-                    _buildTextField(controller: floorController, hint: "رقم الطابق"),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-          SizedBox(height: 30.h),
+          _buildBottomBar(context),
+        ],
+      ),
+    );
+  }
 
-          SizedBox(
-            width: double.infinity,
-            child: CustomButton(
-              text: isLoading ? "جاري الحفظ..." : "حفظ العنوان",
-              backgroundColor: ColorManager.gradientDark,
-              textColor: Colors.white,
-              onPressed: isLoading ? () {} : onSubmit,
+  Widget _buildLocationBanner() {
+    return Container(
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: ColorManager.gradientLight.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(
+          color: ColorManager.gradientLight.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: EdgeInsets.all(8.w),
+            decoration: const BoxDecoration(
+              color: ColorManager.gradientDark,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.location_on_rounded,
+              color: Colors.white,
+              size: 20.sp,
+            ),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "تم تحديد موقعك على الخريطة",
+                  style: getBoldStyle(fontSize: 14, color: _titleColor),
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  "أكمل بيانات العنوان ليصلك الطلب بسهولة",
+                  style: getRegularStyle(fontSize: 12, color: _subtitleColor),
+                ),
+              ],
             ),
           ),
         ],
@@ -150,41 +216,135 @@ class AddressFormWidget extends StatelessWidget {
     );
   }
 
+  Widget _buildSection({
+    required IconData icon,
+    required String title,
+    required List<Widget> children,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: ColorManager.gradientDark, size: 22.sp),
+              SizedBox(width: 8.w),
+              Text(
+                title,
+                style: getBoldStyle(fontSize: 16, color: _titleColor),
+              ),
+            ],
+          ),
+          SizedBox(height: 6.h),
+          Divider(color: _fieldBorder, height: 20.h),
+          ...children,
+        ],
+      ),
+    );
+  }
+
   Widget _buildLabel(String text) {
-    return Text(
-      text,
-      style: getBoldStyle(fontSize: 14, color: ColorManager.gradientDark),
-      textDirection: TextDirection.rtl,
+    return Padding(
+      padding: EdgeInsets.only(bottom: 8.h),
+      child: Text(text, style: getBoldStyle(fontSize: 14, color: _titleColor)),
     );
   }
 
-  Widget _buildTextField({required TextEditingController controller, required String hint, TextInputType keyboardType = TextInputType.text}) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: keyboardType,
-      textDirection: TextDirection.rtl,
-      decoration: _inputDecoration().copyWith(
-        hintText: hint,
+  Widget _buildDropdown<T>({
+    required T? value,
+    required String hint,
+    required List<T> items,
+    required String Function(T) itemLabel,
+    required ValueChanged<T?> onChanged,
+  }) {
+    OutlineInputBorder border(Color color, {double width = 1}) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14.r),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: 16.h),
+      child: DropdownButtonFormField<T>(
+        key: ValueKey(value),
+        initialValue: value,
+        isExpanded: true,
+        borderRadius: BorderRadius.circular(14.r),
+        dropdownColor: Colors.white,
+        icon: Icon(
+          Icons.keyboard_arrow_down_rounded,
+          color: ColorManager.gradientDark,
+          size: 26.sp,
+        ),
+        hint: Text(
+          hint,
+          style: getRegularStyle(fontSize: 15, color: const Color(0xFF9AA7A0)),
+        ),
+        style: getMediumStyle(fontSize: 16, color: _titleColor),
+        decoration: InputDecoration(
+          filled: true,
+          fillColor: _fieldFill,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 16.w,
+            vertical: 14.h,
+          ),
+          border: border(_fieldBorder),
+          enabledBorder: border(_fieldBorder),
+          focusedBorder: border(ColorManager.gradientDark, width: 1.6),
+        ),
+        items: items
+            .map(
+              (item) => DropdownMenuItem<T>(
+                value: item,
+                child: Text(
+                  itemLabel(item),
+                  style: getRegularStyle(fontSize: 15, color: _titleColor),
+                ),
+              ),
+            )
+            .toList(),
+        onChanged: onChanged,
       ),
     );
   }
 
-  InputDecoration _inputDecoration() {
-    return InputDecoration(
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+  Widget _buildBottomBar(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        16.w,
+        12.h,
+        16.w,
+        12.h + MediaQuery.of(context).padding.bottom,
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: const BorderSide(color: ColorManager.primaryGreen, width: 1.5),
+      child: CustomButton(
+        text: isLoading ? "جاري الحفظ..." : "حفظ العنوان",
+        backgroundColor: ColorManager.gradientDark,
+        textColor: Colors.white,
+        onPressed: isLoading ? () {} : onSubmit,
       ),
     );
   }

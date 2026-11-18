@@ -22,7 +22,7 @@ class CustomOrderHeader extends StatelessWidget {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
               decoration: BoxDecoration(
-                color: ColorManager.primaryGreen.withOpacity(0.1),
+                color: ColorManager.primaryGreen.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(20.r),
               ),
               child: Text("DeliBox", style: getBoldStyle(fontSize: 12, color: ColorManager.primaryGreen)),

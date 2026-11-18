@@ -57,6 +57,7 @@ class ProductGridCard extends StatelessWidget {
                         ? Image.network(
                       product.imageUrl,
                       fit: BoxFit.cover,
+                      cacheWidth: 400,
                       errorBuilder: (context, error, stackTrace) {
                         return Image.asset(
                           "assets/images/market.png",

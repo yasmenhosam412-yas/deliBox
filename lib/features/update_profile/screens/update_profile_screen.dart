@@ -105,7 +105,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                 _buildLabel("الجنس"),
                 SizedBox(height: 6.h),
                 DropdownButtonFormField<String>(
-                  value: selectedGender,
+                  initialValue: selectedGender,
                   hint: Text("اختر الجنس", style: getRegularStyle(fontSize: 14, color: Colors.grey)),
                   decoration: _inputDecoration(),
                   dropdownColor: Colors.white,
