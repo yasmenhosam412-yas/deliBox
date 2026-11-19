@@ -10,6 +10,14 @@ class StoreScreenCubit extends Cubit<StoreScreenState> {
 
   List<ProductItemModel> _allProducts = [];
 
+  /// الطلب قد ينتهي بعد مغادرة الشاشة (وإغلاق الـ cubit)؛ نتجاهل النتيجة
+  /// بدل رمي "Cannot emit new states after calling close".
+  @override
+  void emit(StoreScreenState state) {
+    if (isClosed) return;
+    super.emit(state);
+  }
+
   void fetchStoreData(String serviceId, String storeId) async {
     emit(StoreScreenLoading());
     try {

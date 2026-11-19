@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
+import '../../data/models/address_model.dart';
 import '../../data/models/city_model.dart';
 import '../../data/models/region_model.dart';
 import '../../logic/address_cubit.dart';
@@ -58,6 +59,49 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
     super.dispose();
   }
 
+  void _submitAddress(AddressCubit cubit) {
+    final region = selectedRegion;
+    final label = labelController.text.trim();
+    final street = streetController.text.trim();
+    final building = buildingController.text.trim();
+    final floor = floorController.text.trim();
+    final apartment = apartmentController.text.trim();
+    final landmark = landmarkController.text.trim();
+
+    if (region == null) {
+      UiUtils.showSnackBarWarning(context, "الرجاء اختيار المدينة والمنطقة");
+      return;
+    }
+    if (label.isEmpty) {
+      UiUtils.showSnackBarWarning(context, "الرجاء إدخال مسمى العنوان");
+      return;
+    }
+    if (street.isEmpty) {
+      UiUtils.showSnackBarWarning(context, "الرجاء إدخال اسم الشارع");
+      return;
+    }
+
+    // The API stores one street field, so the building/floor/apartment
+    // details are appended to it.
+    final streetDetails = [
+      street,
+      if (building.isNotEmpty) "مبنى: $building",
+      if (floor.isNotEmpty) "طابق: $floor",
+      if (apartment.isNotEmpty) "شقة: $apartment",
+    ].join(" - ");
+
+    cubit.saveNewAddress(
+      AddressModel(
+        regionId: region.id,
+        addressLabel: label,
+        streetDetails: streetDetails,
+        latitude: widget.latitude,
+        longitude: widget.longitude,
+        landmark: landmark.isEmpty ? null : landmark,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -81,6 +125,7 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
       body: BlocConsumer<AddressCubit, AddressState>(
         listener: (context, state) {
           if (state is AddressSuccessState) {
+            UiUtils.showSnackBarSuccess(context, "تم حفظ العنوان بنجاح");
             Navigator.pushNamedAndRemoveUntil(
               context,
               Routes.home,
@@ -121,32 +166,7 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
             floorController: floorController,
             apartmentController: apartmentController,
             isLoading: isLoading,
-            onSubmit: () {
-              // if (selectedRegion == null) {
-              //   UiUtils.showSnackBarWarning(
-              //     context,
-              //     "الرجاء اختيار المدينة والمنطقة",
-              //   );
-              //   return;
-              // }
-
-              // final addressModel = AddressModel(
-              //   regionId: selectedRegion!.id,
-              //   addressLabel: labelController.text,
-              //   streetDetails:
-              //       "${streetController.text} - مبنى: ${buildingController.text}\nطابق: ${floorController.text}",
-              //   latitude: widget.latitude,
-              //   longitude: widget.longitude,
-              //   landmark: landmarkController.text,
-              // );
-
-              // cubit.saveNewAddress(addressModel);
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                Routes.home,
-                (route) => false,
-              );
-            },
+            onSubmit: () => _submitAddress(cubit),
           );
         },
       ),

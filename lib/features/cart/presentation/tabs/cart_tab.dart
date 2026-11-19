@@ -5,12 +5,14 @@ import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
 import '../../../../core/widgets/error_widget.dart';
+import '../../../address/logic/address_cubit.dart';
 import '../../logic/cart_cubit.dart';
 import '../../logic/cart_state.dart';
 import '../../widgets/cart_header.dart';
 import '../../widgets/cart_products.dart';
 import '../../widgets/cart_store_card.dart';
 import '../../widgets/cart_summary_section.dart';
+import '../../widgets/checkout_address_sheet.dart';
 
 class CartTab extends StatefulWidget {
   const CartTab({super.key});
@@ -26,6 +28,35 @@ class _CartTabState extends State<CartTab> {
     // Always show fresh data when the tab is opened. If a cart is already
     // in memory it stays on screen while this refreshes in the background.
     context.read<CartCubit>().fetchCart();
+  }
+
+  Future<void> _onCheckout(BuildContext context) async {
+    // Show the saved addresses; tapping one places the order with it.
+    final address = await showCheckoutAddressSheet(
+      context,
+      onAddAddress: () => Navigator.pushNamed(context, Routes.address),
+    );
+    if (address == null || !context.mounted) return;
+
+    final addressId = address.id;
+    if (addressId == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text("تعذر استخدام هذا العنوان"),
+            backgroundColor: ColorManager.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
+    context.read<AddressCubit>().selectActiveAddress(address);
+    context.read<CartCubit>().checkout(
+      addressId: addressId,
+      paymentMethod: 'cash_on_delivery',
+    );
   }
 
   Future<void> _confirmClear() async {
@@ -76,10 +107,29 @@ class _CartTabState extends State<CartTab> {
       body: SafeArea(
         child: BlocConsumer<CartCubit, CartState>(
           listenWhen: (previous, current) =>
-              current is CartSuccess && current.errorMessage != null,
+              current is CartCheckoutSuccess ||
+              (current is CartSuccess && current.errorMessage != null),
           listener: (context, state) {
-            if (state is CartSuccess && state.errorMessage != null) {
-              ScaffoldMessenger.of(context)
+            final messenger = ScaffoldMessenger.of(context);
+            if (state is CartCheckoutSuccess) {
+              final orderLabel = state.orderId != null
+                  ? " رقم #${state.orderId}"
+                  : "";
+              messenger
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      state.message.isNotEmpty
+                          ? state.message
+                          : "تم إرسال طلبك بنجاح$orderLabel",
+                    ),
+                    backgroundColor: ColorManager.primaryGreen,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+            } else if (state is CartSuccess && state.errorMessage != null) {
+              messenger
                 ..hideCurrentSnackBar()
                 ..showSnackBar(
                   SnackBar(
@@ -169,7 +219,10 @@ class _CartTabState extends State<CartTab> {
                   // synced with the server in the background.
                   CartProductsList(items: cartData.items),
                   SizedBox(height: 16.h),
-                  CartSummarySection(items: cartData.items),
+                  CartSummarySection(
+                    items: cartData.items,
+                    deliveryFee: cartData.deliveryFee,
+                  ),
                   SizedBox(height: 20.h),
                 ],
               ),
@@ -192,9 +245,7 @@ class _CartTabState extends State<CartTab> {
             width: double.infinity,
             height: 54.h,
             child: ElevatedButton(
-              onPressed: isUpdating
-                  ? null
-                  : () => Navigator.pushNamed(context, Routes.rate),
+              onPressed: isUpdating ? null : () => _onCheckout(context),
               style: ElevatedButton.styleFrom(
                 backgroundColor: ColorManager.gradientDark,
                 disabledBackgroundColor: ColorManager.gradientDark.withValues(

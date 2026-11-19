@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../service/api/api_service.dart';
+import '../../product/data/models/option_value_item_model.dart';
 import '../../product/data/models/product_item_model.dart';
+import '../../product/data/models/product_option_group_model.dart';
 import 'product_details_state.dart';
 
 class ProductDetailsCubit extends Cubit<ProductDetailsState> {
@@ -42,15 +44,23 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
     }
   }
 
+  /// يبحث عن قيمة خيار داخل مجموعة معينة بالـ id
+  OptionValueItem? _findValue(ProductOptionGroup group, String valueId) {
+    for (final value in group.values) {
+      if (value.id == valueId) return value;
+    }
+    return null;
+  }
+
   void _initDefaultOptions() {
     if (_product == null) return;
     for (var group in _product!.options) {
-      if (group.values.isNotEmpty) {
-        if (group.isRequired && group.values.isNotEmpty) {
-          _selectedOptions[group.id] = [group.values.first.id];
-        } else {
-          _selectedOptions[group.id] = [];
-        }
+      // اختيار أول قيمة متاحة فقط؛ القيمة غير المتاحة ترفضها السيرفر (422)
+      final available = group.values.where((v) => v.isAvailable).toList();
+      if (group.isRequired && available.isNotEmpty) {
+        _selectedOptions[group.id] = [available.first.id];
+      } else {
+        _selectedOptions[group.id] = [];
       }
     }
   }
@@ -72,6 +82,17 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
     required String optionId,
     required bool isMultiple,
   }) {
+    ProductOptionGroup? group;
+    for (final g in _product?.options ?? const <ProductOptionGroup>[]) {
+      if (g.id == groupId) {
+        group = g;
+        break;
+      }
+    }
+    final value = group == null ? null : _findValue(group, optionId);
+    // لا نسمح باختيار قيمة غير متاحة أو غير موجودة في المنتج
+    if (value == null || !value.isAvailable) return;
+
     if (!_selectedOptions.containsKey(groupId)) {
       _selectedOptions[groupId] = [];
     }
@@ -111,17 +132,29 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
   }
 
   Map<String, dynamic> getCartPayload() {
+    final optionsJson = <Map<String, dynamic>>[];
+
+    // نرسل فقط القيم الموجودة في المنتج والمتاحة حالياً
+    for (final group in _product?.options ?? const <ProductOptionGroup>[]) {
+      final selectedIds = (_selectedOptions[group.id] ?? const <String>[])
+          .where((id) {
+            final value = _findValue(group, id);
+            return value != null && value.isAvailable;
+          })
+          .toList();
+      if (selectedIds.isEmpty) continue;
+
+      optionsJson.add({
+        'option_id': int.tryParse(group.id) ?? group.id,
+        'values': selectedIds.map((v) => int.tryParse(v) ?? v).toList(),
+      });
+    }
+
     return {
       'product_id': int.tryParse(productId) ?? productId,
       'quantity': _quantity,
       'notes': _notes,
-      'options_json': _selectedOptions.entries
-          .where((entry) => entry.value.isNotEmpty)
-          .map((entry) => {
-        'option_id': int.tryParse(entry.key) ?? entry.key,
-        'values': entry.value.map((v) => int.tryParse(v) ?? v).toList(),
-      })
-          .toList(),
+      'options_json': optionsJson,
     };
   }
   void _emitUpdatedState() {

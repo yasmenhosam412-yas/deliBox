@@ -19,6 +19,15 @@ class AddressCubit extends Cubit<AddressState> {
 
   AddressModel? selectedAddress;
 
+  /// Async requests can finish after the screen (and this cubit) was closed.
+  /// Ignore those late results instead of throwing "Cannot emit new states
+  /// after calling close".
+  @override
+  void emit(AddressState state) {
+    if (isClosed) return;
+    super.emit(state);
+  }
+
   void selectActiveAddress(AddressModel address) {
     selectedAddress = address;
     emit(AddressActiveSelectedState(address));

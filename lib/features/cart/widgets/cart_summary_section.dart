@@ -7,22 +7,28 @@ import '../models/cart_response_model.dart';
 class CartSummarySection extends StatelessWidget {
   final List<CartItemModel> items;
 
-  const CartSummarySection({super.key, required this.items});
+  /// رسوم التوصيل الحقيقية من السيرفر (null إذا لم تُرسل).
+  final double? deliveryFee;
 
-  static const double deliveryFee = 15.0;
+  const CartSummarySection({
+    super.key,
+    required this.items,
+    required this.deliveryFee,
+  });
 
   /// حساب المجموع الفرعي يدوياً بناءً على الكمية وسعر الوحدة من الموديل الجديد
   static double subTotalOf(List<CartItemModel> items) =>
-      items.fold(0.0, (sum, item) => sum + (item.product.unitPriceValue * item.quantity));
+      roundMoney(items.fold(0.0, (sum, item) => sum + item.lineTotal));
 
   @override
   Widget build(BuildContext context) {
     final subTotal = subTotalOf(items);
     final totalQuantity = items.fold<int>(
       0,
-          (sum, item) => sum + item.quantity,
+      (sum, item) => sum + item.quantity,
     );
-    final total = subTotal + deliveryFee;
+    final fee = deliveryFee;
+    final total = roundMoney(subTotal + (fee ?? 0));
 
     return Container(
       width: double.infinity,
@@ -32,7 +38,7 @@ class CartSummarySection extends StatelessWidget {
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             // تم تعديلها لتناسب الإصدارات المستقرة
             blurRadius: 10,
           ),
@@ -53,7 +59,11 @@ class CartSummarySection extends StatelessWidget {
           SizedBox(height: 8.h),
           _buildSummaryRow(
             "رسوم التوصيل السريع ⚡",
-            "${deliveryFee.toStringAsFixed(2)} ج.م",
+            fee == null
+                ? "تُحدد عند التأكيد"
+                : fee == 0
+                ? "مجاني"
+                : "${fee.toStringAsFixed(2)} ج.م",
           ),
           SizedBox(height: 8.h),
           _buildSummaryRow("الضريبة المضافة (14%)", "مشمولة بالأسعار"),

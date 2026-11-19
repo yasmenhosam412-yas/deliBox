@@ -5,15 +5,10 @@ class CartRepository {
   final ApiService _apiService;
 
   CartRepository(this._apiService);
-
-  /// جلب بيانات السلة
   Future<CartResponseModel> getCart() async {
-    final response = await _apiService.getCart();
-    // تحويل الـ Map القادم من ApiService إلى CartResponseModel
-    return CartResponseModel.fromJson(response as Map<String, dynamic>);
+    return _apiService.getCart();
   }
 
-  /// إضافة منتج للسلة أو تحديث الكمية
   Future<CartResponseModel> addToCart({
     required int productId,
     required int quantity,
@@ -27,26 +22,57 @@ class CartRepository {
       if (options != null) "options_json": options,
     };
 
-    final response = await _apiService.addToCart(body: body);
-    return CartResponseModel.fromJson(response as Map<String, dynamic>);
+    return _apiService.addToCart(body: body);
   }
 
   /// حذف عنصر معين من السلة
   Future<CartResponseModel> removeItem(String itemId) async {
-    final response = await _apiService.removeCartItem(itemId);
-    return CartResponseModel.fromJson(response as Map<String, dynamic>);
+    return _apiService.removeCartItem(itemId);
   }
 
   /// مسح السلة بالكامل
   Future<CartResponseModel> clearCart() async {
-    final response = await _apiService.clearCart();
-    return CartResponseModel.fromJson(response as Map<String, dynamic>);
+    return _apiService.clearCart();
   }
 
-  /// إتمام الطلب
-  Future<CartResponseModel> checkoutOrder(
-      {required Map<String, dynamic> body}) async {
+  /// إتمام الطلب (POST /orders)
+  /// createOrder يُرجع dynamic لذلك نقرأ الـ JSON يدوياً.
+  Future<CheckoutResult> checkoutOrder({
+    required Map<String, dynamic> body,
+  }) async {
     final response = await _apiService.createOrder(body: body);
-    return CartResponseModel.fromJson(response as Map<String, dynamic>);
+    final json = response as Map<String, dynamic>;
+
+    if (json['success'] == false) {
+      throw CheckoutException(json['message']?.toString() ?? '');
+    }
+
+    final data = json['data'];
+    return CheckoutResult(
+      message: json['message']?.toString() ?? '',
+      orderId: data is Map ? _toInt(data['id']) : null,
+    );
   }
+
+  int? _toInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '');
+  }
+}
+
+class CheckoutResult {
+  final String message;
+  final int? orderId;
+
+  const CheckoutResult({required this.message, this.orderId});
+}
+
+/// يُرمى عندما يُرجع السيرفر success = false مع HTTP 200.
+class CheckoutException implements Exception {
+  final String message;
+  const CheckoutException(this.message);
+
+  @override
+  String toString() => message;
 }

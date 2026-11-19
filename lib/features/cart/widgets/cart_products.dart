@@ -22,7 +22,7 @@ class CartProductsList extends StatelessWidget {
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
           ),
         ],
@@ -77,8 +77,7 @@ class _CartItemTile extends StatelessWidget {
 
     // حساب الإجمالي والأسعار لأنها أصبحت String في الموديل
     final double unitPrice = product.unitPriceValue;
-    final double lineTotal = unitPrice * item.lineTotal;
-    product.imageUrl;
+    final double lineTotal = item.lineTotal;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,26 +89,25 @@ class _CartItemTile extends StatelessWidget {
               width: 60.w,
               height: 60.w,
               decoration: BoxDecoration(
-                color: Colors.grey.withOpacity(0.1),
+                color: Colors.grey.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12.r),
                 child: imageUrl != null && imageUrl.isNotEmpty
                     ? Image.network(
-                  imageUrl,
-                  fit: BoxFit.cover,
-                  cacheWidth: 180,
-                  errorBuilder: (_, __, ___) =>
-                  const Icon(
-                    Icons.image_not_supported_outlined,
-                    color: Colors.grey,
-                  ),
-                )
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        cacheWidth: 180,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.image_not_supported_outlined,
+                          color: Colors.grey,
+                        ),
+                      )
                     : const Icon(
-                  Icons.shopping_basket_rounded,
-                  color: ColorManager.gradientLight,
-                ),
+                        Icons.shopping_basket_rounded,
+                        color: ColorManager.gradientLight,
+                      ),
               ),
             ),
             SizedBox(width: 12.w),
@@ -148,8 +146,10 @@ class _CartItemTile extends StatelessWidget {
               enabled: enabled,
               onIncrement: () =>
                   cubit.updateItemQuantity(item, item.quantity + 1),
-              onDecrement: () =>
-                  cubit.updateItemQuantity(item, item.quantity - 1),
+              // عند الكمية 1 تتحول الأيقونة إلى سلة مهملات وتحذف العنصر
+              onDecrement: () => item.quantity > 1
+                  ? cubit.updateItemQuantity(item, item.quantity - 1)
+                  : cubit.removeItem(item),
             ),
           ],
         ),
@@ -159,7 +159,7 @@ class _CartItemTile extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
             decoration: BoxDecoration(
-              color: Colors.amber.withOpacity(0.1),
+              color: Colors.amber.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8.r),
             ),
             child: Row(
@@ -217,7 +217,7 @@ class _QuantityStepper extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: Colors.grey.withOpacity(0.08),
+        color: Colors.grey.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Row(

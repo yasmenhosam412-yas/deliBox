@@ -30,6 +30,19 @@ class CartSuccess extends CartState {
   }
 }
 
+/// تم إنشاء الطلب بنجاح. يمتد من CartSuccess حتى تبقى الشاشة معروضة
+/// ويُستخدم الـ listener لإظهار تأكيد الطلب مرة واحدة.
+class CartCheckoutSuccess extends CartSuccess {
+  final int? orderId;
+  final String message;
+
+  CartCheckoutSuccess({
+    required super.cartModel,
+    this.orderId,
+    this.message = '',
+  });
+}
+
 class CartError extends CartState {
   final String message;
   final bool isNetworkError;

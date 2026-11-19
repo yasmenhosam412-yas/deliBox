@@ -162,7 +162,9 @@ class ProductDetailsScreen extends StatelessWidget {
                                           false;
                                       return ChoiceChip(
                                         label: Text(
-                                          val.price > 0
+                                          !val.isAvailable
+                                              ? "${val.name} (غير متاح)"
+                                              : val.price > 0
                                               ? "${val.name} (${val.price} ج.م)"
                                               : val.name,
                                           style: getMediumStyle(
@@ -188,13 +190,16 @@ class ProductDetailsScreen extends StatelessWidget {
                                                   ),
                                           ),
                                         ),
-                                        onSelected: (_) {
-                                          cubit.toggleOption(
-                                            groupId: group.id,
-                                            optionId: val.id,
-                                            isMultiple: isMultiple,
-                                          );
-                                        },
+                                        // القيم غير المتاحة تكون معطّلة ولا يمكن اختيارها
+                                        onSelected: val.isAvailable
+                                            ? (_) {
+                                                cubit.toggleOption(
+                                                  groupId: group.id,
+                                                  optionId: val.id,
+                                                  isMultiple: isMultiple,
+                                                );
+                                              }
+                                            : null,
                                       );
                                     }).toList(),
                                   ),

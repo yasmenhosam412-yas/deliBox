@@ -6,6 +6,44 @@ int _toInt(dynamic value, [int fallback = 0]) {
   return int.tryParse(value?.toString() ?? '') ?? fallback;
 }
 
+/// يحوّل قيمة السعر القادمة من السيرفر إلى double.
+/// يدعم الأرقام العربية والفواصل ("١٢٫٥٠" / "1,200.50" / "25 ج.م").
+double _toMoney(dynamic value) {
+  if (value is num) return value.toDouble();
+
+  var text = value?.toString() ?? '';
+  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  for (var i = 0; i < arabicDigits.length; i++) {
+    text = text.replaceAll(arabicDigits[i], '$i');
+  }
+  text = text.replaceAll('٫', '.').replaceAll('٬', '').replaceAll(',', '');
+
+  final match = RegExp(r'-?\d+(\.\d+)?').firstMatch(text);
+  return double.tryParse(match?.group(0) ?? '') ?? 0.0;
+}
+
+/// أول مبلغ موجود في [json] من بين [keys]، أو null إذا لم يُرسله السيرفر.
+double? _firstMoney(Map<String, dynamic> json, List<String> keys) {
+  for (final key in keys) {
+    final value = json[key];
+    if (value != null && value.toString().trim().isNotEmpty) {
+      return _toMoney(value);
+    }
+  }
+  return null;
+}
+
+const _deliveryFeeKeys = [
+  'delivery_fee',
+  'delivery_price',
+  'delivery_cost',
+  'delivery_fees',
+  'shipping_fee',
+];
+
+/// تقريب المبالغ لرقمين عشريين لتجنب أخطاء الفاصلة العائمة (0.1 + 0.2).
+double roundMoney(double value) => (value * 100).roundToDouble() / 100;
+
 class CartResponseModel {
   final bool success;
   final String message;
@@ -15,8 +53,8 @@ class CartResponseModel {
 
   CartResponseModel copyWith({CartDataModel? data}) {
     return CartResponseModel(
-      success: this.success,
-      message: this.message,
+      success: success,
+      message: message,
       data: data ?? this.data,
     );
   }
@@ -38,28 +76,40 @@ class CartDataModel {
   final int itemCount;
   final List<CartItemModel> items;
 
-  CartDataModel(
-      {required this.id, this.store, required this.itemCount, required this.items});
+  /// رسوم التوصيل القادمة من السيرفر (null إذا لم تُرسل).
+  final double? deliveryFee;
+
+  CartDataModel({
+    required this.id,
+    this.store,
+    required this.itemCount,
+    required this.items,
+    this.deliveryFee,
+  });
 
   CartDataModel copyWithItems(List<CartItemModel> newItems) {
     return CartDataModel(
-      id: this.id,
-      store: this.store,
+      id: id,
+      store: store,
       itemCount: newItems.length,
       items: newItems,
+      deliveryFee: deliveryFee,
     );
   }
 
   factory CartDataModel.fromJson(Map<String, dynamic> json) {
     final list = json['items'] as List? ?? [];
     final parsedItems = list.map((e) => CartItemModel.fromJson(e)).toList();
+    final store = json['store'] is Map<String, dynamic>
+        ? CartStoreModel.fromJson(json['store'])
+        : null;
     return CartDataModel(
       id: _toInt(json['id']),
-      store: json['store'] != null
-          ? CartStoreModel.fromJson(json['store'])
-          : null,
+      store: store,
       itemCount: _toInt(json['item_count'], parsedItems.length),
       items: parsedItems,
+      // الرسوم على مستوى السلة أولاً، وإلا من بيانات المتجر.
+      deliveryFee: _firstMoney(json, _deliveryFeeKeys) ?? store?.deliveryFee,
     );
   }
 }
@@ -80,15 +130,15 @@ class CartItemModel {
   });
 
   // حساب إجمالي السطر يدوياً
-  double get lineTotal => product.unitPriceValue * quantity;
+  double get lineTotal => roundMoney(product.unitPriceValue * quantity);
 
   CartItemModel copyWith({int? quantity}) {
     return CartItemModel(
-      id: this.id,
-      product: this.product,
+      id: id,
+      product: product,
       quantity: quantity ?? this.quantity,
-      notes: this.notes,
-      optionsJson: this.optionsJson,
+      notes: notes,
+      optionsJson: optionsJson,
     );
   }
 
@@ -109,8 +159,12 @@ class CartProductModel {
   final String? imageUrl;
   final String unitPrice;
 
-  CartProductModel(
-      {required this.id, required this.name, this.imageUrl, required this.unitPrice});
+  CartProductModel({
+    required this.id,
+    required this.name,
+    this.imageUrl,
+    required this.unitPrice,
+  });
 
   factory CartProductModel.fromJson(Map<String, dynamic> json) {
     return CartProductModel(
@@ -121,16 +175,20 @@ class CartProductModel {
     );
   }
 
-  double get unitPriceValue => double.tryParse(unitPrice) ?? 0.0;
+  double get unitPriceValue => _toMoney(unitPrice);
 }
 
 class CartStoreModel {
   final int id;
   final String name;
 
-  CartStoreModel({required this.id, required this.name});
+  final double? deliveryFee;
 
-  factory CartStoreModel.fromJson(Map<String, dynamic> json) =>
-      CartStoreModel(
-          id: _toInt(json['id']), name: json['name']?.toString() ?? '');
+  CartStoreModel({required this.id, required this.name, this.deliveryFee});
+
+  factory CartStoreModel.fromJson(Map<String, dynamic> json) => CartStoreModel(
+    id: _toInt(json['id']),
+    name: json['name']?.toString() ?? '',
+    deliveryFee: _firstMoney(json, _deliveryFeeKeys),
+  );
 }

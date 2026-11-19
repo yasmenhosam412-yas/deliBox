@@ -24,11 +24,13 @@ Future<void> main() async {
     NotificationSocketService().initNotificationSocket();
   }
 
-  runApp(const DeliBox());
+  runApp(DeliBox(token: token));
 }
 
 class DeliBox extends StatelessWidget {
-  const DeliBox({super.key});
+  final String? token;
+
+  const DeliBox({super.key, this.token});
   @override
   Widget build(BuildContext context) {
     return ScreenUtilInit(
@@ -40,7 +42,6 @@ class DeliBox extends StatelessWidget {
           providers: [
             BlocProvider(create: (context) => AuthCubit()),
             BlocProvider(create: (context) => FavoriteCubit()),
-            // One shared cart for the whole app (product screens, cart tab).
             BlocProvider(
               create: (context) =>
                   CartCubit(CartRepository(ApiService(DioClient().dio))),
@@ -49,7 +50,7 @@ class DeliBox extends StatelessWidget {
           child: MaterialApp(
             title: 'DeliBox',
             debugShowCheckedModeBanner: false,
-            initialRoute: Routes.login,
+            initialRoute:token != null ? Routes.home :  Routes.login,
             onGenerateRoute: RouteGenerator.getRoute,
           ),
         );

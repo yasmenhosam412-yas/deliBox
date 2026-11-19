@@ -1,12 +1,16 @@
-import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/network/api_handler.dart';
 import '../models/cart_response_model.dart';
 import '../repositories/cart_repository.dart';
 import 'cart_state.dart';
 
 class CartCubit extends Cubit<CartState> {
   final CartRepository _cartRepository;
-  final Map<int, Timer> _quantityTimers = {};
+
+  /// كميات عُدّلت محلياً (item.id -> quantity).
+  /// لا تُرسل للسيرفر عند التعديل؛ تُرسل مع الطلب عند الدفع.
+  final Map<int, int> _localQuantities = {};
 
   CartCubit(this._cartRepository) : super(CartInitial());
 
@@ -15,14 +19,18 @@ class CartCubit extends Cubit<CartState> {
     if (!silent) emit(CartLoading());
     try {
       final response = await _cartRepository.getCart();
-      emit(CartSuccess(cartModel: response));
+      emit(CartSuccess(cartModel: _withLocalQuantities(response)));
     } catch (e) {
-      emit(CartError("فشل تحميل السلة",
-          isNetworkError: e.toString().contains('SocketException')));
+      emit(
+        CartError(
+          "فشل تحميل السلة ${e.toString()}",
+          isNetworkError: e.toString().contains('SocketException'),
+        ),
+      );
     }
   }
 
-  /// 2. دالة الإضافة الأساسية (التي تسببت في الخطأ في unified_products_screen)
+  /// 2. إضافة منتج للسلة (من شاشات المنتجات)
   Future<void> addToCart({
     required int productId,
     required int quantity,
@@ -43,14 +51,15 @@ class CartCubit extends Cubit<CartState> {
         notes: notes,
         options: options,
       );
-      // تحديث الحالة بالسلة الجديدة القادمة من السيرفر
-      emit(CartSuccess(cartModel: response, isUpdating: false));
+      emit(CartSuccess(cartModel: _withLocalQuantities(response)));
     } catch (e) {
       if (state is CartSuccess) {
-        emit((state as CartSuccess).copyWith(
-          isUpdating: false,
-          errorMessage: "عذراً، تعذر إضافة المنتج",
-        ));
+        emit(
+          (state as CartSuccess).copyWith(
+            isUpdating: false,
+            errorMessage: "عذراً، تعذر إضافة المنتج",
+          ),
+        );
       } else {
         emit(CartError("فشل الإضافة للسلة"));
       }
@@ -58,64 +67,178 @@ class CartCubit extends Cubit<CartState> {
     }
   }
 
-  /// 3. تحديث الكمية (للعناصر الموجودة بالفعل في السلة)
+  /// 3. تحديث الكمية محلياً فقط (بدون أي طلب للسيرفر)
   void updateItemQuantity(CartItemModel item, int newQuantity) {
     if (newQuantity < 1) return;
 
     final currentState = state;
-    if (currentState is CartSuccess) {
-      final currentData = currentState.cartModel.data;
-      if (currentData != null) {
-        // Optimistic UI Update
-        final newItems = currentData.items.map((i) =>
-        i.id == item.id ? i.copyWith(quantity: newQuantity) : i).toList();
+    if (currentState is! CartSuccess) return;
 
-        final updatedModel = currentState.cartModel.copyWith(
-            data: currentData.copyWithItems(newItems));
+    final currentData = currentState.cartModel.data;
+    if (currentData == null) return;
 
-        emit(currentState.copyWith(cartModel: updatedModel, isUpdating: true));
+    _localQuantities[item.id] = newQuantity;
 
-        // Debounce لتقليل الطلبات المرسلة للسيرفر
-        _quantityTimers[item.id]?.cancel();
-        _quantityTimers[item.id] = Timer(const Duration(milliseconds: 500), () {
-          _sendUpdateToServer(item, newQuantity);
-        });
-      }
-    }
+    final newItems = currentData.items
+        .map((i) => i.id == item.id ? i.copyWith(quantity: newQuantity) : i)
+        .toList();
+
+    emit(
+      currentState.copyWith(
+        cartModel: currentState.cartModel.copyWith(
+          data: currentData.copyWithItems(newItems),
+        ),
+      ),
+    );
   }
 
-  Future<void> _sendUpdateToServer(CartItemModel item, int quantity) async {
+  /// يطبّق الكميات المعدّلة محلياً على بيانات السيرفر حتى لا تُمحى عند التحديث.
+  CartResponseModel _withLocalQuantities(CartResponseModel response) {
+    final data = response.data;
+    if (data == null) return response;
+
+    final serverIds = data.items.map((i) => i.id).toSet();
+    _localQuantities.removeWhere((id, _) => !serverIds.contains(id));
+    if (_localQuantities.isEmpty) return response;
+
+    final items = data.items.map((i) {
+      final quantity = _localQuantities[i.id];
+      return quantity == null ? i : i.copyWith(quantity: quantity);
+    }).toList();
+
+    return response.copyWith(data: data.copyWithItems(items));
+  }
+
+  /// حذف عنصر من السلة: يختفي فوراً محلياً ثم يُحذف من السيرفر.
+  Future<void> removeItem(CartItemModel item) async {
+    final currentState = state;
+    if (currentState is! CartSuccess) return;
+
+    final currentData = currentState.cartModel.data;
+    if (currentData == null) return;
+
+    _localQuantities.remove(item.id);
+
+    final newItems = currentData.items.where((i) => i.id != item.id).toList();
+    emit(
+      currentState.copyWith(
+        cartModel: currentState.cartModel.copyWith(
+          data: currentData.copyWithItems(newItems),
+        ),
+      ),
+    );
+
     try {
-      await _cartRepository.addToCart(
-        productId: item.product.id,
-        quantity: quantity,
-        notes: item.notes,
-        options: item.optionsJson.whereType<Map<String, dynamic>>().toList(),
-      );
-      final freshCart = await _cartRepository.getCart();
-      if (!isClosed) emit(CartSuccess(cartModel: freshCart, isUpdating: false));
+      await _cartRepository.removeItem(item.id.toString());
     } catch (e) {
-      if (!isClosed && state is CartSuccess) {
-        emit((state as CartSuccess).copyWith(
-            isUpdating: false, errorMessage: "تعذر التحديث"));
-        fetchCart(silent: true);
+      if (isClosed) return;
+
+      // نرجع لحالة السيرفر الحقيقية؛ نعرض الخطأ فقط إذا لم يُحذف العنصر فعلاً.
+      await fetchCart(silent: true);
+      if (isClosed) return;
+
+      final latest = state;
+      if (latest is CartSuccess) {
+        final stillInCart =
+            latest.cartModel.data?.items.any((i) => i.id == item.id) ?? false;
+        if (stillInCart) {
+          emit(latest.copyWith(errorMessage: "تعذر حذف المنتج من السلة"));
+        }
       }
     }
   }
 
   Future<void> clearCart() async {
+    _localQuantities.clear();
     emit(CartLoading());
+
+    var failed = false;
     try {
       await _cartRepository.clearCart();
-      fetchCart();
     } catch (e) {
-      emit(CartError("فشل إفراغ السلة"));
+      failed = true;
+    }
+
+    await fetchCart();
+    if (isClosed || !failed) return;
+
+    final latest = state;
+    if (latest is CartSuccess &&
+        (latest.cartModel.data?.items.isNotEmpty ?? false)) {
+      emit(latest.copyWith(errorMessage: "تعذر إفراغ السلة"));
     }
   }
 
-  @override
-  Future<void> close() {
-    _quantityTimers.values.forEach((t) => t.cancel());
-    return super.close();
+  /// 4. إتمام الطلب
+  /// الكميات المعدّلة محلياً تُرسل ضمن `items` في جسم الطلب.
+  Future<void> checkout({
+    required int addressId,
+    String paymentMethod = 'cash_on_delivery',
+    String? notes,
+  }) async {
+    final current = state;
+    if (current is! CartSuccess || current.isUpdating) return;
+
+    final cartItems = current.cartModel.data?.items ?? const <CartItemModel>[];
+    if (cartItems.isEmpty) {
+      emit(current.copyWith(errorMessage: "السلة فارغة"));
+      return;
+    }
+
+    emit(CartSuccess(cartModel: current.cartModel, isUpdating: true));
+
+    try {
+      final result = await _cartRepository.checkoutOrder(
+        body: {
+          'address_id': addressId,
+          'payment_method': paymentMethod,
+          if (notes != null && notes.isNotEmpty) 'notes': notes,
+          'items': cartItems.map(_orderItemJson).toList(),
+        },
+      );
+      if (isClosed) return;
+
+      _localQuantities.clear();
+      emit(
+        CartCheckoutSuccess(
+          cartModel: current.cartModel,
+          orderId: result.orderId,
+          message: result.message,
+        ),
+      );
+      // السيرفر يفرغ السلة بعد الطلب؛ نعيد جلبها لتظهر الحالة الصحيحة.
+      await fetchCart(silent: true);
+    } catch (e) {
+      if (isClosed) return;
+      emit(
+        CartSuccess(
+          cartModel: current.cartModel,
+          isUpdating: false,
+          errorMessage: _checkoutErrorMessage(e),
+        ),
+      );
+    }
+  }
+
+  Map<String, dynamic> _orderItemJson(CartItemModel item) {
+    final notes = item.notes;
+    return {
+      'product_id': item.product.id,
+      'quantity': item.quantity,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+      if (item.optionsJson.isNotEmpty) 'options_json': item.optionsJson,
+    };
+  }
+
+  String _checkoutErrorMessage(Object e) {
+    if (e is CheckoutException && e.message.isNotEmpty) return e.message;
+    if (e is DioException) {
+      final data = e.response?.data;
+      if (data is Map && data['message'] != null) {
+        return data['message'].toString();
+      }
+      return ApiExceptionHandler.getErrorMessage(e);
+    }
+    return "تعذر إتمام الطلب، حاول مرة أخرى";
   }
 }
