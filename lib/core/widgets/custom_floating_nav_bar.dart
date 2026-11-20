@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../features/cart/logic/cart_cubit.dart';
+import '../../features/cart/logic/cart_state.dart';
 import '../resources/color_manager.dart';
 import '../resources/styles_manager.dart';
 import '../../features/home/logic/home_cubit.dart';
@@ -32,7 +35,23 @@ class CustomFloatingNavBar extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             _buildNavbarItem(icon: Icons.home_rounded, label: "الرئيسية", index: 0),
-            _buildOrderTabWithBadge(icon: Icons.assignment_outlined, label: "الطلبات", index: 1, badgeCount: 2),
+            // Badge shows the real number of items in the cart.
+            BlocBuilder<CartCubit, CartState>(
+              // Only react to loaded carts, so the badge doesn't flicker to 0
+              // while the cart is reloading.
+              buildWhen: (previous, current) => current is CartSuccess,
+              builder: (context, state) {
+                final count = state is CartSuccess
+                    ? (state.cartModel.data?.items.length ?? 0)
+                    : 0;
+                return _buildOrderTabWithBadge(
+                  icon: Icons.assignment_outlined,
+                  label: "الطلبات",
+                  index: 1,
+                  badgeCount: count,
+                );
+              },
+            ),
             _buildCenterCircleItem(), // 👈 زر ديلي بوكس الأخضر المضيء في المنتصف كالصورة تماماً
             _buildNavbarItem(icon: Icons.favorite_border_rounded, label: "المفضلة", index: 2),
             _buildNavbarItem(icon: Icons.person_outline_rounded, label: "حسابي", index: 3),
@@ -94,12 +113,18 @@ class CustomFloatingNavBar extends StatelessWidget {
             Positioned(
               top: -2.h,
               right: -2.w,
-              child: CircleAvatar(
-                radius: 8.r,
-                backgroundColor: Colors.redAccent,
+              child: Container(
+                constraints: BoxConstraints(minWidth: 16.r, minHeight: 16.r),
+                padding: EdgeInsets.symmetric(horizontal: 4.w),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.redAccent,
+                  borderRadius: BorderRadius.circular(10.r),
+                  border: Border.all(color: Colors.white, width: 1.2),
+                ),
                 child: Text(
-                  "$badgeCount",
-                  style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                  badgeCount > 99 ? "99+" : "$badgeCount",
+                  style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold, height: 1.1),
                 ),
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/resources/color_manager.dart';
+import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../service/api/api_service.dart';
 import '../../cart/logic/cart_cubit.dart';
@@ -44,10 +45,25 @@ class ProductDetailsScreen extends StatelessWidget {
               }
 
               if (state is ProductDetailsErrorState) {
-                return Center(
-                  child: Text(
-                    state.message,
-                    style: getRegularStyle(fontSize: 14, color: Colors.red),
+                return SafeArea(
+                  child: Column(
+                    children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Padding(
+                          padding: EdgeInsets.all(8.w),
+                          child: const BackButton(
+                            color: ColorManager.gradientDark,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: CustomErrorWidget(
+                          message: state.message,
+                          onRetry: cubit.fetchProductDetails,
+                        ),
+                      ),
+                    ],
                   ),
                 );
               }

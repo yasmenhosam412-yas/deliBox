@@ -6,6 +6,7 @@ import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
 import '../../../../core/widgets/custom_button.dart';
+import '../../../../core/widgets/error_widget.dart';
 import '../../../auth/logic/auth_cubit.dart';
 import '../../logic/address_cubit.dart';
 import '../../logic/address_state.dart';
@@ -57,7 +58,14 @@ class _AddressScreenState extends State<AddressScreen> {
                   SizedBox(height: 20.h),
 
                   Expanded(
-                    child: cubit.savedAddresses.isEmpty
+                    child: cubit.savedAddresses.isEmpty &&
+                            state is AddressErrorState
+                        ? CustomErrorWidget(
+                            title: 'تعذر تحميل العناوين',
+                            message: state.message,
+                            onRetry: cubit.fetchAddresses,
+                          )
+                        : cubit.savedAddresses.isEmpty
                         ? Center(
                             child: Text(
                               "لا توجد عناوين مسجلة حالياً",

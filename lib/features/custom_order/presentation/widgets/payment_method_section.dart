@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/utils/payment_config.dart';
 
 class PaymentMethodSection extends StatelessWidget {
   final String selectedMethod;
@@ -158,7 +159,7 @@ class PaymentMethodSection extends StatelessWidget {
                   textDirection: TextDirection.rtl,
                   children: [
                     Text("رقم محفظة كاش للتوصيل:", style: getBoldStyle(fontSize: 13, color: ColorManager.gradientDark)),
-                    SelectableText("+20 12 05179358", style: getBoldStyle(fontSize: 14, color: ColorManager.primaryGreen)),
+                    SelectableText(PaymentConfig.walletNumber, style: getBoldStyle(fontSize: 14, color: ColorManager.primaryGreen)),
                   ],
                 ),
                 Divider(height: 16.h, color: Colors.grey.withValues(alpha: 0.15)),

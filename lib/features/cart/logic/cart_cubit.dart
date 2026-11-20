@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/network/api_handler.dart';
@@ -15,19 +17,42 @@ class CartCubit extends Cubit<CartState> {
   CartCubit(this._cartRepository) : super(CartInitial());
 
   /// 1. جلب بيانات السلة
-  Future<void> fetchCart({bool silent = false}) async {
+  ///
+  /// [silent] لا يعرض مؤشر تحميل. عند فشل التحديث الصامت نُبقي السلة الحالية
+  /// ظاهرة ونعرض رسالة خطأ فقط (بدل استبدال الشاشة بالكامل)، إلا إذا كان
+  /// [keepCartOnError] = false.
+  Future<void> fetchCart({
+    bool silent = false,
+    bool? keepCartOnError,
+  }) async {
     if (!silent) emit(CartLoading());
     try {
       final response = await _cartRepository.getCart();
+      if (isClosed) return;
       emit(CartSuccess(cartModel: _withLocalQuantities(response)));
     } catch (e) {
-      emit(
-        CartError(
-          "فشل تحميل السلة ${e.toString()}",
-          isNetworkError: e.toString().contains('SocketException'),
-        ),
-      );
+      if (isClosed) return;
+
+      final message = _loadErrorMessage(e);
+      final current = state;
+      if ((keepCartOnError ?? silent) && current is CartSuccess) {
+        emit(current.copyWith(isUpdating: false, errorMessage: message));
+      } else {
+        emit(CartError(message, isNetworkError: _isNetworkError(e)));
+      }
     }
+  }
+
+  bool _isNetworkError(Object e) =>
+      ApiExceptionHandler.isNetworkError(e) ||
+      e.toString().contains('SocketException');
+
+  String _loadErrorMessage(Object e) {
+    if (_isNetworkError(e)) {
+      return "لا يوجد اتصال بالإنترنت، تأكد من اتصالك ثم حاول مرة أخرى";
+    }
+    if (e is DioException) return ApiExceptionHandler.getErrorMessage(e);
+    return "تعذر تحميل السلة، حاول مرة أخرى";
   }
 
   /// 2. إضافة منتج للسلة (من شاشات المنتجات)
@@ -61,7 +86,14 @@ class CartCubit extends Cubit<CartState> {
           ),
         );
       } else {
-        emit(CartError("فشل الإضافة للسلة"));
+        emit(
+          CartError(
+            e is DioException
+                ? ApiExceptionHandler.getErrorMessage(e)
+                : "تعذر الإضافة للسلة، حاول مرة أخرى",
+            isNetworkError: _isNetworkError(e),
+          ),
+        );
       }
       rethrow; // لإتاحة الفرصة للـ UI للإمساك بالخطأ وعرض SnackBar
     }
@@ -175,6 +207,7 @@ class CartCubit extends Cubit<CartState> {
     required int addressId,
     String paymentMethod = 'cash_on_delivery',
     String? notes,
+    File? transferReceipt,
   }) async {
     final current = state;
     if (current is! CartSuccess || current.isUpdating) return;
@@ -195,6 +228,7 @@ class CartCubit extends Cubit<CartState> {
           if (notes != null && notes.isNotEmpty) 'notes': notes,
           'items': cartItems.map(_orderItemJson).toList(),
         },
+        transferReceipt: transferReceipt,
       );
       if (isClosed) return;
 
@@ -207,7 +241,8 @@ class CartCubit extends Cubit<CartState> {
         ),
       );
       // السيرفر يفرغ السلة بعد الطلب؛ نعيد جلبها لتظهر الحالة الصحيحة.
-      await fetchCart(silent: true);
+      // لو فشل التحديث لا نُبقي السلة القديمة ظاهرة حتى لا يُكرَّر الطلب.
+      await fetchCart(silent: true, keepCartOnError: false);
     } catch (e) {
       if (isClosed) return;
       emit(

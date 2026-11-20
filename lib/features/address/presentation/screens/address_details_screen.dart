@@ -28,7 +28,7 @@ class AddressDetailsScreen extends StatefulWidget {
 }
 
 class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
-  final TextEditingController labelController = TextEditingController();
+  String selectedLabel = AddressFormWidget.homeLabel;
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController landmarkController = TextEditingController();
   final TextEditingController streetController = TextEditingController();
@@ -49,7 +49,6 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
 
   @override
   void dispose() {
-    labelController.dispose();
     phoneController.dispose();
     landmarkController.dispose();
     streetController.dispose();
@@ -61,7 +60,7 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
 
   void _submitAddress(AddressCubit cubit) {
     final region = selectedRegion;
-    final label = labelController.text.trim();
+    final label = selectedLabel;
     final street = streetController.text.trim();
     final building = buildingController.text.trim();
     final floor = floorController.text.trim();
@@ -70,10 +69,6 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
 
     if (region == null) {
       UiUtils.showSnackBarWarning(context, "الرجاء اختيار المدينة والمنطقة");
-      return;
-    }
-    if (label.isEmpty) {
-      UiUtils.showSnackBarWarning(context, "الرجاء إدخال مسمى العنوان");
       return;
     }
     if (street.isEmpty) {
@@ -132,7 +127,22 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
               (route) => false,
             );
           } else if (state is AddressErrorState) {
-            UiUtils.showSnackBarError(context, state.message);
+            final cubit = context.read<AddressCubit>();
+            UiUtils.showSnackBarError(
+              context,
+              state.message,
+              // Retry whatever failed: loading cities, loading regions, or
+              // saving the address.
+              onRetry: () {
+                if (cubit.cities.isEmpty) {
+                  cubit.fetchCities();
+                } else if (selectedCity != null && cubit.regions.isEmpty) {
+                  cubit.fetchRegions(selectedCity!.id);
+                } else {
+                  _submitAddress(cubit);
+                }
+              },
+            );
           }
         },
         builder: (context, state) {
@@ -158,7 +168,8 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
                 selectedRegion = region;
               });
             },
-            labelController: labelController,
+            selectedLabel: selectedLabel,
+            onLabelChanged: (value) => setState(() => selectedLabel = value),
             phoneController: phoneController,
             landmarkController: landmarkController,
             streetController: streetController,

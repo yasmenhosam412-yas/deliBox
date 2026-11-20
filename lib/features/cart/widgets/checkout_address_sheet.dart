@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/resources/color_manager.dart';
 import '../../../core/resources/styles_manager.dart';
+import '../../../core/widgets/error_widget.dart';
 import '../../address/data/models/address_model.dart';
 import '../../address/logic/address_cubit.dart';
 import '../../address/logic/address_state.dart';
@@ -137,9 +138,18 @@ class _CheckoutAddressSheet extends StatelessWidget {
         );
       }
 
-      final message = state is AddressErrorState
-          ? state.message
-          : "لا توجد عناوين مسجلة حالياً";
+      if (state is AddressErrorState) {
+        return SizedBox(
+          height: 320.h,
+          child: CustomErrorWidget(
+            title: 'تعذر تحميل العناوين',
+            message: state.message,
+            onRetry: context.read<AddressCubit>().fetchAddresses,
+          ),
+        );
+      }
+
+      const message = "لا توجد عناوين مسجلة حالياً";
 
       return Padding(
         padding: EdgeInsets.symmetric(vertical: 24.h),

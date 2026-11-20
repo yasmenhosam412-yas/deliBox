@@ -70,7 +70,11 @@ class _OtpScreenState extends State<OtpScreen> {
           }
           if (state is AuthError) {
             UiUtils.hideLoadingDialog(context);
-            UiUtils.showSnackBarError(context, state.error);
+            UiUtils.showSnackBarError(
+              context,
+              state.error,
+              onRetry: authCubit.verifyOtp,
+            );
           }
         },
         child: GestureDetector(

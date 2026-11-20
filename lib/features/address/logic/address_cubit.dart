@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/network/api_handler.dart';
 import '../data/models/address_model.dart';
 import '../data/models/city_model.dart';
 import '../data/models/region_model.dart';
@@ -99,8 +100,8 @@ class AddressCubit extends Cubit<AddressState> {
       if (data is Map && data['message'] != null) {
         return data['message'].toString();
       }
-      return 'فشل الاتصال بالسيرفر';
+      return ApiExceptionHandler.getErrorMessage(error);
     }
-    return error.toString();
+    return 'حدث خطأ غير متوقع، حاول مرة أخرى';
   }
 }

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/resources/color_manager.dart';
@@ -44,11 +45,24 @@ class ServiceCardItem extends StatelessWidget {
             Positioned.fill(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(24.r),
-                child: Image.network(
-                  imagePath,
+                child: CachedNetworkImage(
+                  imageUrl: imagePath,
                   fit: BoxFit.cover,
-                  cacheWidth: 800,
-                  errorBuilder: (_, __, ___) => Container(
+                  memCacheWidth: 800,
+                  fadeInDuration: const Duration(milliseconds: 200),
+                  placeholder: (_, _) => Container(
+                    color: Colors.grey.shade200,
+                    alignment: Alignment.center,
+                    child: const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: ColorManager.gradientLight,
+                      ),
+                    ),
+                  ),
+                  errorWidget: (_, _, _) => Container(
                     color: Colors.grey.shade300,
                     child: const Icon(
                       Icons.broken_image_rounded,

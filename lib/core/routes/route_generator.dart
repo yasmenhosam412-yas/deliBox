@@ -20,6 +20,11 @@ import '../../features/home/presentation/screens/hatly_services_screen.dart';
 
 import '../../features/home/presentation/screens/sub_category_screen.dart';
 import '../../features/home/widgets/main_layout.dart';
+import '../../features/orders/logic/orders_cubit.dart';
+import '../../features/orders/models/order_model.dart';
+import '../../features/orders/presentation/screens/order_tracking_screen.dart';
+import '../../features/orders/presentation/screens/orders_screen.dart';
+import '../../features/orders/repositories/orders_repository.dart';
 import '../../features/product_details/screens/product_details_screen.dart';
 import '../../features/profile/logic/profile_cubit.dart';
 import '../../features/profile/repositories/profile_repository.dart';
@@ -215,6 +220,31 @@ class RouteGenerator {
           builder: (_) => const FavoriteScreen(),
           settings: settings,
         );
+
+      case Routes.orders:
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider(
+            create: (context) =>
+                OrdersCubit(OrdersRepository(ApiService(DioClient().dio)))
+                  ..fetchOrders(),
+            child: const OrdersScreen(),
+          ),
+        );
+
+      case Routes.orderTracking:
+        final args = settings.arguments;
+        if (args is OrderModel) {
+          return MaterialPageRoute(
+            builder: (_) =>
+                OrderTrackingScreen(orderId: args.id, initialOrder: args),
+          );
+        }
+        if (args is int) {
+          return MaterialPageRoute(
+            builder: (_) => OrderTrackingScreen(orderId: args),
+          );
+        }
+        return _errorRoute();
 
       case Routes.productDetails:
         final args = settings.arguments;

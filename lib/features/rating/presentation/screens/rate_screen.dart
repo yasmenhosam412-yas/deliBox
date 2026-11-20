@@ -26,7 +26,11 @@ class RateScreen extends StatelessWidget {
         }
         if (state is RatingError) {
           UiUtils.hideLoadingDialog(context);
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.error)));
+          UiUtils.showSnackBarError(
+            context,
+            state.error,
+            onRetry: context.read<RatingCubit>().submitRating,
+          );
         }
       },
       builder: (context, state) {

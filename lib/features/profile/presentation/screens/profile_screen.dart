@@ -51,6 +51,15 @@ class ProfileScreen extends StatelessWidget {
                 SizedBox(height: 12.h),
 
                 _buildProfileItem(
+                  icon: Icons.receipt_long_outlined,
+                  title: "طلباتي",
+                  onTap: () {
+                    Navigator.pushNamed(context, Routes.orders);
+                  },
+                ),
+                SizedBox(height: 12.h),
+
+                _buildProfileItem(
                   icon: Icons.location_on_outlined,
                   title: "قائمة العناوين",
                   onTap: () {

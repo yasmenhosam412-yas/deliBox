@@ -55,12 +55,29 @@ class UiUtils {
     }
   }
 
-  static showSnackBarError(BuildContext context, String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
+  /// Red error snackbar. Pass [onRetry] to add an "إعادة المحاولة" action.
+  static showSnackBarError(
+    BuildContext context,
+    String msg, {
+    VoidCallback? onRetry,
+  }) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         content: Text(msg),
         backgroundColor: Colors.red,
         behavior: SnackBarBehavior.floating,
+        duration: onRetry != null
+            ? const Duration(seconds: 6)
+            : const Duration(seconds: 4),
+        action: onRetry == null
+            ? null
+            : SnackBarAction(
+                label: "إعادة المحاولة",
+                textColor: Colors.white,
+                onPressed: onRetry,
+              ),
       ),
     );
   }

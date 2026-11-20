@@ -1,4 +1,5 @@
-import 'package:flutter_bloc/flutter_bloc.dart'; // <--- أضف هذا السطر
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:delibox/core/network/api_handler.dart';
 import 'package:delibox/features/home/manager/sub_category_state.dart';
 import '../data/repositories/sub_category_repository.dart';
 
@@ -13,7 +14,7 @@ class SubCategoryCubit extends Cubit<SubCategoryState> {
       final stores = await _repository.getStoresByService(serviceId);
       emit(SubCategorySuccess(stores));
     } catch (e) {
-      emit(SubCategoryError(e.toString()));
+      emit(SubCategoryError(ApiExceptionHandler.getErrorMessage(e)));
     }
   }
 }

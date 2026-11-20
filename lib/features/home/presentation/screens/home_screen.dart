@@ -19,8 +19,8 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    context.read<HomeCubit>().getServices();
-
+    // Services are loaded once when the home route creates the HomeCubit.
+    // (Fetching here would re-request them on every rebuild.)
     return Scaffold(
       backgroundColor: const Color(0xFFFBFBFB),
       body: SafeArea(
@@ -127,6 +127,11 @@ class HomeScreen extends StatelessWidget {
               Expanded(
                 child: ListView(
                   physics: const BouncingScrollPhysics(),
+                  // Leave room for the floating bottom nav bar so the last
+                  // service card isn't hidden behind it.
+                  padding: EdgeInsets.only(
+                    bottom: 110.h + MediaQuery.of(context).padding.bottom,
+                  ),
                   children: [
                     HomePromoBanner(
                       onOrderTap: () =>
@@ -152,7 +157,11 @@ class HomeScreen extends StatelessWidget {
                         }
 
                         if (state is HomeServicesError) {
-                          return CustomErrorWidget(message: state.errorMessage);
+                          return CustomErrorWidget(
+                            message: state.errorMessage,
+                            onRetry: () =>
+                                context.read<HomeCubit>().getServices(),
+                          );
                         }
 
                         if (state is HomeServicesSuccess) {
@@ -201,7 +210,6 @@ class HomeScreen extends StatelessWidget {
                         return const SizedBox.shrink();
                       },
                     ),
-                    SizedBox(height: 20.h),
                   ],
                 ),
               ),

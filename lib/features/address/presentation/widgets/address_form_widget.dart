@@ -15,7 +15,8 @@ class AddressFormWidget extends StatelessWidget {
   final RegionModel? selectedRegion;
   final ValueChanged<CityModel?> onCityChanged;
   final ValueChanged<RegionModel?> onRegionChanged;
-  final TextEditingController labelController;
+  final String selectedLabel;
+  final ValueChanged<String> onLabelChanged;
   final TextEditingController phoneController;
   final TextEditingController landmarkController;
   final TextEditingController streetController;
@@ -33,7 +34,8 @@ class AddressFormWidget extends StatelessWidget {
     required this.selectedRegion,
     required this.onCityChanged,
     required this.onRegionChanged,
-    required this.labelController,
+    required this.selectedLabel,
+    required this.onLabelChanged,
     required this.phoneController,
     required this.landmarkController,
     required this.streetController,
@@ -43,6 +45,10 @@ class AddressFormWidget extends StatelessWidget {
     required this.onSubmit,
     required this.isLoading,
   });
+
+  /// The two address titles the user can pick from.
+  static const String homeLabel = "المنزل";
+  static const String workLabel = "العمل";
 
   static const Color _titleColor = Color(0xFF1B2B24);
   static const Color _subtitleColor = Color(0xFF6B7A72);
@@ -95,13 +101,8 @@ class AddressFormWidget extends StatelessWidget {
                       icon: Icons.home_work_rounded,
                       title: "بيانات العنوان",
                       children: [
-                        CustomTextField(
-                          controller: labelController,
-                          label: "مسمى العنوان * (مثل: المنزل، العمل)",
-                          hintText: "المنزل",
-                          prefixIcon: Icons.bookmark_border_rounded,
-                          textInputAction: TextInputAction.next,
-                        ),
+                        _buildLabel("مسمى العنوان *"),
+                        _buildLabelRadios(),
                         SizedBox(height: 16.h),
                         CustomTextField(
                           controller: phoneController,
@@ -252,6 +253,77 @@ class AddressFormWidget extends StatelessWidget {
           Divider(color: _fieldBorder, height: 20.h),
           ...children,
         ],
+      ),
+    );
+  }
+
+  /// Home / Work radio selector for the address title.
+  Widget _buildLabelRadios() {
+    return RadioGroup<String>(
+      groupValue: selectedLabel,
+      onChanged: (value) {
+        if (value != null) onLabelChanged(value);
+      },
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildLabelOption(
+              value: homeLabel,
+              icon: Icons.home_rounded,
+            ),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: _buildLabelOption(
+              value: workLabel,
+              icon: Icons.work_rounded,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLabelOption({required String value, required IconData icon}) {
+    final selected = selectedLabel == value;
+
+    return InkWell(
+      onTap: () => onLabelChanged(value),
+      borderRadius: BorderRadius.circular(14.r),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+        decoration: BoxDecoration(
+          color: selected
+              ? ColorManager.gradientLight.withValues(alpha: 0.14)
+              : _fieldFill,
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(
+            color: selected ? ColorManager.gradientDark : _fieldBorder,
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Radio<String>(
+              value: value,
+              activeColor: ColorManager.gradientDark,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            Icon(
+              icon,
+              size: 20.sp,
+              color: selected ? ColorManager.gradientDark : _subtitleColor,
+            ),
+            SizedBox(width: 6.w),
+            Text(
+              value,
+              style: getBoldStyle(
+                fontSize: 14,
+                color: selected ? ColorManager.gradientDark : _titleColor,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

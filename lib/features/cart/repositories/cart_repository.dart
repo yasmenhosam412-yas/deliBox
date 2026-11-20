@@ -1,3 +1,8 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+
+import '../../../core/network/dio_client.dart';
 import '../../../service/api/api_service.dart';
 import '../models/cart_response_model.dart';
 
@@ -37,10 +42,28 @@ class CartRepository {
 
   /// إتمام الطلب (POST /orders)
   /// createOrder يُرجع dynamic لذلك نقرأ الـ JSON يدوياً.
+  ///
+  /// عند وجود [transferReceipt] (دفع بالتحويل) يُرسل الطلب كـ multipart
+  /// ويُرفق الإيصال في الحقل `transfer_receipt`.
   Future<CheckoutResult> checkoutOrder({
     required Map<String, dynamic> body,
+    File? transferReceipt,
   }) async {
-    final response = await _apiService.createOrder(body: body);
+    final dynamic response;
+    if (transferReceipt != null) {
+      final form = FormData.fromMap({
+        ...body,
+        'transfer_receipt': await MultipartFile.fromFile(
+          transferReceipt.path,
+          filename: transferReceipt.path.split(RegExp(r'[\\/]')).last,
+        ),
+      });
+      final raw = await DioClient().dio.post('/orders', data: form);
+      response = raw.data;
+    } else {
+      response = await _apiService.createOrder(body: body);
+    }
+
     final json = response as Map<String, dynamic>;
 
     if (json['success'] == false) {

@@ -63,12 +63,10 @@ class _LoginScreenState extends State<LoginScreen> {
           }
           if (state is AuthError) {
             UiUtils.hideLoadingDialog(context);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.error),
-                behavior: SnackBarBehavior.floating,
-                backgroundColor: ColorManager.error,
-              ),
+            UiUtils.showSnackBarError(
+              context,
+              state.error,
+              onRetry: authCubit.sendOtp,
             );
           }
         },

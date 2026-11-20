@@ -47,13 +47,25 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
       return;
     }
 
-    Position position = await Geolocator.getCurrentPosition();
-    setState(() {
-      selectedLocation = LatLng(position.latitude, position.longitude);
-      isLoading = false;
-    });
+    try {
+      final position = await Geolocator.getCurrentPosition();
+      if (!mounted) return;
+      // The map is only built once isLoading is false, and it starts centred
+      // on selectedLocation (initialCenter), so there is no need to call
+      // mapController.move() — doing so before the map is rendered throws.
+      setState(() {
+        selectedLocation = LatLng(position.latitude, position.longitude);
+        isLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
 
-    mapController.move(selectedLocation, 15.0);
+  @override
+  void dispose() {
+    mapController.dispose();
+    super.dispose();
   }
 
   @override

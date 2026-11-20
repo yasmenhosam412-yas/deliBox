@@ -45,7 +45,11 @@ class CustomOrderScreen extends StatelessWidget {
             }
             if (state is CustomOrderError) {
               UiUtils.hideLoadingDialog(context);
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.message)));
+              UiUtils.showSnackBarError(
+                context,
+                state.message,
+                onRetry: context.read<CustomOrderCubit>().submitCustomOrder,
+              );
             }
           },
           builder: (context, state) {

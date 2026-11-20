@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -95,11 +96,22 @@ class _CartItemTile extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12.r),
                 child: imageUrl != null && imageUrl.isNotEmpty
-                    ? Image.network(
-                        imageUrl,
+                    ? CachedNetworkImage(
+                        imageUrl: imageUrl,
                         fit: BoxFit.cover,
-                        cacheWidth: 180,
-                        errorBuilder: (_, __, ___) => const Icon(
+                        memCacheWidth: 180,
+                        fadeInDuration: const Duration(milliseconds: 200),
+                        placeholder: (_, _) => const Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: ColorManager.gradientLight,
+                            ),
+                          ),
+                        ),
+                        errorWidget: (_, _, _) => const Icon(
                           Icons.image_not_supported_outlined,
                           color: Colors.grey,
                         ),

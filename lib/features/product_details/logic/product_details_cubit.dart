@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/network/api_handler.dart';
 import '../../../service/api/api_service.dart';
 import '../../product/data/models/option_value_item_model.dart';
 import '../../product/data/models/product_item_model.dart';
@@ -40,7 +41,9 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
       _initDefaultOptions();
       _emitUpdatedState();
     } catch (e) {
-      emit(ProductDetailsErrorState(message: e.toString()));
+      emit(
+        ProductDetailsErrorState(message: ApiExceptionHandler.getErrorMessage(e)),
+      );
     }
   }
 

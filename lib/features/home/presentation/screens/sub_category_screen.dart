@@ -5,6 +5,7 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
+import '../../../../core/widgets/error_widget.dart';
 import '../../../../service/api/api_service.dart';
 import '../../data/repositories/sub_category_repository.dart';
 import '../../manager/sub_category_cubit.dart';
@@ -47,15 +48,10 @@ class SubCategoryScreen extends StatelessWidget {
                   child: CircularProgressIndicator(color: ColorManager.gradientLight),
                 );
               } else if (state is SubCategoryError) {
-                return Center(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24.w),
-                    child: Text(
-                      state.message,
-                      style: getMediumStyle(fontSize: 14, color: Colors.red),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+                return CustomErrorWidget(
+                  message: state.message,
+                  onRetry: () =>
+                      context.read<SubCategoryCubit>().fetchStores(serviceId),
                 );
               } else if (state is SubCategorySuccess) {
                 final stores = state.stores;

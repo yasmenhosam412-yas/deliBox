@@ -95,6 +95,12 @@ abstract class ApiService {
   @POST('/orders')
   Future<dynamic> createOrder({@Body() required Map<String, dynamic> body});
 
+  @GET('/orders')
+  Future<dynamic> getOrders();
+
+  @GET('/orders/{orderId}')
+  Future<dynamic> getOrder(@Path('orderId') int orderId);
+
   // --- الطلبات الخاصة (Custom Orders) ---
   @POST('/custom-orders/uploads')
   Future<dynamic> createUploadUrl();

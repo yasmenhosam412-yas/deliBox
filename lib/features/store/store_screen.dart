@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/widgets/error_widget.dart';
 import '../../service/api/api_service.dart';
 import '../product/presentation/widgets/product_grid_card.dart';
 import '../product_details/screens/product_details_screen.dart';
@@ -41,14 +42,27 @@ class StoreScreen extends StatelessWidget {
                   child: CircularProgressIndicator(color: ColorManager.gradientLight),
                 );
               } else if (state is StoreScreenError) {
-                return Center(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24.w),
-                    child: Text(
-                      state.message,
-                      style: getRegularStyle(fontSize: 14, color: Colors.red),
-                      textAlign: TextAlign.center,
-                    ),
+                return SafeArea(
+                  child: Column(
+                    children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Padding(
+                          padding: EdgeInsets.all(8.w),
+                          child: const BackButton(
+                            color: ColorManager.gradientDark,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: CustomErrorWidget(
+                          message: state.message,
+                          onRetry: () => context
+                              .read<StoreScreenCubit>()
+                              .fetchStoreData(serviceId, storeId),
+                        ),
+                      ),
+                    ],
                   ),
                 );
               } else if (state is StoreScreenSuccess) {

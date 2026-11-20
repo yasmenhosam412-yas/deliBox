@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/widgets/error_widget.dart';
 import '../../../cart/logic/cart_cubit.dart';
 import '../../../product_details/screens/product_details_screen.dart';
 import '../../logic/product_cubit.dart';
@@ -64,13 +65,13 @@ class UnifiedProductsScreen extends StatelessWidget {
                                 color: ColorManager.gradientLight),
                           );
                         } else if (state is ProductErrorState) {
-                          return Center(
-                            child: Text(
-                              state.message,
-                              style: getRegularStyle(
-                                  fontSize: 14, color: Colors.red),
-                              textAlign: TextAlign.center,
-                            ),
+                          return CustomErrorWidget(
+                            message: state.message,
+                            onRetry: () =>
+                                context.read<ProductCubit>().fetchProducts(
+                                      serviceId: serviceId,
+                                      storeId: storeId,
+                                    ),
                           );
                         } else if (state is ProductsLoadedState) {
                           final productsList = state.products;

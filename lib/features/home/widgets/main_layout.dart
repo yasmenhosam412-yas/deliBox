@@ -19,10 +19,13 @@ class MainLayout extends StatefulWidget {
 class _MainLayoutState extends State<MainLayout> {
   static const int _cartTabIndex = 1;
 
-  /// Tabs that have been opened at least once. A tab is built the first time
-  /// it is opened and then kept alive, so switching tabs doesn't rebuild the
-  /// page, reload its data or lose its scroll position.
   final Set<int> _visitedTabs = {0};
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<CartCubit>().fetchCart(silent: true);
+  }
 
   Widget _buildTab(int index) {
     switch (index) {
@@ -40,17 +43,14 @@ class _MainLayoutState extends State<MainLayout> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<HomeCubit, HomeState>(
-      // Only tab changes matter here; ignore the home services loading states.
       listenWhen: (previous, current) => current is HomeTabChanged,
       buildWhen: (previous, current) => current is HomeTabChanged,
       listener: (context, state) {
         if (state is! HomeTabChanged) return;
 
         final alreadyVisited = _visitedTabs.contains(state.index);
-        // The cart tab fetches itself the first time; afterwards refresh it
-        // whenever the user comes back so it is never stale.
         if (state.index == _cartTabIndex && alreadyVisited) {
-          context.read<CartCubit>().fetchCart();
+          context.read<CartCubit>().fetchCart(silent: true);
         }
       },
       builder: (context, state) {
@@ -58,31 +58,37 @@ class _MainLayoutState extends State<MainLayout> {
         final currentIndex = cubit.currentIndex;
         _visitedTabs.add(currentIndex);
 
-        return Scaffold(
-          backgroundColor: const Color(0xFFFBFBFB),
-          body: Stack(
-            children: [
-              Positioned.fill(
-                child: IndexedStack(
-                  index: currentIndex,
-                  children: List.generate(
-                    4,
-                    (index) => _visitedTabs.contains(index)
-                        ? _buildTab(index)
-                        : const SizedBox.shrink(),
+        return PopScope(
+          canPop: currentIndex == 0,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) cubit.changeTab(0);
+          },
+          child: Scaffold(
+            backgroundColor: const Color(0xFFFBFBFB),
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: IndexedStack(
+                    index: currentIndex,
+                    children: List.generate(
+                      4,
+                      (index) => _visitedTabs.contains(index)
+                          ? _buildTab(index)
+                          : const SizedBox.shrink(),
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: CustomFloatingNavBar(
-                  homeCubit: cubit,
-                  currentIndex: currentIndex,
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: CustomFloatingNavBar(
+                    homeCubit: cubit,
+                    currentIndex: currentIndex,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

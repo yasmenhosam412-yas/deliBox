@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/network/api_handler.dart';
 import '../../product/data/models/product_item_model.dart';
 import '../repositories/store_screen_repository.dart';
 import 'store_screen_state.dart';
@@ -35,7 +36,7 @@ class StoreScreenCubit extends Cubit<StoreScreenState> {
         selectedCategory: "الكل",
       ));
     } catch (e) {
-      emit(StoreScreenError(e.toString()));
+      emit(StoreScreenError(ApiExceptionHandler.getErrorMessage(e)));
     }
   }
 

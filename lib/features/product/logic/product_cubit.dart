@@ -1,6 +1,7 @@
 import 'package:delibox/features/product/logic/product_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:delibox/core/network/dio_client.dart';
+import 'package:delibox/core/network/api_handler.dart';
 import '../../../service/api/api_service.dart';
 import '../data/models/product_item_model.dart';
 
@@ -35,7 +36,7 @@ class ProductCubit extends Cubit<ProductState> {
 
       emit(ProductsLoadedState(products: products));
     } catch (e) {
-      emit(ProductErrorState(message: e.toString()));
+      emit(ProductErrorState(message: ApiExceptionHandler.getErrorMessage(e)));
     }
   }
 
@@ -53,7 +54,7 @@ class ProductCubit extends Cubit<ProductState> {
       );
       emit(ProductDetailsLoadedState(product: product));
     } catch (e) {
-      emit(ProductErrorState(message: e.toString()));
+      emit(ProductErrorState(message: ApiExceptionHandler.getErrorMessage(e)));
     }
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -5,7 +7,10 @@ import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
 import '../../../../core/widgets/error_widget.dart';
+import '../../../../core/utils/payment_config.dart';
 import '../../../address/logic/address_cubit.dart';
+import '../../models/cart_response_model.dart';
+import '../../widgets/cart_payment_section.dart';
 import '../../logic/cart_cubit.dart';
 import '../../logic/cart_state.dart';
 import '../../widgets/cart_header.dart';
@@ -22,6 +27,11 @@ class CartTab extends StatefulWidget {
 }
 
 class _CartTabState extends State<CartTab> {
+  String _paymentMethod = PaymentConfig.cash;
+  File? _transferReceipt;
+
+  bool get _isWallet => _paymentMethod == PaymentConfig.wallet;
+
   @override
   void initState() {
     super.initState();
@@ -31,6 +41,20 @@ class _CartTabState extends State<CartTab> {
   }
 
   Future<void> _onCheckout(BuildContext context) async {
+    // A transfer payment needs the receipt before anything else.
+    if (_isWallet && _transferReceipt == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text("من فضلك ارفع صورة التحويل أولاً"),
+            backgroundColor: ColorManager.accentOrange,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
     // Show the saved addresses; tapping one places the order with it.
     final address = await showCheckoutAddressSheet(
       context,
@@ -55,7 +79,8 @@ class _CartTabState extends State<CartTab> {
     context.read<AddressCubit>().selectActiveAddress(address);
     context.read<CartCubit>().checkout(
       addressId: addressId,
-      paymentMethod: 'cash_on_delivery',
+      paymentMethod: _paymentMethod,
+      transferReceipt: _isWallet ? _transferReceipt : null,
     );
   }
 
@@ -112,6 +137,11 @@ class _CartTabState extends State<CartTab> {
           listener: (context, state) {
             final messenger = ScaffoldMessenger.of(context);
             if (state is CartCheckoutSuccess) {
+              // Order placed: start the next one from a clean payment form.
+              setState(() {
+                _paymentMethod = PaymentConfig.cash;
+                _transferReceipt = null;
+              });
               final orderLabel = state.orderId != null
                   ? " رقم #${state.orderId}"
                   : "";
@@ -126,6 +156,18 @@ class _CartTabState extends State<CartTab> {
                     ),
                     backgroundColor: ColorManager.primaryGreen,
                     behavior: SnackBarBehavior.floating,
+                    duration: const Duration(seconds: 6),
+                    action: SnackBarAction(
+                      label: "تتبع الطلب",
+                      textColor: Colors.white,
+                      onPressed: () => state.orderId != null
+                          ? Navigator.pushNamed(
+                              context,
+                              Routes.orderTracking,
+                              arguments: state.orderId,
+                            )
+                          : Navigator.pushNamed(context, Routes.orders),
+                    ),
                   ),
                 );
             } else if (state is CartSuccess && state.errorMessage != null) {
@@ -136,6 +178,12 @@ class _CartTabState extends State<CartTab> {
                     content: Text(state.errorMessage!),
                     backgroundColor: ColorManager.error,
                     behavior: SnackBarBehavior.floating,
+                    action: SnackBarAction(
+                      label: "تحديث",
+                      textColor: Colors.white,
+                      onPressed: () =>
+                          context.read<CartCubit>().fetchCart(silent: true),
+                    ),
                   ),
                 );
             }
@@ -151,6 +199,9 @@ class _CartTabState extends State<CartTab> {
 
             if (state is CartError) {
               return CustomErrorWidget(
+                title: state.isNetworkError
+                    ? 'لا يوجد اتصال بالإنترنت'
+                    : 'تعذر تحميل السلة',
                 message: state.message,
                 icon: state.isNetworkError
                     ? Icons.wifi_off_rounded
@@ -222,6 +273,19 @@ class _CartTabState extends State<CartTab> {
                   CartSummarySection(
                     items: cartData.items,
                     deliveryFee: cartData.deliveryFee,
+                  ),
+                  SizedBox(height: 16.h),
+                  CartPaymentSection(
+                    method: _paymentMethod,
+                    onMethodChanged: (method) =>
+                        setState(() => _paymentMethod = method),
+                    receipt: _transferReceipt,
+                    onReceiptChanged: (file) =>
+                        setState(() => _transferReceipt = file),
+                    totalAmount: roundMoney(
+                      CartSummarySection.subTotalOf(cartData.items) +
+                          (cartData.deliveryFee ?? 0),
+                    ),
                   ),
                   SizedBox(height: 20.h),
                 ],
