@@ -25,100 +25,121 @@ class FavoriteScreen extends StatelessWidget {
         builder: (context, state) {
           final favoriteCubit = context.read<FavoriteCubit>();
 
-          List<ProductItemModel> products = [];
-          if (state is FavoriteUpdatedState) {
-            products = state.favoriteProducts;
-          } else {
-            products = favoriteCubit.favorites;
-          }
+          final List<
+              ProductItemModel> products = (state is FavoriteUpdatedState)
+              ? state.favoriteProducts
+              : favoriteCubit.favorites;
 
           if (products.isEmpty) {
             return Center(
-              child: Text(
-                "لا توجد منتجات في المفضلة حالياً",
-                style: getRegularStyle(fontSize: 15, color: Colors.grey),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.favorite_border, size: 80.w,
+                      color: Colors.grey.shade300),
+                  SizedBox(height: 16.h),
+                  Text(
+                    "لا توجد منتجات في المفضلة حالياً",
+                    style: getRegularStyle(fontSize: 16, color: Colors.grey),
+                  ),
+                ],
               ),
             );
           }
 
+          // عرض قائمة المنتجات
           return ListView.separated(
-            padding: EdgeInsets.all(16.w),
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
             itemCount: products.length,
             separatorBuilder: (_, __) => SizedBox(height: 12.h),
             itemBuilder: (context, index) {
               final product = products[index];
-              return Container(
-                padding: EdgeInsets.all(12.w),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12.r),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  textDirection: TextDirection.rtl,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8.r),
-                      child: SizedBox(
-                        width: 60.w,
-                        height: 60.w,
-                        child: product.imageUrl.isNotEmpty
-                            ? Image.network(
-                          product.imageUrl,
-                          fit: BoxFit.cover,
-                          cacheWidth: 200,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              color: Colors.grey.shade200,
-                              child: const Icon(Icons.broken_image_rounded, color: Colors.grey),
-                            );
-                          },
-                        )
-                            : Container(
-                          color: Colors.grey.shade200,
-                          child: const Icon(Icons.image_not_supported_rounded, color: Colors.grey),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        textDirection: TextDirection.rtl,
-                        children: [
-                          Text(
-                            product.name,
-                            style: getBoldStyle(fontSize: 14, color: Colors.black),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(
-                            "${product.price} جنيه",
-                            style: getRegularStyle(fontSize: 12, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, color: Colors.red),
-                      onPressed: () {
-                        favoriteCubit.toggleFavorite(product);
-                      },
-                    ),
-                  ],
-                ),
-              );
+              return _FavoriteItemCard(
+                  product: product, favoriteCubit: favoriteCubit);
             },
           );
         },
       ),
+    );
+  }
+}
+
+class _FavoriteItemCard extends StatelessWidget {
+  final ProductItemModel product;
+  final FavoriteCubit favoriteCubit;
+
+  const _FavoriteItemCard({required this.product, required this.favoriteCubit});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        textDirection: TextDirection.rtl,
+        children: [
+          // صورة المنتج
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10.r),
+            child: SizedBox(
+              width: 70.w,
+              height: 70.w,
+              child: product.imageUrl.isNotEmpty
+                  ? Image.network(
+                product.imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _buildPlaceholder(),
+              )
+                  : _buildPlaceholder(),
+            ),
+          ),
+          SizedBox(width: 12.w),
+          // تفاصيل المنتج
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              textDirection: TextDirection.rtl,
+              children: [
+                Text(
+                  product.name,
+                  style: getBoldStyle(fontSize: 15, color: Colors.black),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SizedBox(height: 5.h),
+                Text(
+                  "${product.price} جنيه",
+                  style: getBoldStyle(fontSize: 14, color: Colors.green),
+                ),
+              ],
+            ),
+          ),
+          // زر الحذف من المفضلة
+          IconButton(
+            icon: const Icon(Icons.favorite, color: Colors.red),
+            onPressed: () {
+              favoriteCubit.toggleFavorite(product);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlaceholder() {
+    return Container(
+      color: Colors.grey.shade100,
+      child: const Icon(Icons.image_not_supported_rounded, color: Colors.grey),
     );
   }
 }

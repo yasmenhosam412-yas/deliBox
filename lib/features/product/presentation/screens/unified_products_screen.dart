@@ -5,6 +5,7 @@ import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../cart/logic/cart_cubit.dart';
+import '../../../favorite/logic/favorite_cubit.dart';
 import '../../../product_details/screens/product_details_screen.dart';
 import '../../logic/product_cubit.dart';
 import '../../logic/product_state.dart';
@@ -104,7 +105,15 @@ class UnifiedProductsScreen extends StatelessWidget {
                                 serviceId: serviceId,
                                 storeId: storeId,
                                 onFavoriteTap: () {
-                                  item.isFavorite = !item.isFavorite;
+                                  context.read<FavoriteCubit>().toggleFavorite(item);
+
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(item.isFavorite ? "تمت الإضافة للمفضلة" : "تم الحذف من المفضلة"),
+                                      duration: const Duration(milliseconds: 500),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
                                 },
                                 onAddTap: () async {
                                   if (!item.isAvailable) {
