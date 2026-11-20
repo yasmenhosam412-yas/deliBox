@@ -102,7 +102,7 @@ class ProductGridCard extends StatelessWidget {
                       child: BlocBuilder<FavoriteCubit, FavoriteState>(
                         builder: (context, state) {
                           final favoriteCubit = context.read<FavoriteCubit>();
-                          final isFav = favoriteCubit.isFavorite(product);
+                          final isFav = favoriteCubit.isProductFavorite(product.id);
 
                           return InkWell(
                             onTap: () {
