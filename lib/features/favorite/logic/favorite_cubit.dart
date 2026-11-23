@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../product/data/models/product_item_model.dart';
 
 abstract class FavoriteState {}
@@ -12,33 +14,47 @@ class FavoriteUpdatedState extends FavoriteState {
 }
 
 class FavoriteCubit extends Cubit<FavoriteState> {
-  FavoriteCubit() : super(FavoriteInitial());
-
-  // قائمة المفضلة الداخلية
+  static const String _storageKey = 'user_favorites_prefs';
   final List<ProductItemModel> _favorites = [];
 
-  // جلب القائمة الحالية (Unmodifiable لمنع التعديل الخارجي)
+  FavoriteCubit() : super(FavoriteInitial()) {
+    _loadFromPrefs();
+  }
+
   List<ProductItemModel> get favorites => List.unmodifiable(_favorites);
 
-  void toggleFavorite(ProductItemModel product) {
-    // البحث عن المنتج باستخدام الـ ID لضمان الدقة
-    final index = _favorites.indexWhere((item) => item.id == product.id);
-
-    if (index >= 0) {
-      // إذا كان موجوداً، نحذفه
-      _favorites.removeAt(index);
-      product.isFavorite = false; // تحديث حالة المنتج نفسه
-    } else {
-      // إذا لم يكن موجوداً، نضيفه
-      _favorites.add(product);
-      product.isFavorite = true; // تحديث حالة المنتج نفسه
+  Future<void> _loadFromPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String? data = prefs.getString(_storageKey);
+    if (data != null) {
+      final List<dynamic> decoded = jsonDecode(data);
+      _favorites.clear();
+      _favorites.addAll(
+          decoded.map((item) => ProductItemModel.fromJson(item)).toList());
+      emit(FavoriteUpdatedState(List.from(_favorites)));
     }
+  }
 
-    // هــــام: إرسال نسخة جديدة (List.from) لضمان أن BlocBuilder سيعيد بناء الواجهة
+  Future<void> _saveToPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String encoded = jsonEncode(
+        _favorites.map((item) => item.toJson()).toList());
+    await prefs.setString(_storageKey, encoded);
+  }
+
+  void toggleFavorite(ProductItemModel product) {
+    final index = _favorites.indexWhere((item) => item.id == product.id);
+    if (index >= 0) {
+      _favorites.removeAt(index);
+      product.isFavorite = false;
+    } else {
+      _favorites.add(product);
+      product.isFavorite = true;
+    }
+    _saveToPrefs();
     emit(FavoriteUpdatedState(List.from(_favorites)));
   }
 
-  // دالة للتحقق من حالة المنتج (مفيد في الـ UI)
   bool isProductFavorite(String productId) {
     return _favorites.any((item) => item.id == productId);
   }

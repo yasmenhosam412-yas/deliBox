@@ -100,6 +100,7 @@ class UnifiedProductsScreen extends StatelessWidget {
                             ),
                             itemBuilder: (context, i) {
                               final item = productsList[i];
+                              item.isFavorite = context.read<FavoriteCubit>().isProductFavorite(item.id);
                               return ProductGridCard(
                                 product: item,
                                 serviceId: serviceId,
