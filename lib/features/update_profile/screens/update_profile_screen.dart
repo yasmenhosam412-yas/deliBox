@@ -4,7 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/custom_button.dart';
-import '../../profile/logic/profile_cubit.dart';
+import '../logic/update_profile_cubit.dart';
 
 class UpdateProfileScreen extends StatefulWidget {
   final String phoneNumber;
@@ -20,13 +20,13 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController ageController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
-
   String? selectedGender;
 
   @override
   void initState() {
     super.initState();
-
+    // جلب البيانات فور الدخول للشاشة (من الكاش أولاً ثم السيرفر)
+    context.read<UpdateProfileCubit>().getProfileData();
     phoneController.text = widget.phoneNumber;
   }
 
@@ -52,25 +52,43 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
           style: getBoldStyle(fontSize: 18, color: Colors.black),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_forward_ios_rounded, color: Colors.black, size: 20),
+          icon: const Icon(Icons.arrow_forward_ios_rounded,
+              color: Colors.black, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: BlocConsumer<ProfileCubit, ProfileState>(
+      body: BlocConsumer<UpdateProfileCubit, UpdateProfileState>(
         listener: (context, state) {
-          if (state is ProfileUpdateSuccess) {
+          if (state is UpdateProfileLoaded) {
+            // تعبئة الحقول بالبيانات القادمة من الكاش أو السيرفر
+            nameController.text = state.user['name']?.toString() ?? '';
+            phoneController.text =
+                state.user['phone']?.toString() ?? widget.phoneNumber;
+            ageController.text = state.user['age']?.toString() ?? '';
+            emailController.text = state.user['email']?.toString() ?? '';
+            setState(() {
+              selectedGender = state.user['gender'];
+            });
+          } else if (state is UpdateProfileSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text("تم تحديث الملف الشخصي بنجاح"), backgroundColor: Colors.green),
+              const SnackBar(
+                content: Text("تم التحديث بنجاح"),
+                backgroundColor: Colors.green,
+              ),
             );
-            Navigator.pop(context);
-          } else if (state is ProfileError) {
+            // نرجع true لتنبيه صفحة ProfileScreen بضرورة إعادة جلب البيانات
+            Navigator.pop(context, true);
+          } else if (state is UpdateProfileError) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message), backgroundColor: Colors.red),
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Colors.red,
+              ),
             );
           }
         },
         builder: (context, state) {
-          bool isLoading = state is ProfileLoading;
+          bool isLoading = state is UpdateProfileLoading;
 
           return SingleChildScrollView(
             padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
@@ -78,54 +96,44 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.end,
               textDirection: TextDirection.rtl,
               children: [
-
                 _buildLabel("اسم المستخدم"),
-                SizedBox(height: 6.h),
-                _buildTextField(controller: nameController, hint: "أدخل اسم المستخدم"),
+                _buildTextField(controller: nameController, hint: "الاسم"),
                 SizedBox(height: 16.h),
 
                 _buildLabel("رقم الهاتف"),
-                SizedBox(height: 6.h),
                 _buildTextField(
                   controller: phoneController,
-                  hint: "رقم الهاتف",
+                  hint: "الهاتف",
                   keyboardType: TextInputType.phone,
                 ),
                 SizedBox(height: 16.h),
 
                 _buildLabel("العمر"),
-                SizedBox(height: 6.h),
                 _buildTextField(
                   controller: ageController,
-                  hint: "أدخل العمر",
+                  hint: "العمر",
                   keyboardType: TextInputType.number,
                 ),
                 SizedBox(height: 16.h),
 
                 _buildLabel("الجنس"),
-                SizedBox(height: 6.h),
                 DropdownButtonFormField<String>(
-                  initialValue: selectedGender,
-                  hint: Text("اختر الجنس", style: getRegularStyle(fontSize: 14, color: Colors.grey)),
+                  value: selectedGender,
                   decoration: _inputDecoration(),
-                  dropdownColor: Colors.white,
                   items: const [
                     DropdownMenuItem(value: "ذكر", child: Text("ذكر")),
                     DropdownMenuItem(value: "أنثى", child: Text("أنثى")),
                   ],
-                  onChanged: (value) {
-                    setState(() {
-                      selectedGender = value;
-                    });
+                  onChanged: isLoading ? null : (val) {
+                    setState(() => selectedGender = val);
                   },
                 ),
                 SizedBox(height: 16.h),
 
                 _buildLabel("البريد الالكتروني"),
-                SizedBox(height: 6.h),
                 _buildTextField(
                   controller: emailController,
-                  hint: "البريد الالكتروني",
+                  hint: "الايميل",
                   keyboardType: TextInputType.emailAddress,
                 ),
                 SizedBox(height: 30.h),
@@ -137,17 +145,17 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                     text: isLoading ? "جاري الحفظ..." : "حفظ",
                     backgroundColor: ColorManager.gradientDark,
                     textColor: Colors.white,
+                    // حل مشكلة VoidCallback: نمرر وظيفة فارغة بدلاً من null إذا كان isLoading true
                     onPressed: isLoading
                         ? () {}
                         : () {
-                      final Map<String, dynamic> updateData = {};
-                      if (nameController.text.isNotEmpty) updateData['name'] = nameController.text.trim();
-                      if (phoneController.text.isNotEmpty) updateData['phone'] = phoneController.text.trim();
-                      if (ageController.text.isNotEmpty) updateData['age'] = ageController.text.trim();
-                      if (selectedGender != null) updateData['gender'] = selectedGender;
-                      if (emailController.text.isNotEmpty) updateData['email'] = emailController.text.trim();
-
-                      context.read<ProfileCubit>().updateProfileData(updateData);
+                      context.read<UpdateProfileCubit>().updateProfile(
+                        name: nameController.text.trim(),
+                        phone: phoneController.text.trim(),
+                        email: emailController.text.trim(),
+                        age: ageController.text.trim(),
+                        gender: selectedGender,
+                      );
                     },
                   ),
                 ),
@@ -159,13 +167,14 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     );
   }
 
-  Widget _buildLabel(String text) {
-    return Text(
-      text,
-      style: getBoldStyle(fontSize: 14, color: Colors.black),
-      textDirection: TextDirection.rtl,
-    );
-  }
+  Widget _buildLabel(String text) =>
+      Padding(
+        padding: EdgeInsets.only(bottom: 6.h),
+        child: Text(
+          text,
+          style: getBoldStyle(fontSize: 14, color: Colors.black),
+        ),
+      );
 
   Widget _buildTextField({
     required TextEditingController controller,
@@ -180,23 +189,23 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     );
   }
 
-  InputDecoration _inputDecoration() {
-    return InputDecoration(
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: BorderSide(color: Colors.grey.shade300),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: BorderSide(color: Colors.grey.shade300),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: const BorderSide(color: ColorManager.gradientDark, width: 1.5),
-      ),
-    );
-  }
+  InputDecoration _inputDecoration() =>
+      InputDecoration(
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: const BorderSide(
+              color: ColorManager.gradientDark, width: 1.5),
+        ),
+      );
 }
