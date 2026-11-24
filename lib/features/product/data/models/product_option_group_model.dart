@@ -19,6 +19,18 @@ class ProductOptionGroup {
     required this.values,
   });
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'type': type,
+      'is_required': isRequired,
+      'min_select': minSelect,
+      'max_select': maxSelect,
+      'values': values.map((v) => v.toJson()).toList(),
+    };
+  }
+
   factory ProductOptionGroup.fromJson(Map<String, dynamic> json) {
     return ProductOptionGroup(
       id: json['id']?.toString() ?? '',
