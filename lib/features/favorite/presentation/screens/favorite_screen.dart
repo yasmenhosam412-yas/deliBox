@@ -1,61 +1,91 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../cart/logic/cart_cubit.dart';
 import '../../../product/data/models/product_item_model.dart';
+import '../../../product_details/screens/product_details_screen.dart';
 import '../../logic/favorite_cubit.dart';
 
 class FavoriteScreen extends StatelessWidget {
-  const FavoriteScreen({super.key});
+  /// When true (tab inside MainLayout), leave room for the floating nav bar.
+  final bool isTab;
+
+  const FavoriteScreen({super.key, this.isTab = false});
 
   @override
   Widget build(BuildContext context) {
+    final bottomPad =
+        isTab ? 110.h + MediaQuery.of(context).padding.bottom : 24.h;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: true,
+        iconTheme: const IconThemeData(color: ColorManager.gradientDark),
         title: Text(
-          "المفضلة",
-          style: getBoldStyle(fontSize: 20, color: Colors.black),
+          'المفضلة',
+          style: getBoldStyle(fontSize: 20, color: ColorManager.gradientDark),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: const Color(0xFFE8EEEE)),
         ),
       ),
       body: BlocBuilder<FavoriteCubit, FavoriteState>(
         builder: (context, state) {
-          final favoriteCubit = context.read<FavoriteCubit>();
-
-          final List<
-              ProductItemModel> products = (state is FavoriteUpdatedState)
+          final cubit = context.read<FavoriteCubit>();
+          final products = state is FavoriteUpdatedState
               ? state.favoriteProducts
-              : favoriteCubit.favorites;
+              : cubit.favorites;
 
           if (products.isEmpty) {
             return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.favorite_border, size: 80.w,
-                      color: Colors.grey.shade300),
-                  SizedBox(height: 16.h),
-                  Text(
-                    "لا توجد منتجات في المفضلة حالياً",
-                    style: getRegularStyle(fontSize: 16, color: Colors.grey),
-                  ),
-                ],
+              child: Padding(
+                padding: EdgeInsets.only(bottom: isTab ? 60.h : 0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.favorite_border_rounded,
+                      size: 72.sp,
+                      color: Colors.grey.shade300,
+                    ),
+                    SizedBox(height: 14.h),
+                    Text(
+                      'لا توجد منتجات في المفضلة حالياً',
+                      style: getMediumStyle(
+                        fontSize: 15,
+                        color: ColorManager.subtitleColor,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 6.h),
+                    Text(
+                      'اضغط على القلب في المنتجات لإضافتها هنا',
+                      style: getRegularStyle(fontSize: 13, color: Colors.grey),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
             );
           }
 
-          // عرض قائمة المنتجات
           return ListView.separated(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, bottomPad),
             itemCount: products.length,
-            separatorBuilder: (_, __) => SizedBox(height: 12.h),
+            separatorBuilder: (_, _) => SizedBox(height: 12.h),
             itemBuilder: (context, index) {
-              final product = products[index];
-              return _FavoriteItemCard(
-                  product: product, favoriteCubit: favoriteCubit);
+              return _FavoriteItemCard(product: products[index]);
             },
           );
         },
@@ -66,80 +96,270 @@ class FavoriteScreen extends StatelessWidget {
 
 class _FavoriteItemCard extends StatelessWidget {
   final ProductItemModel product;
-  final FavoriteCubit favoriteCubit;
 
-  const _FavoriteItemCard({required this.product, required this.favoriteCubit});
+  const _FavoriteItemCard({required this.product});
+
+  String _formatPrice(double value) {
+    return value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value.toStringAsFixed(2);
+  }
+
+  Future<void> _addToCart(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+
+    if (!product.isAvailable) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('عذراً، هذا المنتج غير متاح حالياً'),
+            backgroundColor: ColorManager.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
+    // Products that need options should open details when we have route context.
+    if (product.options.isNotEmpty &&
+        product.serviceId != null &&
+        product.storeId != null &&
+        product.serviceId!.isNotEmpty &&
+        product.storeId!.isNotEmpty) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ProductDetailsScreen(
+            serviceId: product.serviceId!,
+            storeId: product.storeId!,
+            productId: product.id,
+          ),
+        ),
+      );
+      return;
+    }
+
+    final productId = int.tryParse(product.id);
+    if (productId == null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('تعذر إضافة المنتج للسلة'),
+            backgroundColor: ColorManager.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
+    try {
+      await context.read<CartCubit>().addToCart(
+            productId: productId,
+            quantity: 1,
+          );
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('تم إضافة المنتج إلى السلة'),
+            backgroundColor: ColorManager.primaryGreen,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('تعذر إضافة المنتج للسلة'),
+            backgroundColor: ColorManager.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+  }
+
+  void _removeFromFavorites(BuildContext context) {
+    context.read<FavoriteCubit>().toggleFavorite(product);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('تم الحذف من المفضلة'),
+          duration: Duration(milliseconds: 800),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final imageUrl = product.imageUrl.trim();
+
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15.r),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: const Color(0xFFE8EEEE)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 3),
           ),
         ],
       ),
-      child: Row(
-        textDirection: TextDirection.rtl,
+      child: Column(
         children: [
-          // صورة المنتج
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10.r),
-            child: SizedBox(
-              width: 70.w,
-              height: 70.w,
-              child: product.imageUrl.isNotEmpty
-                  ? Image.network(
-                product.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => _buildPlaceholder(),
-              )
-                  : _buildPlaceholder(),
-            ),
-          ),
-          SizedBox(width: 12.w),
-          // تفاصيل المنتج
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              textDirection: TextDirection.rtl,
-              children: [
-                Text(
-                  product.name,
-                  style: getBoldStyle(fontSize: 15, color: Colors.black),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12.r),
+                child: SizedBox(
+                  width: 76.w,
+                  height: 76.w,
+                  child: imageUrl.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: imageUrl,
+                          fit: BoxFit.cover,
+                          memCacheWidth: 240,
+                          fadeInDuration: const Duration(milliseconds: 200),
+                          placeholder: (_, _) => ColoredBox(
+                            color: Colors.grey.shade100,
+                            child: const Center(
+                              child: SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: ColorManager.gradientLight,
+                                ),
+                              ),
+                            ),
+                          ),
+                          errorWidget: (_, _, _) => Image.asset(
+                            'assets/images/market.png',
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const _Placeholder(),
+                          ),
+                        )
+                      : Image.asset(
+                          'assets/images/market.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const _Placeholder(),
+                        ),
                 ),
-                SizedBox(height: 5.h),
-                Text(
-                  "${product.price} جنيه",
-                  style: getBoldStyle(fontSize: 14, color: Colors.green),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      product.name,
+                      style: getBoldStyle(
+                        fontSize: 15,
+                        color: ColorManager.titleColor,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (product.quantity.isNotEmpty) ...[
+                      SizedBox(height: 4.h),
+                      Text(
+                        product.quantity,
+                        style: getRegularStyle(
+                          fontSize: 12,
+                          color: ColorManager.subtitleColor,
+                        ),
+                      ),
+                    ],
+                    SizedBox(height: 6.h),
+                    Text(
+                      '${_formatPrice(product.price)} ج.م',
+                      style: getBoldStyle(
+                        fontSize: 14,
+                        color: ColorManager.gradientDark,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          // زر الحذف من المفضلة
-          IconButton(
-            icon: const Icon(Icons.favorite, color: Colors.red),
-            onPressed: () {
-              favoriteCubit.toggleFavorite(product);
-            },
+          SizedBox(height: 12.h),
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 42.h,
+                  child: ElevatedButton.icon(
+                    onPressed: product.isAvailable
+                        ? () => _addToCart(context)
+                        : null,
+                    icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                    label: Text(
+                      'أضف للسلة',
+                      style: getBoldStyle(fontSize: 13, color: Colors.white),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ColorManager.gradientDark,
+                      disabledBackgroundColor:
+                          ColorManager.gradientDark.withValues(alpha: 0.4),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 10.w),
+              SizedBox(
+                height: 42.h,
+                child: OutlinedButton.icon(
+                  onPressed: () => _removeFromFavorites(context),
+                  icon: const Icon(
+                    Icons.favorite_rounded,
+                    color: Colors.redAccent,
+                    size: 18,
+                  ),
+                  label: Text(
+                    'إزالة',
+                    style: getBoldStyle(fontSize: 13, color: Colors.redAccent),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.redAccent,
+                    side: const BorderSide(color: Color(0xFFFFCDD2)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildPlaceholder() {
-    return Container(
+class _Placeholder extends StatelessWidget {
+  const _Placeholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
       color: Colors.grey.shade100,
-      child: const Icon(Icons.image_not_supported_rounded, color: Colors.grey),
+      child: Icon(
+        Icons.image_not_supported_rounded,
+        color: Colors.grey.shade400,
+      ),
     );
   }
 }

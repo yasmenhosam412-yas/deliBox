@@ -18,4 +18,5 @@ class Routes {
   static const String favorite = '/favorite';
   static const String orders = '/orders';
   static const String orderTracking = '/orderTracking';
+  static const String notifications = '/notifications';
 }

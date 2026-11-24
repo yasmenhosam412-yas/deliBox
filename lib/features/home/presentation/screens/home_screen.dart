@@ -2,10 +2,11 @@ import 'package:delibox/core/widgets/error_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
-
+import '../../../address/data/models/address_model.dart';
 import '../../../address/logic/address_cubit.dart';
 import '../../../address/logic/address_state.dart';
 import '../../data/models/service_model.dart';
@@ -17,204 +18,218 @@ import '../../widgets/service_card_item.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
+  AddressModel? _displayAddress(AddressCubit cubit) {
+    if (cubit.selectedAddress != null) return cubit.selectedAddress;
+    if (cubit.savedAddresses.isEmpty) return null;
+    return cubit.savedAddresses.firstWhere(
+      (a) => a.isDefault,
+      orElse: () => cubit.savedAddresses.first,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Services are loaded once when the home route creates the HomeCubit.
-    // (Fetching here would re-request them on every rebuild.)
     return Scaffold(
-      backgroundColor: const Color(0xFFFBFBFB),
+      backgroundColor: const Color(0xFFF8F9FA),
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 14.w),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              SizedBox(height: 10.h),
+        child: ListView(
+          physics: const BouncingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            16.w,
+            12.h,
+            16.w,
+            110.h + MediaQuery.of(context).padding.bottom,
+          ),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: BlocBuilder<AddressCubit, AddressState>(
+                    builder: (context, state) {
+                      final cubit = context.read<AddressCubit>();
+                      final active = _displayAddress(cubit);
+                      final displayText = active != null
+                          ? '${active.addressLabel}: ${active.streetDetails}'
+                          : 'اختر عنوان التوصيل';
 
-              BlocBuilder<AddressCubit, AddressState>(
-                builder: (context, state) {
-                  final addressCubit = context.read<AddressCubit>();
-
-                  if (addressCubit.selectedAddress == null &&
-                      addressCubit.savedAddresses.isNotEmpty) {
-                    addressCubit.selectedAddress =
-                        addressCubit.savedAddresses.first;
-                  }
-
-                  final activeAddress = addressCubit.selectedAddress;
-
-                  final displayText = activeAddress != null
-                      ? "${activeAddress.addressLabel}: ${activeAddress.streetDetails}"
-                      : "جاري تحميل العنوان...";
-
-                  return GestureDetector(
-                    onTap: () {
-                      Navigator.pushNamed(context, Routes.address);
-                    },
-                    child: Row(
-                      textDirection: TextDirection.rtl,
-                      children: [
-                        const Icon(
-                          Icons.location_on_rounded,
-                          color: Colors.redAccent,
-                          size: 22,
-                        ),
-                        SizedBox(width: 8.w),
-                        Text(
-                          "توصيل إلى: ",
-                          style: getBoldStyle(
-                            fontSize: 13,
-                            color: ColorManager.gradientDark,
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            displayText,
-                            style: getRegularStyle(
-                              fontSize: 12,
-                              color: Colors.black54,
+                      return Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14.r),
+                        child: InkWell(
+                          onTap: () =>
+                              Navigator.pushNamed(context, Routes.address),
+                          borderRadius: BorderRadius.circular(14.r),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 12.w,
+                              vertical: 12.h,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textDirection: TextDirection.rtl,
-                          ),
-                        ),
-                        const Icon(
-                          Icons.arrow_back_ios_rounded,
-                          size: 14,
-                          color: Colors.grey,
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-
-              SizedBox(height: 16.h),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                textDirection: TextDirection.rtl,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        "الخدمات المتاحة",
-                        style: getBoldStyle(
-                          fontSize: 18,
-                          color: ColorManager.gradientDark,
-                        ),
-                      ),
-                      SizedBox(width: 6.w),
-                      Container(
-                        width: 5.w,
-                        height: 18.h,
-                        decoration: BoxDecoration(
-                          color: ColorManager.primaryGreen,
-                          borderRadius: BorderRadius.circular(4.r),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    "اختر الخدمة للطلب",
-                    style: getRegularStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ],
-              ),
-              SizedBox(height: 14.h),
-
-              Expanded(
-                child: ListView(
-                  physics: const BouncingScrollPhysics(),
-                  // Leave room for the floating bottom nav bar so the last
-                  // service card isn't hidden behind it.
-                  padding: EdgeInsets.only(
-                    bottom: 110.h + MediaQuery.of(context).padding.bottom,
-                  ),
-                  children: [
-                    HomePromoBanner(
-                      onOrderTap: () =>
-                          Navigator.pushNamed(context, Routes.customOrder),
-                    ),
-                    SizedBox(height: 20.h),
-
-                    BlocBuilder<HomeCubit, HomeState>(
-                      buildWhen: (previous, current) =>
-                          current is HomeServicesLoading ||
-                          current is HomeServicesSuccess ||
-                          current is HomeServicesError,
-                      builder: (context, state) {
-                        if (state is HomeServicesLoading) {
-                          return SizedBox(
-                            height: 200.h,
-                            child: const Center(
-                              child: CircularProgressIndicator(
-                                color: ColorManager.primaryGreen,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14.r),
+                              border: Border.all(
+                                color: const Color(0xFFE8EEEE),
                               ),
                             ),
-                          );
-                        }
-
-                        if (state is HomeServicesError) {
-                          return CustomErrorWidget(
-                            message: state.errorMessage,
-                            onRetry: () =>
-                                context.read<HomeCubit>().getServices(),
-                          );
-                        }
-
-                        if (state is HomeServicesSuccess) {
-                          final List<ServiceModel> services = state.services;
-
-                          if (services.isEmpty) {
-                            return SizedBox(
-                              height: 200.h,
-                              child: Center(
-                                child: Text(
-                                  "لا توجد خدمات متاحة حالياً",
-                                  style: getRegularStyle(
-                                    fontSize: 14,
-                                    color: Colors.grey,
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.location_on_rounded,
+                                  color: Colors.redAccent,
+                                  size: 22,
+                                ),
+                                SizedBox(width: 8.w),
+                                Text(
+                                  'توصيل إلى: ',
+                                  style: getBoldStyle(
+                                    fontSize: 13,
+                                    color: ColorManager.gradientDark,
                                   ),
                                 ),
-                              ),
-                            );
-                          }
-
-                          return Column(
-                            children: services
-                                .map(
-                                  (service) => ServiceCardItem(
-                                    title: service.title,
-                                    description: service.description,
-                                    imagePath: service.imagePath,
-                                    badgeText: service.badgeText,
-                                    tagText: service.tagText,
-                                    onTap: () {
-                                      Navigator.pushNamed(
-                                        context,
-                                        Routes.restaurantDetails,
-                                        arguments: {
-                                          'categoryTitle': service.title,
-                                          'serviceId': service.id,
-                                        },
-                                      );
-                                    },
+                                Expanded(
+                                  child: Text(
+                                    displayText,
+                                    style: getRegularStyle(
+                                      fontSize: 12,
+                                      color: ColorManager.subtitleColor,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                )
-                                .toList(),
-                          );
-                        }
-
-                        return const SizedBox.shrink();
-                      },
-                    ),
-                  ],
+                                ),
+                                Icon(
+                                  Icons.chevron_left_rounded,
+                                  size: 22.sp,
+                                  color: Colors.grey,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ),
+                SizedBox(width: 10.w),
+                // Physical top-left in RTL (row end).
+                Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14.r),
+                  child: InkWell(
+                    onTap: () =>
+                        Navigator.pushNamed(context, Routes.notifications),
+                    borderRadius: BorderRadius.circular(14.r),
+                    child: Container(
+                      width: 48.w,
+                      height: 48.w,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14.r),
+                        border: Border.all(color: const Color(0xFFE8EEEE)),
+                      ),
+                      child: Icon(
+                        Icons.notifications_none_rounded,
+                        color: ColorManager.gradientDark,
+                        size: 24.sp,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 16.h),
+            HomePromoBanner(
+              onOrderTap: () =>
+                  Navigator.pushNamed(context, Routes.customOrder),
+            ),
+            SizedBox(height: 22.h),
+            Text(
+              'الخدمات',
+              style: getBoldStyle(
+                fontSize: 18,
+                color: ColorManager.gradientDark,
               ),
-            ],
-          ),
+            ),
+            SizedBox(height: 4.h),
+            Text(
+              'اختر الخدمة للطلب',
+              style: getRegularStyle(
+                fontSize: 13,
+                color: ColorManager.subtitleColor,
+              ),
+            ),
+            SizedBox(height: 14.h),
+            BlocBuilder<HomeCubit, HomeState>(
+              buildWhen: (previous, current) =>
+                  current is HomeServicesLoading ||
+                  current is HomeServicesSuccess ||
+                  current is HomeServicesError,
+              builder: (context, state) {
+                if (state is HomeServicesLoading) {
+                  return SizedBox(
+                    height: 200.h,
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        color: ColorManager.primaryGreen,
+                      ),
+                    ),
+                  );
+                }
+
+                if (state is HomeServicesError) {
+                  return CustomErrorWidget(
+                    message: state.errorMessage,
+                    onRetry: () => context.read<HomeCubit>().getServices(),
+                  );
+                }
+
+                if (state is HomeServicesSuccess) {
+                  final List<ServiceModel> services = state.services;
+
+                  if (services.isEmpty) {
+                    return SizedBox(
+                      height: 160.h,
+                      child: Center(
+                        child: Text(
+                          'لا توجد خدمات متاحة حالياً',
+                          style: getRegularStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
+                  return Column(
+                    children: [
+                      for (var i = 0; i < services.length; i++) ...[
+                        if (i > 0) SizedBox(height: 12.h),
+                        ServiceCardItem(
+                          title: services[i].title,
+                          description: services[i].description,
+                          imagePath: services[i].imagePath,
+                          badgeText: services[i].badgeText,
+                          tagText: services[i].tagText,
+                          onTap: () {
+                            Navigator.pushNamed(
+                              context,
+                              Routes.restaurantDetails,
+                              arguments: {
+                                'categoryTitle': services[i].title,
+                                'serviceId': services[i].id,
+                              },
+                            );
+                          },
+                        ),
+                      ],
+                    ],
+                  );
+                }
+
+                return const SizedBox.shrink();
+              },
+            ),
+          ],
         ),
       ),
     );

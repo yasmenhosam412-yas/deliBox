@@ -8,5 +8,5 @@ class PaymentConfig {
 
   /// Values sent to the API as `payment_method`.
   static const String cash = 'cash_on_delivery';
-  static const String wallet = 'wallet';
+  static const String wallet = 'vodafone_cash';
 }

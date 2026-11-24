@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../service/api/api_service.dart';
+import '../../data/models/sub_category_model.dart';
 import '../../data/repositories/sub_category_repository.dart';
 import '../../manager/sub_category_cubit.dart';
 import '../../manager/sub_category_state.dart';
@@ -28,93 +30,192 @@ class SubCategoryScreen extends StatelessWidget {
       create: (context) => SubCategoryCubit(
         SubCategoryRepository(ApiService(DioClient().dio)),
       )..fetchStores(serviceId),
+      child: _SubCategoryView(
+        categoryTitle: categoryTitle,
+        serviceId: serviceId,
+      ),
+    );
+  }
+}
+
+class _SubCategoryView extends StatefulWidget {
+  final String categoryTitle;
+  final String serviceId;
+
+  const _SubCategoryView({
+    required this.categoryTitle,
+    required this.serviceId,
+  });
+
+  @override
+  State<_SubCategoryView> createState() => _SubCategoryViewState();
+}
+
+class _SubCategoryViewState extends State<_SubCategoryView> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<StoreItemModel> _filter(List<StoreItemModel> stores) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return stores;
+    return stores.where((s) => s.name.toLowerCase().contains(q)).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFDFDFD),
+        backgroundColor: const Color(0xFFF7F8F8),
         appBar: AppBar(
-          backgroundColor: Colors.transparent,
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
+          scrolledUnderElevation: 0,
           centerTitle: true,
-          iconTheme: const IconThemeData(color: ColorManager.gradientDark),
+          iconTheme: const IconThemeData(color: ColorManager.titleColor),
           title: Text(
-            categoryTitle,
-            style: getBoldStyle(fontSize: 20, color: ColorManager.gradientDark),
+            widget.categoryTitle,
+            style: getBoldStyle(fontSize: 20, color: ColorManager.titleColor),
+          ),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(height: 1, color: const Color(0xFFE8EEEE)),
           ),
         ),
-        body: SafeArea(
-          child: BlocBuilder<SubCategoryCubit, SubCategoryState>(
-            builder: (context, state) {
-              if (state is SubCategoryLoading) {
-                return const Center(
-                  child: CircularProgressIndicator(color: ColorManager.gradientLight),
-                );
-              } else if (state is SubCategoryError) {
-                return CustomErrorWidget(
-                  message: state.message,
-                  onRetry: () =>
-                      context.read<SubCategoryCubit>().fetchStores(serviceId),
-                );
-              } else if (state is SubCategorySuccess) {
-                final stores = state.stores;
-
-                return Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  child: ListView(
-                    physics: const BouncingScrollPhysics(),
-                    children: [
-                      SizedBox(height: 12.h),
-                      Text(
-                        "المتاجر المتاحة",
-                        style: getBoldStyle(fontSize: 16, color: ColorManager.gradientDark),
+        body: Column(
+          children: [
+            _buildSearchBar(),
+            Expanded(
+              child: BlocBuilder<SubCategoryCubit, SubCategoryState>(
+                builder: (context, state) {
+                  if (state is SubCategoryLoading) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: ColorManager.gradientLight,
                       ),
-                      SizedBox(height: 12.h),
+                    );
+                  }
 
-                      stores.isEmpty
-                          ? Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 40.h),
-                          child: Text(
-                            "لا توجد متاجر متاحة حالياً",
-                            style: getMediumStyle(fontSize: 14, color: Colors.grey),
+                  if (state is SubCategoryError) {
+                    return CustomErrorWidget(
+                      message: state.message,
+                      onRetry: () => context
+                          .read<SubCategoryCubit>()
+                          .fetchStores(widget.serviceId),
+                    );
+                  }
+
+                  if (state is SubCategorySuccess) {
+                    final stores = _filter(state.stores);
+
+                    if (state.stores.isEmpty) {
+                      return Center(
+                        child: Text(
+                          'لا توجد متاجر متاحة حالياً',
+                          style: getMediumStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
                           ),
                         ),
-                      )
-                          : ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: stores.length,
-                        separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                        itemBuilder: (context, i) {
-                          final store = stores[i];
-                          return StoreCard(
-                            name: store.name,
-                            imagePath: store.imagePath,
-                            rating: store.rating,
-                            deliveryTime: store.deliveryTime,
-                            deliveryPrice: store.deliveryPrice,
-                            hasOffers: store.hasOffers,
-                            exceptionalTag: store.tag,
-                            onTap: () {
-                              Navigator.pushNamed(
-                                context,
-                                Routes.store,
-                                arguments: {
-                                  'serviceId': serviceId.toString(),
-                                  'storeId': store.id.toString(),
-                                  'storeName': store.name,
-                                },
-                              );
-                            },
-                          );
-                        },
-                      ),
-                      SizedBox(height: 20.h),
-                    ],
-                  ),
-                );
-              }
+                      );
+                    }
 
-              return const SizedBox.shrink();
-            },
+                    if (stores.isEmpty) {
+                      return Center(
+                        child: Text(
+                          'لا توجد نتائج للبحث',
+                          style: getMediumStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      );
+                    }
+
+                    return ListView.separated(
+                      physics: const BouncingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+                      itemCount: stores.length,
+                      separatorBuilder: (_, _) => SizedBox(height: 12.h),
+                      itemBuilder: (context, i) {
+                        final store = stores[i];
+                        return StoreCard(
+                          name: store.name,
+                          imagePath: store.imagePath,
+                          rating: store.rating,
+                          deliveryTime: store.deliveryTime,
+                          isOpen: store.isOpen,
+                          isVerified: store.isVerified,
+                          onTap: () {
+                            Navigator.pushNamed(
+                              context,
+                              Routes.store,
+                              arguments: {
+                                'serviceId': widget.serviceId.toString(),
+                                'storeId': store.id.toString(),
+                                'storeName': store.name,
+                              },
+                            );
+                          },
+                        );
+                      },
+                    );
+                  }
+
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return Container(
+      color: Colors.white,
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
+      child: TextField(
+        controller: _searchController,
+        textDirection: TextDirection.rtl,
+        onChanged: (value) => setState(() => _query = value),
+        style: getRegularStyle(fontSize: 14, color: ColorManager.titleColor),
+        decoration: InputDecoration(
+          hintText: 'بحث',
+          hintStyle: getRegularStyle(fontSize: 14, color: Colors.grey),
+          prefixIcon: Icon(
+            Icons.search_rounded,
+            color: Colors.grey.shade500,
+            size: 22.sp,
+          ),
+          filled: true,
+          fillColor: const Color(0xFFF4F7F5),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 14.w,
+            vertical: 12.h,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14.r),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14.r),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14.r),
+            borderSide: const BorderSide(
+              color: ColorManager.gradientLight,
+              width: 1.2,
+            ),
           ),
         ),
       ),

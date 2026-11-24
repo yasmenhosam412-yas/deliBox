@@ -178,46 +178,72 @@ class StoreScreen extends StatelessWidget {
                     ),
 
                     // 3. شريط الأقسام الأفقية (Categories Header)
-                    SliverToBoxAdapter(
-                      child: Container(
-                        color: Colors.white,
-                        padding: EdgeInsets.symmetric(vertical: 8.h),
-                        child: SizedBox(
-                          height: 45.h,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            padding: EdgeInsets.symmetric(horizontal: 16.w),
-                            itemCount: state.categories.length,
-                            separatorBuilder: (_, __) => SizedBox(width: 8.w),
-                            itemBuilder: (context, index) {
-                              final categoryName = state.categories[index];
-                              final isSelected = state.selectedCategory == categoryName;
-
-                              return GestureDetector(
-                                onTap: () {
-                                  context.read<StoreScreenCubit>().filterByCategory(categoryName);
-                                },
-                                child: Container(
-                                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: isSelected ? ColorManager.gradientDark : Colors.grey.withValues(alpha: 0.08),
-                                    borderRadius: BorderRadius.circular(20.r),
-                                  ),
-                                  child: Text(
-                                    categoryName,
-                                    style: getMediumStyle(
-                                      fontSize: 13,
-                                      color: isSelected ? Colors.white : ColorManager.gradientDark,
-                                    ),
+                    if (state.categories.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Container(
+                          color: Colors.white,
+                          padding: EdgeInsets.symmetric(vertical: 8.h),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
+                                child: Text(
+                                  'الأقسام',
+                                  style: getBoldStyle(
+                                    fontSize: 14,
+                                    color: ColorManager.gradientDark,
                                   ),
                                 ),
-                              );
-                            },
+                              ),
+                              SizedBox(
+                                height: 45.h,
+                                child: ListView.separated(
+                                  scrollDirection: Axis.horizontal,
+                                  padding: EdgeInsets.symmetric(horizontal: 16.w),
+                                  itemCount: state.categories.length,
+                                  separatorBuilder: (_, __) => SizedBox(width: 8.w),
+                                  itemBuilder: (context, index) {
+                                    final categoryName = state.categories[index];
+                                    final isSelected =
+                                        state.selectedCategory == categoryName;
+
+                                    return GestureDetector(
+                                      onTap: () {
+                                        context
+                                            .read<StoreScreenCubit>()
+                                            .filterByCategory(categoryName);
+                                      },
+                                      child: Container(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 16.w,
+                                          vertical: 8.h,
+                                        ),
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: isSelected
+                                              ? ColorManager.gradientDark
+                                              : Colors.grey.withValues(alpha: 0.08),
+                                          borderRadius: BorderRadius.circular(20.r),
+                                        ),
+                                        child: Text(
+                                          categoryName,
+                                          style: getMediumStyle(
+                                            fontSize: 13,
+                                            color: isSelected
+                                                ? Colors.white
+                                                : ColorManager.gradientDark,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ),
 
                     // 4. عرض المنتجات الخاصة بالمتاجر
                     state.products.isEmpty
@@ -236,7 +262,7 @@ class StoreScreen extends StatelessWidget {
                           crossAxisCount: 2,
                           crossAxisSpacing: 14.w,
                           mainAxisSpacing: 16.h,
-                          childAspectRatio: 0.60,
+                          childAspectRatio: 0.62,
                         ),
                         delegate: SliverChildBuilderDelegate(
                               (context, index) {
@@ -245,7 +271,21 @@ class StoreScreen extends StatelessWidget {
                               product: product,
                               serviceId: serviceId, // 👈 تمرير معرف الخدمة الصحيح
                               storeId: storeId,     // 👈 تمرير معرف المتجر الصحيح
-                              onFavoriteTap: () {},
+                              onFavoriteTap: () {
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        product.isFavorite
+                                            ? 'تمت الإضافة للمفضلة'
+                                            : 'تم الحذف من المفضلة',
+                                      ),
+                                      duration: const Duration(milliseconds: 600),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                              },
                               onAddTap: () {
                                 Navigator.push(
                                   context,

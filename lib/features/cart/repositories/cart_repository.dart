@@ -53,7 +53,7 @@ class CartRepository {
     if (transferReceipt != null) {
       final form = FormData.fromMap({
         ...body,
-        'transfer_receipt': await MultipartFile.fromFile(
+        'payment_image': await MultipartFile.fromFile(
           transferReceipt.path,
           filename: transferReceipt.path.split(RegExp(r'[\\/]')).last,
         ),

@@ -1,3 +1,4 @@
+import '../../store/models/store_response_model.dart';
 import '../data/models/product_item_model.dart';
 
 abstract class ProductState {}
@@ -7,8 +8,39 @@ class ProductInitial extends ProductState {}
 class ProductLoadingState extends ProductState {}
 
 class ProductsLoadedState extends ProductState {
+  final List<ProductItemModel> allProducts;
   final List<ProductItemModel> products;
-  ProductsLoadedState({required this.products});
+  final List<StoreCategoryModel> categories;
+  final int? selectedCategoryId;
+  final String? selectedCategoryName;
+
+  ProductsLoadedState({
+    required this.allProducts,
+    required this.products,
+    required this.categories,
+    this.selectedCategoryId,
+    this.selectedCategoryName,
+  });
+
+  ProductsLoadedState copyWith({
+    List<ProductItemModel>? allProducts,
+    List<ProductItemModel>? products,
+    List<StoreCategoryModel>? categories,
+    int? selectedCategoryId,
+    String? selectedCategoryName,
+    bool clearSelection = false,
+  }) {
+    return ProductsLoadedState(
+      allProducts: allProducts ?? this.allProducts,
+      products: products ?? this.products,
+      categories: categories ?? this.categories,
+      selectedCategoryId:
+          clearSelection ? null : (selectedCategoryId ?? this.selectedCategoryId),
+      selectedCategoryName: clearSelection
+          ? null
+          : (selectedCategoryName ?? this.selectedCategoryName),
+    );
+  }
 }
 
 class ProductDetailsLoadedState extends ProductState {

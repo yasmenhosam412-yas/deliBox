@@ -1,50 +1,27 @@
-/// Realtime (Laravel Reverb / Pusher protocol) connection settings.
+/// Laravel Reverb — local URL from backend:
+///   ws://127.0.0.1:8080/app/yfl119i7p5z4ctn8szbu
 ///
-/// Override at build/run time without touching the code:
-/// ```
-/// flutter run \
-///   --dart-define=REVERB_APP_KEY=your_real_key \
-///   --dart-define=REVERB_HOST=api.example.com \
-///   --dart-define=REVERB_SCHEME=wss \
-///   --dart-define=REVERB_PORT=443
-/// ```
+/// Real Android device: forward the port to the PC first:
+///   adb reverse tcp:8080 tcp:8080
+/// Then 127.0.0.1 on the phone reaches Reverb on the PC.
+///
+/// Channel: private-user-orders.{userId}
+/// Event:   App\Events\OrderStatusUpdateEvent
 class SocketConfig {
-  static const String appKey = String.fromEnvironment(
-    'REVERB_APP_KEY',
-    defaultValue: '',
-  );
+  SocketConfig._();
 
-  static const String host = String.fromEnvironment(
-    'REVERB_HOST',
-    defaultValue: 'enable-overtly-dorsal.ngrok-free.dev',
-  );
+  static const String scheme = 'ws';
+  static const String host = '127.0.0.1';
+  static const int port = 8080;
+  static const String appKey = 'yfl119i7p5z4ctn8szbu';
 
-  /// `wss` for HTTPS hosts, `ws` for plain local development.
-  static const String scheme = String.fromEnvironment(
-    'REVERB_SCHEME',
-    defaultValue: 'wss',
-  );
+  /// Auth stays on the API (ngrok / remote).
+  static const String authUrl =
+      'https://enable-overtly-dorsal.ngrok-free.dev/api/broadcasting/auth';
 
-  /// 0 = use the scheme's default port (443 / 80).
-  static const int port = int.fromEnvironment('REVERB_PORT', defaultValue: 0);
+  static String channelNameForUser(int userId) => 'private-user-orders.$userId';
 
-  /// Laravel's private-channel authorisation endpoint.
-  static const String authUrl = String.fromEnvironment(
-    'BROADCAST_AUTH_URL',
-    defaultValue: 'https://enable-overtly-dorsal.ngrok-free.dev/broadcasting/auth',
-  );
+  static const String orderStatusEvent = r'App\Events\OrderStatusUpdateEvent';
 
-  static bool get isConfigured => appKey.trim().isNotEmpty;
-
-  static Uri get socketUri => Uri(
-        scheme: scheme,
-        host: host,
-        port: port == 0 ? null : port,
-        path: '/app/$appKey',
-        queryParameters: const {
-          'protocol': '7',
-          'client': 'delibox-flutter',
-          'version': '1.0.0',
-        },
-      );
+  static String get debugUri => 'ws://$host:$port/app/$appKey';
 }

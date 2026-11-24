@@ -11,7 +11,11 @@ class CustomFloatingNavBar extends StatelessWidget {
   final HomeCubit homeCubit;
   final int currentIndex;
 
-  const CustomFloatingNavBar({super.key, required this.homeCubit, required this.currentIndex});
+  const CustomFloatingNavBar({
+    super.key,
+    required this.homeCubit,
+    required this.currentIndex,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +38,11 @@ class CustomFloatingNavBar extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _buildNavbarItem(icon: Icons.home_rounded, label: "الرئيسية", index: 0),
+            _buildNavbarItem(
+              icon: Icons.home_rounded,
+              label: "الرئيسية",
+              index: 0,
+            ),
             // Badge shows the real number of items in the cart.
             BlocBuilder<CartCubit, CartState>(
               // Only react to loaded carts, so the badge doesn't flicker to 0
@@ -46,22 +54,33 @@ class CustomFloatingNavBar extends StatelessWidget {
                     : 0;
                 return _buildOrderTabWithBadge(
                   icon: Icons.assignment_outlined,
-                  label: "الطلبات",
+                  label: "السلة",
                   index: 1,
                   badgeCount: count,
                 );
               },
             ),
-            _buildCenterCircleItem(), // 👈 زر ديلي بوكس الأخضر المضيء في المنتصف كالصورة تماماً
-            _buildNavbarItem(icon: Icons.favorite_border_rounded, label: "المفضلة", index: 2),
-            _buildNavbarItem(icon: Icons.person_outline_rounded, label: "حسابي", index: 3),
+            _buildNavbarItem(
+              icon: Icons.favorite_border_rounded,
+              label: "المفضلة",
+              index: 2,
+            ),
+            _buildNavbarItem(
+              icon: Icons.person_outline_rounded,
+              label: "حسابي",
+              index: 3,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildNavbarItem({required IconData icon, required String label, required int index}) {
+  Widget _buildNavbarItem({
+    required IconData icon,
+    required String label,
+    required int index,
+  }) {
     final isSelected = currentIndex == index;
     return GestureDetector(
       onTap: () => homeCubit.changeTab(index),
@@ -70,7 +89,9 @@ class CustomFloatingNavBar extends StatelessWidget {
         children: [
           Icon(
             icon,
-            color: isSelected ? ColorManager.gradientDark : Colors.grey.withValues(alpha: 0.6),
+            color: isSelected
+                ? ColorManager.gradientDark
+                : Colors.grey.withValues(alpha: 0.6),
             size: 24.sp,
           ),
           SizedBox(height: 3.h),
@@ -78,14 +99,22 @@ class CustomFloatingNavBar extends StatelessWidget {
             label,
             style: isSelected
                 ? getBoldStyle(fontSize: 11, color: ColorManager.gradientDark)
-                : getRegularStyle(fontSize: 11, color: Colors.grey.withValues(alpha: 0.7)),
+                : getRegularStyle(
+                    fontSize: 11,
+                    color: Colors.grey.withValues(alpha: 0.7),
+                  ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildOrderTabWithBadge({required IconData icon, required String label, required int index, required int badgeCount}) {
+  Widget _buildOrderTabWithBadge({
+    required IconData icon,
+    required String label,
+    required int index,
+    required int badgeCount,
+  }) {
     final isSelected = currentIndex == index;
     return GestureDetector(
       onTap: () => homeCubit.changeTab(index),
@@ -97,15 +126,23 @@ class CustomFloatingNavBar extends StatelessWidget {
             children: [
               Icon(
                 icon,
-                color: isSelected ? ColorManager.gradientDark : Colors.grey.withValues(alpha: 0.6),
+                color: isSelected
+                    ? ColorManager.gradientDark
+                    : Colors.grey.withValues(alpha: 0.6),
                 size: 24.sp,
               ),
               SizedBox(height: 3.h),
               Text(
                 label,
                 style: isSelected
-                    ? getBoldStyle(fontSize: 11, color: ColorManager.gradientDark)
-                    : getRegularStyle(fontSize: 11, color: Colors.grey.withValues(alpha: 0.7)),
+                    ? getBoldStyle(
+                        fontSize: 11,
+                        color: ColorManager.gradientDark,
+                      )
+                    : getRegularStyle(
+                        fontSize: 11,
+                        color: Colors.grey.withValues(alpha: 0.7),
+                      ),
               ),
             ],
           ),
@@ -124,7 +161,12 @@ class CustomFloatingNavBar extends StatelessWidget {
                 ),
                 child: Text(
                   badgeCount > 99 ? "99+" : "$badgeCount",
-                  style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold, height: 1.1),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                    height: 1.1,
+                  ),
                 ),
               ),
             ),
@@ -133,35 +175,4 @@ class CustomFloatingNavBar extends StatelessWidget {
     );
   }
 
-  Widget _buildCenterCircleItem() {
-    return Transform.translate(
-      offset: Offset(0, -10.h),
-      child: Container(
-        width: 54.w,
-        height: 54.w,
-        decoration: BoxDecoration(
-          color: ColorManager.gradientDark,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: ColorManager.gradientDark.withValues(alpha: 0.3),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.bolt_rounded, color: Colors.white, size: 20.sp),
-            Text(
-              "ديلي بوكس",
-              style: getBoldStyle(fontSize: 9, color: Colors.white),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

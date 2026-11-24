@@ -11,7 +11,6 @@ import '../../features/auth/presentation/screens/otp_screen.dart';
 import '../../features/cart/presentation/screens/cart_screen.dart';
 import '../../features/custom_order/logic/custom_order_cubit.dart';
 import '../../features/custom_order/presentation/screens/custom_order_screen.dart';
-import '../../features/favorite/logic/favorite_cubit.dart'; // 👈 استيراد FavoriteCubit
 import '../../features/favorite/presentation/screens/favorite_screen.dart';
 import '../../features/home/data/repositories/sub_category_repository.dart';
 import '../../features/home/logic/home_cubit.dart';
@@ -20,6 +19,7 @@ import '../../features/home/presentation/screens/hatly_services_screen.dart';
 
 import '../../features/home/presentation/screens/sub_category_screen.dart';
 import '../../features/home/widgets/main_layout.dart';
+import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/orders/logic/orders_cubit.dart';
 import '../../features/orders/models/order_model.dart';
 import '../../features/orders/presentation/screens/order_tracking_screen.dart';
@@ -73,7 +73,8 @@ class RouteGenerator {
                     ProfileCubit(ProfileRepository(ApiService(DioClient().dio)))
                       ..getProfileData(),
               ),
-              BlocProvider(create: (context) => FavoriteCubit()),
+              // FavoriteCubit is provided app-wide in main.dart so favorites
+              // stay in sync across home, store, and product screens.
               BlocProvider<AddressCubit>.value(
                 value: passedAddressCubit ?? (AddressCubit()..fetchAddresses()),
               ),
@@ -219,6 +220,11 @@ class RouteGenerator {
         return MaterialPageRoute(
           builder: (_) => const FavoriteScreen(),
           settings: settings,
+        );
+
+      case Routes.notifications:
+        return MaterialPageRoute(
+          builder: (_) => const NotificationsScreen(),
         );
 
       case Routes.orders:

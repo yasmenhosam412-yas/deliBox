@@ -3,6 +3,7 @@ import 'package:delibox/service/socket_service.dart';
 import 'core/routes/app_navigator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/app_bloc_observer.dart';
@@ -21,7 +22,6 @@ Future<void> main() async {
 
   SharedPreferences prefs = await SharedPreferences.getInstance();
 
-  // Local notifications must be ready before the socket can show any.
   await LocalNotificationService().init();
 
   String? token = prefs.getString('auth_token');
@@ -47,8 +47,6 @@ class _DeliBoxState extends State<DeliBox> {
   @override
   void initState() {
     super.initState();
-    // If a notification launched the app, open its order once the navigator
-    // exists.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       LocalNotificationService().handleLaunchNotification();
     });
@@ -74,8 +72,20 @@ class _DeliBoxState extends State<DeliBox> {
             navigatorKey: AppNavigator.key,
             title: 'DeliBox',
             debugShowCheckedModeBanner: false,
-            // initialRoute:token != null ? Routes.home :  Routes.login,
-            initialRoute: Routes.home,
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            builder: (context, child) {
+              return Directionality(
+                textDirection: TextDirection.rtl,
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
+            initialRoute: token != null ? Routes.home : Routes.login,
             onGenerateRoute: RouteGenerator.getRoute,
           ),
         );

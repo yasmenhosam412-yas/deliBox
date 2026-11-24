@@ -86,6 +86,8 @@ class AuthCubit extends Cubit<AuthState> {
 
         userToken = token.toString();
 
+        // Fresh token → drop any old socket and subscribe again.
+        await NotificationSocketService().disconnect();
         await NotificationSocketService().initNotificationSocket();
 
         emit(OtpVerified());
