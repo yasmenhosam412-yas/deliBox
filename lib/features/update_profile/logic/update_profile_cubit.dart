@@ -40,8 +40,10 @@ class UpdateProfileCubit extends Cubit<UpdateProfileState> {
       final user = await _repository.fetchUserProfile();
       emit(UpdateProfileLoaded(user));
     } catch (e) {
-      if (cached == null) emit(
+      if (cached == null) {
+        emit(
           UpdateProfileError("فشل تحميل البيانات من السيرفر"));
+      }
     }
   }
 
