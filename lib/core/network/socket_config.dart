@@ -1,27 +1,24 @@
-/// Laravel Reverb — local URL from backend:
-///   ws://127.0.0.1:8080/app/yfl119i7p5z4ctn8szbu
-///
-/// Real Android device: forward the port to the PC first:
-///   adb reverse tcp:8080 tcp:8080
-/// Then 127.0.0.1 on the phone reaches Reverb on the PC.
-///
-/// Channel: private-user-orders.{userId}
-/// Event:   App\Events\OrderStatusUpdateEvent
 class SocketConfig {
   SocketConfig._();
 
-  static const String scheme = 'ws';
-  static const String host = '127.0.0.1';
-  static const int port = 8080;
-  static const String appKey = 'yfl119i7p5z4ctn8szbu';
+  /// Laravel HTTP origin. Channel auth is `$baseUrl/broadcasting/auth`.
+  static const String baseUrl = 'https://api.deilbox.cloud';
 
-  /// Auth stays on the API (ngrok / remote).
-  static const String authUrl =
-      'https://enable-overtly-dorsal.ngrok-free.dev/api/broadcasting/auth';
+  /// Reverb WebSocket: wss://{reverbHost}:{reverbPort}/app/{appKey}
+  static const String reverbHost = 'api.deilbox.cloud';
+  static const int reverbPort = 443;
 
-  static String channelNameForUser(int userId) => 'private-user-orders.$userId';
+  static const String scheme = 'wss';
+  static const String host = reverbHost;
+  static const int port = reverbPort;
+  static const String appKey = 'c73a122877417d857b2c2d2f8fe2dfcb';
+
+  static const String authUrl = '$baseUrl/broadcasting/auth';
+
+  static String channelNameForUser(int userId) =>
+      'private-user-orders.$userId';
 
   static const String orderStatusEvent = r'App\Events\OrderStatusUpdateEvent';
 
-  static String get debugUri => 'ws://$host:$port/app/$appKey';
+  static String get debugUri => '$scheme://$host:$port/app/$appKey';
 }

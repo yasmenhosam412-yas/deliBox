@@ -13,6 +13,8 @@ class ProductsLoadedState extends ProductState {
   final List<StoreCategoryModel> categories;
   final int? selectedCategoryId;
   final String? selectedCategoryName;
+  final bool hasMore;
+  final bool isLoadingMore;
 
   ProductsLoadedState({
     required this.allProducts,
@@ -20,6 +22,8 @@ class ProductsLoadedState extends ProductState {
     required this.categories,
     this.selectedCategoryId,
     this.selectedCategoryName,
+    this.hasMore = false,
+    this.isLoadingMore = false,
   });
 
   ProductsLoadedState copyWith({
@@ -28,6 +32,8 @@ class ProductsLoadedState extends ProductState {
     List<StoreCategoryModel>? categories,
     int? selectedCategoryId,
     String? selectedCategoryName,
+    bool? hasMore,
+    bool? isLoadingMore,
     bool clearSelection = false,
   }) {
     return ProductsLoadedState(
@@ -39,6 +45,8 @@ class ProductsLoadedState extends ProductState {
       selectedCategoryName: clearSelection
           ? null
           : (selectedCategoryName ?? this.selectedCategoryName),
+      hasMore: hasMore ?? this.hasMore,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
     );
   }
 }

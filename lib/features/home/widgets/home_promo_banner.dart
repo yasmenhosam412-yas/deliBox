@@ -89,11 +89,15 @@ class _HomePromoBannerState extends State<HomePromoBanner> {
     _timer = Timer.periodic(widget.autoPlayInterval, (_) {
       if (!mounted || !_pageController.hasClients) return;
       final next = (_index + 1) % _ads.length;
-      _pageController.animateToPage(
-        next,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
-      );
+      try {
+        _pageController.animateToPage(
+          next,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeInOut,
+        );
+      } catch (_) {
+        _timer?.cancel();
+      }
     });
   }
 

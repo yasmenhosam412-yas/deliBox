@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -354,44 +355,78 @@ class _CategoryChips extends StatelessWidget {
             ),
           ),
           SizedBox(
-            height: 42.h,
+            height: 96.h,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.symmetric(horizontal: 16.w),
               itemCount: categories.length,
-              separatorBuilder: (_, _) => SizedBox(width: 8.w),
+              separatorBuilder: (_, _) => SizedBox(width: 12.w),
               itemBuilder: (context, index) {
                 final category = categories[index];
                 final selected = selectedId == category.id;
+                final imageUrl = category.iconUrl?.trim() ?? '';
 
-                return Material(
-                  color: selected
-                      ? ColorManager.gradientDark
-                      : const Color(0xFFF4F7F5),
-                  borderRadius: BorderRadius.circular(20.r),
-                  child: InkWell(
-                    onTap: () => onSelected(category),
-                    borderRadius: BorderRadius.circular(20.r),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 16.w),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20.r),
-                        border: Border.all(
-                          color: selected
-                              ? ColorManager.gradientDark
-                              : const Color(0xFFE1E8E4),
+                return InkWell(
+                  onTap: () => onSelected(category),
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: SizedBox(
+                    width: 72.w,
+                    child: Column(
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: 58.w,
+                          height: 58.w,
+                          padding: EdgeInsets.all(2.w),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: selected
+                                  ? ColorManager.gradientDark
+                                  : const Color(0xFFE1E8E4),
+                              width: selected ? 2.2 : 1,
+                            ),
+                            color: selected
+                                ? ColorManager.gradientDark
+                                    .withValues(alpha: 0.08)
+                                : const Color(0xFFF4F7F5),
+                          ),
+                          child: ClipOval(
+                            child: imageUrl.isNotEmpty
+                                ? CachedNetworkImage(
+                                    imageUrl: imageUrl,
+                                    fit: BoxFit.cover,
+                                    memCacheWidth: 160,
+                                    placeholder: (_, __) => const ColoredBox(
+                                      color: Color(0xFFF0F3F1),
+                                    ),
+                                    errorWidget: (_, __, ___) => Icon(
+                                      Icons.category_rounded,
+                                      size: 26.sp,
+                                      color: ColorManager.gradientDark,
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.category_rounded,
+                                    size: 26.sp,
+                                    color: ColorManager.gradientDark,
+                                  ),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        category.name,
-                        style: getBoldStyle(
-                          fontSize: 13,
-                          color: selected
-                              ? Colors.white
-                              : ColorManager.gradientDark,
+                        SizedBox(height: 6.h),
+                        Text(
+                          category.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: getMediumStyle(
+                            fontSize: 11,
+                            color: selected
+                                ? ColorManager.gradientDark
+                                : Colors.grey.shade700,
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 );

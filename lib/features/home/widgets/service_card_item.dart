@@ -67,9 +67,9 @@ class ServiceCardItem extends StatelessWidget {
                   ),
                 ),
                 if (hasTag || hasBadge)
-                  Positioned(
+                  PositionedDirectional(
                     top: 12.h,
-                    right: 12.w,
+                    start: 12.w,
                     child: Row(
                       children: [
                         if (hasTag)
@@ -89,10 +89,10 @@ class ServiceCardItem extends StatelessWidget {
                       ],
                     ),
                   ),
-                Positioned(
+                PositionedDirectional(
                   bottom: 14.h,
-                  right: 14.w,
-                  left: 60.w,
+                  start: 14.w,
+                  end: 60.w,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -117,13 +117,14 @@ class ServiceCardItem extends StatelessWidget {
                     ],
                   ),
                 ),
-                Positioned(
+                PositionedDirectional(
                   bottom: 14.h,
-                  left: 14.w,
+                  end: 14.w,
                   child: CircleAvatar(
                     radius: 17.r,
                     backgroundColor: Colors.white.withValues(alpha: 0.95),
-                    child: Icon(
+                    child: _directionalIcon(
+                      context,
                       Icons.arrow_back_rounded,
                       color: ColorManager.primaryGreen,
                       size: 18.sp,
@@ -137,6 +138,17 @@ class ServiceCardItem extends StatelessWidget {
       ),
     );
   }
+}
+
+Widget _directionalIcon(
+  BuildContext context,
+  IconData icon, {
+  required double size,
+  required Color color,
+}) {
+  final glyph = Icon(icon, size: size, color: color);
+  if (Directionality.of(context) != TextDirection.rtl) return glyph;
+  return Transform.flip(flipX: true, child: glyph);
 }
 
 class _ServiceImage extends StatelessWidget {
@@ -215,10 +227,7 @@ class _Chip extends StatelessWidget {
             Icon(icon, color: foreground, size: 12.sp),
             SizedBox(width: 2.w),
           ],
-          Text(
-            text,
-            style: getBoldStyle(fontSize: 11, color: foreground),
-          ),
+          Text(text, style: getBoldStyle(fontSize: 11, color: foreground)),
         ],
       ),
     );

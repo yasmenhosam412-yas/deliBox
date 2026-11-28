@@ -99,6 +99,19 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  /// Deletes the signed-in token and drops the live session.
+  Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('auth_token');
+    await prefs.remove('token');
+    await prefs.remove('user_id');
+    await prefs.remove('cached_profile_data');
+    userToken = null;
+    phoneController.clear();
+    await NotificationSocketService().disconnect();
+    if (!isClosed) emit(AuthInitial());
+  }
+
   @override
   Future<void> close() {
     phoneController.dispose();

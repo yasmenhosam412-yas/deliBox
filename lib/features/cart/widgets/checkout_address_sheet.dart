@@ -57,7 +57,10 @@ class _CheckoutAddressSheet extends StatelessWidget {
             builder: (context, state) {
               final cubit = context.read<AddressCubit>();
               final addresses = cubit.savedAddresses;
-              final selectedId = cubit.selectedAddress?.id;
+              final primary = addresses
+                  .where((address) => address.isDefault)
+                  .firstOrNull;
+              final selectedId = primary?.id ?? cubit.selectedAddress?.id;
 
               return Column(
                 mainAxisSize: MainAxisSize.min,

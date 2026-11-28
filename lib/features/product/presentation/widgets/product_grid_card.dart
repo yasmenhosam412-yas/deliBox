@@ -14,7 +14,9 @@ class ProductGridCard extends StatelessWidget {
   final String serviceId;
   final String storeId;
   final VoidCallback onFavoriteTap;
-  final VoidCallback onAddTap;
+  final VoidCallback? onAddTap;
+  final bool showAddButton;
+  final bool compact;
 
   const ProductGridCard({
     super.key,
@@ -22,7 +24,9 @@ class ProductGridCard extends StatelessWidget {
     required this.serviceId,
     required this.storeId,
     required this.onFavoriteTap,
-    required this.onAddTap,
+    this.onAddTap,
+    this.showAddButton = true,
+    this.compact = false,
   });
 
   String _formatPrice(double value) {
@@ -38,6 +42,7 @@ class ProductGridCard extends StatelessWidget {
         product.discountPrice != null && product.discountPrice! > 0;
     final displayPrice =
         hasDiscount ? product.discountPrice! : product.basePrice;
+    final radius = compact ? 12.r : 16.r;
 
     return Material(
       color: Colors.transparent,
@@ -54,11 +59,11 @@ class ProductGridCard extends StatelessWidget {
             ),
           );
         },
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(radius),
         child: Ink(
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16.r),
+            borderRadius: BorderRadius.circular(radius),
             border: Border.all(color: const Color(0xFFE8EEEE)),
             boxShadow: [
               BoxShadow(
@@ -78,7 +83,7 @@ class ProductGridCard extends StatelessWidget {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(16.r),
+                        top: Radius.circular(radius),
                       ),
                       child: ColorFiltered(
                         colorFilter: available
@@ -138,43 +143,50 @@ class ProductGridCard extends StatelessWidget {
                         ),
                       ),
                     Positioned(
-                      top: 8.h,
-                      right: 8.w,
+                      top: compact ? 6.h : 8.h,
+                      right: compact ? 6.w : 8.w,
                       child: _FavoriteButton(
                         product: product,
                         serviceId: serviceId,
                         storeId: storeId,
                         onFavoriteTap: onFavoriteTap,
+                        compact: compact,
                       ),
                     ),
-                    Positioned(
-                      bottom: 8.h,
-                      right: 8.w,
-                      child: _AddButton(
-                        enabled: available,
-                        onTap: onAddTap,
+                    if (showAddButton && onAddTap != null)
+                      Positioned(
+                        bottom: 8.h,
+                        right: 8.w,
+                        child: _AddButton(
+                          enabled: available,
+                          onTap: onAddTap!,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
               Expanded(
                 flex: 4,
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(10.w, 8.h, 10.w, 10.h),
+                  padding: EdgeInsets.fromLTRB(
+                    compact ? 8.w : 10.w,
+                    compact ? 6.h : 8.h,
+                    compact ? 8.w : 10.w,
+                    compact ? 8.h : 10.h,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         product.name,
                         style: getBoldStyle(
-                          fontSize: 13,
+                          fontSize: compact ? 12 : 13,
                           color: ColorManager.titleColor,
                         ),
-                        maxLines: 2,
+                        maxLines: compact ? 1 : 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      if (product.quantity.isNotEmpty) ...[
+                      if (!compact && product.quantity.isNotEmpty) ...[
                         SizedBox(height: 2.h),
                         Text(
                           product.quantity,
@@ -192,7 +204,7 @@ class ProductGridCard extends StatelessWidget {
                           Text(
                             '${_formatPrice(displayPrice)} ج.م',
                             style: getBoldStyle(
-                              fontSize: 14,
+                              fontSize: compact ? 12 : 14,
                               color: ColorManager.gradientDark,
                             ),
                           ),
@@ -261,12 +273,14 @@ class _FavoriteButton extends StatelessWidget {
   final String serviceId;
   final String storeId;
   final VoidCallback onFavoriteTap;
+  final bool compact;
 
   const _FavoriteButton({
     required this.product,
     required this.serviceId,
     required this.storeId,
     required this.onFavoriteTap,
+    this.compact = false,
   });
 
   @override
@@ -290,12 +304,12 @@ class _FavoriteButton extends StatelessWidget {
               onFavoriteTap();
             },
             child: SizedBox(
-              width: 32.w,
-              height: 32.w,
+              width: compact ? 26.w : 32.w,
+              height: compact ? 26.w : 32.w,
               child: Icon(
                 isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                 color: isFav ? Colors.redAccent : Colors.grey,
-                size: 16.sp,
+                size: compact ? 14.sp : 16.sp,
               ),
             ),
           ),

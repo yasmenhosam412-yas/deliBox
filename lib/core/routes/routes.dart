@@ -11,6 +11,7 @@ class Routes {
   static const String mapPicker = '/mapPicker';
   static const String addressDetails = '/AddressDetails';
   static const String store = "/storeScreen";
+  static const String categoryProducts = '/categoryProducts';
   static const String hatlyServices = '/hatlyServices';
   static const String profile = '/profile';
   static const String wallet = '/wallet';

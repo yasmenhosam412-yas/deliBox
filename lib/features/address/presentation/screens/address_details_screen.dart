@@ -15,12 +15,16 @@ class AddressDetailsScreen extends StatefulWidget {
   final double latitude;
   final double longitude;
   final String phoneNumber;
+  final bool fromAuth;
+  final AddressModel? existingAddress;
 
   const AddressDetailsScreen({
     super.key,
     required this.latitude,
     required this.longitude,
     required this.phoneNumber,
+    this.fromAuth = false,
+    this.existingAddress,
   });
 
   @override
@@ -38,6 +42,10 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
 
   CityModel? selectedCity;
   RegionModel? selectedRegion;
+  bool _prefilledCity = false;
+  bool _prefilledRegion = false;
+
+  bool get _isEditing => widget.existingAddress != null;
 
   @override
   void initState() {
@@ -45,6 +53,41 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
     context.read<AddressCubit>().fetchCities();
 
     phoneController.text = widget.phoneNumber;
+    final existing = widget.existingAddress;
+    if (existing != null) {
+      _fillFromAddress(existing);
+    }
+  }
+
+  void _fillFromAddress(AddressModel address) {
+    final label = address.addressLabel.trim();
+    if (label == AddressFormWidget.workLabel) {
+      selectedLabel = AddressFormWidget.workLabel;
+    } else if (label == AddressFormWidget.homeLabel) {
+      selectedLabel = AddressFormWidget.homeLabel;
+    }
+    landmarkController.text = address.landmark?.trim() ?? '';
+
+    final parts = address.streetDetails
+        .split(' - ')
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return;
+
+    final streetParts = <String>[];
+    for (final part in parts) {
+      if (part.startsWith('مبنى:')) {
+        buildingController.text = part.replaceFirst('مبنى:', '').trim();
+      } else if (part.startsWith('طابق:')) {
+        floorController.text = part.replaceFirst('طابق:', '').trim();
+      } else if (part.startsWith('شقة:')) {
+        apartmentController.text = part.replaceFirst('شقة:', '').trim();
+      } else {
+        streetParts.add(part);
+      }
+    }
+    streetController.text = streetParts.join(' - ');
   }
 
   @override
@@ -85,16 +128,70 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
       if (apartment.isNotEmpty) "شقة: $apartment",
     ].join(" - ");
 
-    cubit.saveNewAddress(
-      AddressModel(
-        regionId: region.id,
-        addressLabel: label,
-        streetDetails: streetDetails,
-        latitude: widget.latitude,
-        longitude: widget.longitude,
-        landmark: landmark.isEmpty ? null : landmark,
-      ),
+    final model = AddressModel(
+      id: widget.existingAddress?.id,
+      regionId: region.id,
+      addressLabel: label,
+      streetDetails: streetDetails,
+      latitude: widget.latitude,
+      longitude: widget.longitude,
+      landmark: landmark.isEmpty ? null : landmark,
+      isDefault: widget.existingAddress?.isDefault ?? false,
+      cityName: selectedCity?.name,
+      regionName: region.name,
+      cityId: selectedCity?.id,
     );
+
+    if (_isEditing) {
+      cubit.updateExistingAddress(model);
+    } else {
+      cubit.saveNewAddress(model);
+    }
+  }
+
+  void _prefillCity(List<CityModel> cities) {
+    final address = widget.existingAddress;
+    if (address == null || _prefilledCity || selectedCity != null) return;
+
+    CityModel? city;
+    for (final item in cities) {
+      if (address.cityId != null && item.id == address.cityId) {
+        city = item;
+        break;
+      }
+      final savedName = address.cityName?.trim() ?? '';
+      if (savedName.isNotEmpty && item.name.trim() == savedName) {
+        city = item;
+      }
+    }
+    if (city == null) return;
+
+    _prefilledCity = true;
+    setState(() {
+      selectedCity = city;
+      selectedRegion = null;
+    });
+    context.read<AddressCubit>().fetchRegions(city.id);
+  }
+
+  void _prefillRegion(List<RegionModel> regions) {
+    final address = widget.existingAddress;
+    if (address == null || _prefilledRegion || selectedCity == null) return;
+
+    RegionModel? region;
+    for (final item in regions) {
+      if (item.id == address.regionId) {
+        region = item;
+        break;
+      }
+      final savedName = address.regionName?.trim() ?? '';
+      if (savedName.isNotEmpty && item.name.trim() == savedName) {
+        region = item;
+      }
+    }
+    _prefilledRegion = true;
+    if (region == null) return;
+    setState(() => selectedRegion = region);
   }
 
   @override
@@ -109,7 +206,7 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
         centerTitle: true,
         iconTheme: const IconThemeData(color: ColorManager.gradientDark),
         title: Text(
-          "تفاصيل العنوان",
+          _isEditing ? "تعديل العنوان" : "تفاصيل العنوان",
           style: getBoldStyle(fontSize: 20, color: ColorManager.gradientDark),
         ),
         bottom: PreferredSize(
@@ -119,13 +216,39 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
       ),
       body: BlocConsumer<AddressCubit, AddressState>(
         listener: (context, state) {
-          if (state is AddressSuccessState) {
-            UiUtils.showSnackBarSuccess(context, "تم حفظ العنوان بنجاح");
-            Navigator.pushNamedAndRemoveUntil(
+          if (state is CitiesLoadedState) {
+            _prefillCity(state.cities);
+          } else if (state is RegionsLoadedState) {
+            _prefillRegion(state.regions);
+          } else if (state is AddressSuccessState) {
+            UiUtils.showSnackBarSuccess(
               context,
-              Routes.home,
-              (route) => false,
+              _isEditing ? "تم تعديل العنوان بنجاح" : "تم حفظ العنوان بنجاح",
             );
+            final cubit = context.read<AddressCubit>();
+
+            // After login: clear the whole auth/address stack so back can't
+            // return to address selection.
+            if (widget.fromAuth) {
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                Routes.home,
+                (route) => false,
+                arguments: cubit,
+              );
+              return;
+            }
+
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop(true);
+            } else {
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                Routes.home,
+                (route) => false,
+                arguments: cubit,
+              );
+            }
           } else if (state is AddressErrorState) {
             final cubit = context.read<AddressCubit>();
             UiUtils.showSnackBarError(
@@ -177,6 +300,7 @@ class _AddAddressDetailsScreenState extends State<AddressDetailsScreen> {
             floorController: floorController,
             apartmentController: apartmentController,
             isLoading: isLoading,
+            submitText: _isEditing ? "حفظ التعديل" : "حفظ العنوان",
             onSubmit: () => _submitAddress(cubit),
           );
         },

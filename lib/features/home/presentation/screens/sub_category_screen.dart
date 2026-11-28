@@ -141,7 +141,12 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
 
                     return ListView.separated(
                       physics: const BouncingScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+                      padding: EdgeInsets.fromLTRB(
+                        16.w,
+                        4.h,
+                        16.w,
+                        24.h + MediaQuery.of(context).padding.bottom,
+                      ),
                       itemCount: stores.length,
                       separatorBuilder: (_, _) => SizedBox(height: 12.h),
                       itemBuilder: (context, i) {

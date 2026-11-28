@@ -6,7 +6,7 @@ class DioClient {
   late final Dio dio;
 
   static const String baseUrl =
-      "https://enable-overtly-dorsal.ngrok-free.dev/api/v1/client";
+      "https://api.deilbox.cloud/api/v1/client";
 
   // Single shared client: one connection pool and one interceptor chain for
   // the whole app, instead of a new Dio on every `DioClient()` call.
@@ -22,7 +22,6 @@ class DioClient {
         receiveTimeout: const Duration(seconds: 30),
         headers: {
           'Accept': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
         },
       ),
     );
@@ -59,6 +58,16 @@ class DioClient {
           }
 
           return handler.next(options);
+        },
+        onResponse: (response, handler) {
+          if (kDebugMode) {
+            final path = response.requestOptions.uri.toString();
+            if (path.contains('/categories/') && path.contains('/products')) {
+              print('✅ Category products URL: $path');
+              print('✅ Category products response: ${response.data}');
+            }
+          }
+          return handler.next(response);
         },
         onError: (DioException e, handler) {
           if (kDebugMode) {

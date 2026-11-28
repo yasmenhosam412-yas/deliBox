@@ -15,7 +15,17 @@ class CustomOrderHeader extends StatelessWidget {
       children: [
         IconButton(
           icon: const Icon(Icons.arrow_forward_ios_rounded, color: Colors.black87),
-          onPressed: () => Navigator.pushNamedAndRemoveUntil(context, Routes.home, (route) => false),
+          onPressed: () {
+            final navigator = Navigator.of(context);
+            if (navigator.canPop()) {
+              navigator.pop();
+              return;
+            }
+            Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
+              Routes.home,
+              (route) => false,
+            );
+          },
         ),
         Column(
           children: [

@@ -1,8 +1,15 @@
+import 'dart:async';
+
 import 'package:delibox/features/cart/presentation/tabs/cart_tab.dart';
 import 'package:delibox/features/favorite/presentation/tabs/favorite_tab.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/routes/routes.dart';
 import '../../../core/widgets/custom_floating_nav_bar.dart';
+import '../../../service/pending_rating_service.dart';
+import '../../../service/socket_service.dart';
+import '../../update_profile/profile_setup.dart';
 import '../../cart/logic/cart_cubit.dart';
 import '../../profile/presentation/tabs/profile_tab.dart';
 import '../logic/home_cubit.dart';
@@ -20,11 +27,64 @@ class _MainLayoutState extends State<MainLayout> {
   static const int _cartTabIndex = 1;
 
   final Set<int> _visitedTabs = {0};
+  StreamSubscription<AppNotification>? _ratingEventsSub;
 
   @override
   void initState() {
     super.initState();
     context.read<CartCubit>().fetchCart(silent: true);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _promptProfileSetup();
+      if (!mounted) return;
+      await _promptPendingStoreRating();
+    });
+    _ratingEventsSub = NotificationSocketService().events.listen((event) {
+      if (event.orderId == null || !event.isDelivered) return;
+      PendingRatingService.instance.openRatingForDeliveredOrder(
+        orderId: event.orderId!,
+        storeId: event.storeId,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _ratingEventsSub?.cancel();
+    super.dispose();
+  }
+
+  /// Opens complete-profile once when the name is still empty. Skip is allowed.
+  Future<void> _promptProfileSetup() async {
+    if (!mounted) return;
+    try {
+      final show = await ProfileSetup.shouldPrompt();
+      if (!show || !mounted) return;
+      await Navigator.pushNamed(
+        context,
+        Routes.updateProfile,
+        arguments: const {'allowSkip': true},
+      );
+    } catch (_) {
+      // Missing profile must not block home.
+    }
+  }
+
+  /// If a delivered order was queued while away, open the rate screen.
+  Future<void> _promptPendingStoreRating() async {
+    if (!mounted) return;
+
+    try {
+      final pending = await PendingRatingService.instance.getPending();
+      if (pending == null || !mounted) return;
+
+      await PendingRatingService.instance.openRatingForDeliveredOrder(
+        orderId: pending.orderId,
+        storeName: pending.storeName,
+        storeId: pending.storeId,
+      );
+    } catch (_) {
+      // Silent — rating prompt must never block home.
+    }
   }
 
   Widget _buildTab(int index) {
@@ -58,10 +118,19 @@ class _MainLayoutState extends State<MainLayout> {
         final currentIndex = cubit.currentIndex;
         _visitedTabs.add(currentIndex);
 
+        // Never pop the root `/home` route — that leaves a black empty navigator.
         return PopScope(
-          canPop: currentIndex == 0,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) cubit.changeTab(0);
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) async {
+            if (didPop) return;
+            // Nested shopping / favorites stacks first.
+            if (currentIndex == 0 && await HomeTab.maybePop()) return;
+            if (currentIndex == 2 && await FavoriteTab.maybePop()) return;
+            if (currentIndex != 0) {
+              cubit.changeTab(0);
+              return;
+            }
+            SystemNavigator.pop();
           },
           child: Scaffold(
             backgroundColor: const Color(0xFFFBFBFB),

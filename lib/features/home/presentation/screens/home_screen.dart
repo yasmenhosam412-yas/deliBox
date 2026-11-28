@@ -32,16 +32,47 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       body: SafeArea(
-        child: ListView(
-          physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            16.w,
-            12.h,
-            16.w,
-            110.h + MediaQuery.of(context).padding.bottom,
-          ),
-          children: [
-            Row(
+        child: BlocBuilder<HomeCubit, HomeState>(
+          buildWhen: (previous, current) =>
+              current is HomeServicesLoading ||
+              current is HomeServicesSuccess ||
+              current is HomeServicesError,
+          builder: (context, state) {
+            final services = state is HomeServicesSuccess
+                ? state.services
+                : const <ServiceModel>[];
+            final showStatus =
+                state is! HomeServicesSuccess || services.isEmpty;
+
+            return ListView.builder(
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                16.w,
+                12.h,
+                16.w,
+                MediaQuery.paddingOf(context).bottom,
+              ),
+              itemCount: 1 + (showStatus ? 1 : services.length),
+              itemBuilder: (context, index) {
+                if (index == 0) return _homeHeader(context);
+                if (showStatus) return _servicesStatus(context, state);
+                return Padding(
+                  padding: EdgeInsets.only(bottom: 12.h),
+                  child: _serviceTile(context, services[index - 1]),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _homeHeader(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
               children: [
                 Expanded(
                   child: BlocBuilder<AddressCubit, AddressState>(
@@ -56,8 +87,14 @@ class HomeScreen extends StatelessWidget {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(14.r),
                         child: InkWell(
-                          onTap: () =>
-                              Navigator.pushNamed(context, Routes.address),
+                          onTap: () async {
+                            await Navigator.pushNamed(
+                              context,
+                              Routes.address,
+                            );
+                            if (!context.mounted) return;
+                            context.read<AddressCubit>().fetchAddresses();
+                          },
                           borderRadius: BorderRadius.circular(14.r),
                           child: Container(
                             padding: EdgeInsets.symmetric(
@@ -96,8 +133,9 @@ class HomeScreen extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                                Icon(
-                                  Icons.chevron_left_rounded,
+                                _directionalIcon(
+                                  context,
+                                  Icons.chevron_right_rounded,
                                   size: 22.sp,
                                   color: Colors.grey,
                                 ),
@@ -139,7 +177,7 @@ class HomeScreen extends StatelessWidget {
             SizedBox(height: 16.h),
             HomePromoBanner(
               onOrderTap: () =>
-                  Navigator.pushNamed(context, Routes.customOrder),
+                  Navigator.pushNamed(context, Routes.hatlyServices),
             ),
             SizedBox(height: 22.h),
             Text(
@@ -158,80 +196,81 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             SizedBox(height: 14.h),
-            BlocBuilder<HomeCubit, HomeState>(
-              buildWhen: (previous, current) =>
-                  current is HomeServicesLoading ||
-                  current is HomeServicesSuccess ||
-                  current is HomeServicesError,
-              builder: (context, state) {
-                if (state is HomeServicesLoading) {
-                  return SizedBox(
-                    height: 200.h,
-                    child: const Center(
-                      child: CircularProgressIndicator(
-                        color: ColorManager.primaryGreen,
-                      ),
-                    ),
-                  );
-                }
+      ],
+    );
+  }
 
-                if (state is HomeServicesError) {
-                  return CustomErrorWidget(
-                    message: state.errorMessage,
-                    onRetry: () => context.read<HomeCubit>().getServices(),
-                  );
-                }
+  Widget _servicesStatus(BuildContext context, HomeState state) {
+    if (state is HomeServicesError) {
+      return CustomErrorWidget(
+        message: state.errorMessage,
+        onRetry: () => context.read<HomeCubit>().getServices(),
+      );
+    }
 
-                if (state is HomeServicesSuccess) {
-                  final List<ServiceModel> services = state.services;
-
-                  if (services.isEmpty) {
-                    return SizedBox(
-                      height: 160.h,
-                      child: Center(
-                        child: Text(
-                          'لا توجد خدمات متاحة حالياً',
-                          style: getRegularStyle(
-                            fontSize: 14,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-
-                  return Column(
-                    children: [
-                      for (var i = 0; i < services.length; i++) ...[
-                        if (i > 0) SizedBox(height: 12.h),
-                        ServiceCardItem(
-                          title: services[i].title,
-                          description: services[i].description,
-                          imagePath: services[i].imagePath,
-                          badgeText: services[i].badgeText,
-                          tagText: services[i].tagText,
-                          onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              Routes.restaurantDetails,
-                              arguments: {
-                                'categoryTitle': services[i].title,
-                                'serviceId': services[i].id,
-                              },
-                            );
-                          },
-                        ),
-                      ],
-                    ],
-                  );
-                }
-
-                return const SizedBox.shrink();
-              },
-            ),
-          ],
+    if (state is HomeServicesSuccess) {
+      return SizedBox(
+        height: 160.h,
+        child: Center(
+          child: Text(
+            'لا توجد خدمات متاحة حالياً',
+            style: getRegularStyle(fontSize: 14, color: Colors.grey),
+          ),
         ),
+      );
+    }
+
+    return SizedBox(
+      height: 200.h,
+      child: const Center(
+        child: CircularProgressIndicator(color: ColorManager.primaryGreen),
       ),
     );
+  }
+
+  Widget _serviceTile(BuildContext context, ServiceModel service) {
+    return ServiceCardItem(
+      title: service.title,
+      description: service.description,
+      imagePath: service.imagePath,
+      badgeText: service.badgeText,
+      tagText: service.tagText,
+      onTap: () {
+        if (_isHatlyService(service)) {
+          Navigator.pushNamed(context, Routes.hatlyServices);
+          return;
+        }
+        Navigator.pushNamed(
+          context,
+          Routes.restaurantDetails,
+          arguments: {
+            'categoryTitle': service.title,
+            'serviceId': service.id,
+          },
+        );
+      },
+    );
+  }
+
+  Widget _directionalIcon(
+    BuildContext context,
+    IconData icon, {
+    required double size,
+    required Color color,
+  }) {
+    final glyph = Icon(icon, size: size, color: color);
+    if (Directionality.of(context) != TextDirection.rtl) return glyph;
+    return Transform.flip(flipX: true, child: glyph);
+  }
+
+  bool _isHatlyService(ServiceModel service) {
+    final type = service.categoryType.trim().toLowerCase();
+    final title = service.title.trim().toLowerCase();
+    return type.contains('hatly') ||
+        type.contains('hatley') ||
+        type.contains('custom') ||
+        title.contains('هاتلي') ||
+        title.contains('hatly') ||
+        title.contains('hatley');
   }
 }

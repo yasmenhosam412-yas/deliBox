@@ -11,6 +11,7 @@ class ProfileRepository {
   Future<dynamic> getProfile() async {
     final response = await _apiService.getProfile();
     if (response != null) {
+      // Persist only the user object inside `data` when present.
       await saveProfileLocally(response);
     }
     return response;

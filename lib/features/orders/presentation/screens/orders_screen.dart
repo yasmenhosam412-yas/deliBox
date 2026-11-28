@@ -6,7 +6,9 @@ import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
 import '../../../../core/widgets/error_widget.dart';
+import '../../../../service/pending_rating_service.dart';
 import '../../logic/orders_cubit.dart';
+import '../../models/order_status.dart';
 import '../widgets/order_card.dart';
 
 class OrdersScreen extends StatelessWidget {
@@ -42,25 +44,69 @@ class OrdersScreen extends StatelessWidget {
             if (state is OrdersLoaded) {
               if (state.orders.isEmpty) return const _EmptyOrders();
 
-              return RefreshIndicator(
-                color: ColorManager.gradientDark,
-                onRefresh: () => cubit.fetchOrders(silent: true),
-                child: ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
-                  itemCount: state.orders.length,
-                  separatorBuilder: (_, _) => SizedBox(height: 12.h),
-                  itemBuilder: (context, index) {
-                    final order = state.orders[index];
-                    return OrderCard(
-                      order: order,
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        Routes.orderTracking,
-                        arguments: order,
-                      ),
-                    );
-                  },
+              return NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (notification.metrics.pixels >=
+                      notification.metrics.maxScrollExtent - 200) {
+                    cubit.loadMore();
+                  }
+                  return false;
+                },
+                child: RefreshIndicator(
+                  color: ColorManager.gradientDark,
+                  onRefresh: () => cubit.fetchOrders(silent: true),
+                  child: ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+                    itemCount:
+                        state.orders.length + (state.hasMore ? 1 : 0),
+                    separatorBuilder: (_, _) => SizedBox(height: 12.h),
+                    itemBuilder: (context, index) {
+                      if (index >= state.orders.length) {
+                        return Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12.h),
+                          child: const Center(
+                            child: CircularProgressIndicator(
+                              color: ColorManager.gradientDark,
+                            ),
+                          ),
+                        );
+                      }
+                      final order = state.orders[index];
+                      return ValueListenableBuilder<Set<int>>(
+                        valueListenable:
+                            PendingRatingService.instance.ratedStores,
+                        builder: (context, ratedStores, _) {
+                          final storeId = order.storeId;
+                          final placeRated =
+                              storeId != null && ratedStores.contains(storeId);
+                          return OrderCard(
+                            order: order,
+                            onTap: () => Navigator.pushNamed(
+                              context,
+                              Routes.orderTracking,
+                              arguments: order,
+                            ),
+                            onRate: order.status.stage ==
+                                        OrderStage.delivered &&
+                                    !placeRated
+                                ? () => Navigator.pushNamed(
+                                      context,
+                                      Routes.rate,
+                                      arguments: {
+                                        'orderId': order.id,
+                                        'order': order,
+                                        if (order.storeName != null &&
+                                            order.storeName!.isNotEmpty)
+                                          'storeName': order.storeName,
+                                      },
+                                    )
+                                : null,
+                          );
+                        },
+                      );
+                    },
+                  ),
                 ),
               );
             }

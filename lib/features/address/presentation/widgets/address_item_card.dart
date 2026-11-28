@@ -7,6 +7,9 @@ class AddressItemCard extends StatelessWidget {
   final String label, details;
   final bool isDefault;
   final VoidCallback? onDelete;
+  final VoidCallback? onEdit;
+  final VoidCallback? onTap;
+  final VoidCallback? onMakePrimary;
 
   const AddressItemCard({
     super.key,
@@ -14,6 +17,9 @@ class AddressItemCard extends StatelessWidget {
     required this.details,
     this.isDefault = false,
     this.onDelete,
+    this.onEdit,
+    this.onTap,
+    this.onMakePrimary,
   });
 
   @override
@@ -24,6 +30,9 @@ class AddressItemCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12.r),
+        border: isDefault
+            ? Border.all(color: ColorManager.primaryGreen, width: 1.2)
+            : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -32,53 +41,85 @@ class AddressItemCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
         textDirection: TextDirection.rtl,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.location_on_rounded,
-            color: ColorManager.gradientDark,
-            size: 22,
-          ),
-          SizedBox(width: 10.w),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              textDirection: TextDirection.rtl,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: getBoldStyle(
-                          fontSize: 14,
-                          color: ColorManager.gradientDark,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(12.r),
+              child: Row(
+                textDirection: TextDirection.rtl,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.location_on_rounded,
+                    color: ColorManager.gradientDark,
+                    size: 22,
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      textDirection: TextDirection.rtl,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                label,
+                                style: getBoldStyle(
+                                  fontSize: 14,
+                                  color: ColorManager.gradientDark,
+                                ),
+                              ),
+                            ),
+                            if (isDefault)
+                              Text(
+                                "أساسي",
+                                style: getBoldStyle(
+                                  fontSize: 11,
+                                  color: ColorManager.primaryGreen,
+                                ),
+                              ),
+                          ],
                         ),
-                      ),
+                        SizedBox(height: 2.h),
+                        Text(
+                          details,
+                          style: getRegularStyle(
+                            fontSize: 12,
+                            color: Colors.black87,
+                          ),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
-                    if (isDefault)
-                      Text(
-                        "افتراضي",
-                        style: getBoldStyle(
-                          fontSize: 11,
-                          color: ColorManager.primaryGreen,
-                        ),
-                      ),
-                  ],
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  details,
-                  style: getRegularStyle(fontSize: 12, color: Colors.black87),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
-          if (onDelete != null)
+          if (onEdit != null) ...[
+            SizedBox(width: 8.w),
+            IconButton(
+              constraints: const BoxConstraints(),
+              padding: EdgeInsets.zero,
+              icon: const Icon(
+                Icons.edit_outlined,
+                color: ColorManager.gradientDark,
+                size: 20,
+              ),
+              onPressed: onEdit,
+            ),
+          ],
+          if (onDelete != null) ...[
+            SizedBox(width: 8.w),
             IconButton(
               constraints: const BoxConstraints(),
               padding: EdgeInsets.zero,
@@ -89,6 +130,28 @@ class AddressItemCard extends StatelessWidget {
               ),
               onPressed: onDelete,
             ),
+          ],
+        ],
+          ),
+      if (!isDefault && onMakePrimary != null)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: onMakePrimary,
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.only(top: 4.h),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              'اجعله العنوان الأساسي',
+              style: getBoldStyle(
+                fontSize: 12,
+                color: ColorManager.gradientDark,
+              ),
+            ),
+          ),
+        ),
         ],
       ),
     );

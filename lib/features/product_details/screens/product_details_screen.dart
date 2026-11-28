@@ -37,7 +37,7 @@ class ProductDetailsScreen extends StatelessWidget {
         productId: productId,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8F9FA),
+        backgroundColor: const Color(0xFFF3F7F4),
         body: BlocBuilder<ProductDetailsCubit, ProductDetailsState>(
           builder: (context, state) {
             final cubit = context.read<ProductDetailsCubit>();
@@ -157,8 +157,14 @@ class _ProductDetailsBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasDiscount =
         product.discountPrice != null && product.discountPrice! > 0;
-    final displayPrice =
-        hasDiscount ? product.discountPrice! : product.basePrice;
+    final displayPrice = hasDiscount
+        ? product.discountPrice!
+        : product.basePrice;
+    final discountPercent = hasDiscount && product.basePrice > 0
+        ? (((product.basePrice - product.discountPrice!) / product.basePrice) *
+                  100)
+              .round()
+        : 0;
 
     return Column(
       children: [
@@ -166,148 +172,240 @@ class _ProductDetailsBody extends StatelessWidget {
           child: CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
-              SliverToBoxAdapter(child: _HeroImage(url: product.imageUrl)),
+              SliverToBoxAdapter(
+                child: _HeroImage(
+                  url: product.imageUrl,
+                  isBestSeller: product.isBestSeller,
+                  discountPercent: discountPercent,
+                ),
+              ),
               SliverToBoxAdapter(
                 child: Transform.translate(
-                  offset: Offset(0, -18.h),
+                  offset: Offset(0, -28.h),
                   child: Container(
                     width: double.infinity,
-                    padding: EdgeInsets.fromLTRB(16.w, 20.h, 16.w, 8.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8F9FA),
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(22.r),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFFDFEFD), Color(0xFFF3F7F4)],
                       ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          product.name,
-                          style: getBoldStyle(
-                            fontSize: 22,
-                            color: ColorManager.titleColor,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(28.r),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: ColorManager.gradientDark.withValues(
+                            alpha: 0.06,
                           ),
+                          blurRadius: 18,
+                          offset: const Offset(0, -4),
                         ),
-                        SizedBox(height: 8.h),
-                        Row(
-                          children: [
-                            Text(
-                              '${_formatPrice(displayPrice)} ج.م',
-                              style: getBoldStyle(
-                                fontSize: 20,
-                                color: ColorManager.gradientDark,
+                      ],
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 12.h),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Drag hint
+                          Center(
+                            child: Container(
+                              width: 40.w,
+                              height: 4.h,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFD7E2DB),
+                                borderRadius: BorderRadius.circular(99),
                               ),
                             ),
-                            if (hasDiscount) ...[
-                              SizedBox(width: 8.w),
-                              Text(
-                                '${_formatPrice(product.basePrice)} ج.م',
-                                style: getRegularStyle(
-                                  fontSize: 14,
-                                  color: Colors.grey,
-                                ).copyWith(
-                                  decoration: TextDecoration.lineThrough,
-                                ),
+                          ),
+                          SizedBox(height: 18.h),
+
+                          if (product.categoryName != null &&
+                              product.categoryName!.trim().isNotEmpty) ...[
+                            Text(
+                              product.categoryName!,
+                              style: getMediumStyle(
+                                fontSize: 12,
+                                color: ColorManager.gradientLight,
                               ),
-                            ],
-                            if (!product.isAvailable) ...[
-                              SizedBox(width: 10.w),
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 8.w,
-                                  vertical: 4.h,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: ColorManager.error.withValues(
-                                    alpha: 0.12,
-                                  ),
-                                  borderRadius: BorderRadius.circular(8.r),
-                                ),
-                                child: Text(
-                                  'غير متاح',
-                                  style: getBoldStyle(
-                                    fontSize: 11,
-                                    color: ColorManager.error,
-                                  ),
-                                ),
-                              ),
-                            ],
+                            ),
+                            SizedBox(height: 6.h),
                           ],
-                        ),
-                        if (product.description.isNotEmpty) ...[
-                          SizedBox(height: 12.h),
+
                           Text(
-                            product.description,
+                            product.name,
+                            style: getBoldStyle(
+                              fontSize: 24,
+                              color: ColorManager.titleColor,
+                            ).copyWith(height: 1.25),
+                          ),
+                          SizedBox(height: 12.h),
+
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                _formatPrice(displayPrice),
+                                style: getBoldStyle(
+                                  fontSize: 26,
+                                  color: ColorManager.gradientDark,
+                                ),
+                              ),
+                              SizedBox(width: 4.w),
+                              Padding(
+                                padding: EdgeInsets.only(bottom: 3.h),
+                                child: Text(
+                                  'ج.م',
+                                  style: getSemiBoldStyle(
+                                    fontSize: 14,
+                                    color: ColorManager.gradientDark,
+                                  ),
+                                ),
+                              ),
+                              if (hasDiscount) ...[
+                                SizedBox(width: 10.w),
+                                Padding(
+                                  padding: EdgeInsets.only(bottom: 4.h),
+                                  child: Text(
+                                    '${_formatPrice(product.basePrice)} ج.م',
+                                    style:
+                                        getRegularStyle(
+                                          fontSize: 13,
+                                          color: ColorManager.subtitleColor,
+                                        ).copyWith(
+                                          decoration:
+                                              TextDecoration.lineThrough,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                              const Spacer(),
+                              if (!product.isAvailable)
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 10.w,
+                                    vertical: 6.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: ColorManager.error.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(10.r),
+                                  ),
+                                  child: Text(
+                                    'غير متاح',
+                                    style: getBoldStyle(
+                                      fontSize: 11,
+                                      color: ColorManager.error,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+
+                          if (product.description.isNotEmpty) ...[
+                            SizedBox(height: 16.h),
+                            Text(
+                              product.description,
+                              style: getRegularStyle(
+                                fontSize: 14,
+                                color: ColorManager.subtitleColor,
+                              ).copyWith(height: 1.65),
+                            ),
+                          ],
+
+                          if (product.options.isNotEmpty) ...[
+                            SizedBox(height: 28.h),
+                            Text(
+                              'التخصيص',
+                              style: getBoldStyle(
+                                fontSize: 17,
+                                color: ColorManager.titleColor,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'اختر الإضافات المناسبة لك',
+                              style: getRegularStyle(
+                                fontSize: 12,
+                                color: ColorManager.subtitleColor,
+                              ),
+                            ),
+                            SizedBox(height: 14.h),
+                            ...product.options.map(
+                              (group) => _OptionGroupSection(
+                                group: group,
+                                selectedIds:
+                                    selectedOptions[group.id] ?? const [],
+                                onToggle: (valueId) {
+                                  cubit.toggleOption(
+                                    groupId: group.id,
+                                    optionId: valueId,
+                                    isMultiple: group.type == 'multiple',
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+
+                          SizedBox(height: 8.h),
+                          Text(
+                            'ملاحظات',
+                            style: getBoldStyle(
+                              fontSize: 16,
+                              color: ColorManager.titleColor,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'اختياري — أي تفاصيل للتاجر أو المندوب',
+                            style: getRegularStyle(
+                              fontSize: 12,
+                              color: ColorManager.subtitleColor,
+                            ),
+                          ),
+                          SizedBox(height: 10.h),
+                          TextField(
+                            onChanged: cubit.updateNotes,
+                            maxLines: 3,
                             style: getRegularStyle(
                               fontSize: 14,
-                              color: ColorManager.subtitleColor,
-                            ).copyWith(height: 1.5),
-                          ),
-                        ],
-                        SizedBox(height: 20.h),
-                        ...product.options.map(
-                          (group) => _OptionGroupSection(
-                            group: group,
-                            selectedIds: selectedOptions[group.id] ?? const [],
-                            onToggle: (valueId) {
-                              cubit.toggleOption(
-                                groupId: group.id,
-                                optionId: valueId,
-                                isMultiple: group.type == 'multiple',
-                              );
-                            },
-                          ),
-                        ),
-                        Text(
-                          'ملاحظات',
-                          style: getBoldStyle(
-                            fontSize: 16,
-                            color: ColorManager.gradientDark,
-                          ),
-                        ),
-                        SizedBox(height: 10.h),
-                        TextField(
-                          onChanged: cubit.updateNotes,
-                          maxLines: 3,
-                          style: getRegularStyle(
-                            fontSize: 14,
-                            color: ColorManager.titleColor,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'أضف ملاحظة للتاجر أو المندوب...',
-                            hintStyle: getRegularStyle(
-                              fontSize: 14,
-                              color: Colors.grey,
+                              color: ColorManager.titleColor,
                             ),
-                            filled: true,
-                            fillColor: ColorManager.gradientLight.withValues(
-                              alpha: 0.08,
-                            ),
-                            contentPadding: EdgeInsets.all(14.w),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14.r),
-                              borderSide: BorderSide.none,
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14.r),
-                              borderSide: BorderSide(
-                                color: ColorManager.gradientLight.withValues(
-                                  alpha: 0.25,
+                            decoration: InputDecoration(
+                              hintText: 'مثال: بدون بصل، توصيل سريع...',
+                              hintStyle: getRegularStyle(
+                                fontSize: 13,
+                                color: const Color(0xFF9AABA2),
+                              ),
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: EdgeInsets.all(14.w),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16.r),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFFE1EBE4),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16.r),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFFE1EBE4),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16.r),
+                                borderSide: const BorderSide(
+                                  color: ColorManager.gradientLight,
+                                  width: 1.5,
                                 ),
                               ),
                             ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14.r),
-                              borderSide: const BorderSide(
-                                color: ColorManager.gradientDark,
-                                width: 1.4,
-                              ),
-                            ),
                           ),
-                        ),
-                        SizedBox(height: 24.h),
-                      ],
+                          SizedBox(height: 28.h),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -331,27 +429,33 @@ class _ProductDetailsBody extends StatelessWidget {
 
 class _HeroImage extends StatelessWidget {
   final String url;
+  final bool isBestSeller;
+  final int discountPercent;
 
-  const _HeroImage({required this.url});
+  const _HeroImage({
+    required this.url,
+    required this.isBestSeller,
+    required this.discountPercent,
+  });
 
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.of(context).padding.top;
 
     return SizedBox(
-      height: 280.h + topPad,
+      height: 320.h + topPad,
       width: double.infinity,
       child: Stack(
         fit: StackFit.expand,
         children: [
           ColoredBox(
-            color: const Color(0xFFE8EEEE),
+            color: const Color(0xFFDCE8E0),
             child: url.isNotEmpty
                 ? CachedNetworkImage(
                     imageUrl: url,
                     fit: BoxFit.cover,
-                    memCacheWidth: 900,
-                    fadeInDuration: const Duration(milliseconds: 200),
+                    memCacheWidth: 1000,
+                    fadeInDuration: const Duration(milliseconds: 280),
                     placeholder: (_, _) => const Center(
                       child: CircularProgressIndicator(
                         color: ColorManager.gradientLight,
@@ -363,54 +467,133 @@ class _HeroImage extends StatelessWidget {
                       color: Colors.grey,
                     ),
                   )
-                : Icon(
-                    Icons.image_outlined,
-                    size: 72.sp,
-                    color: Colors.grey,
-                  ),
+                : Icon(Icons.image_outlined, size: 72.sp, color: Colors.grey),
           ),
+
+          // Soft overlays for depth
           Positioned(
+            top: 0,
             left: 0,
             right: 0,
-            bottom: 0,
-            height: 80.h,
+            height: topPad + 90.h,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
+                    Colors.black.withValues(alpha: 0.35),
                     Colors.transparent,
-                    const Color(0xFFF8F9FA).withValues(alpha: 0.95),
                   ],
                 ),
               ),
             ),
           ),
           Positioned(
-            top: topPad + 8.h,
-            right: 12.w,
-            child: Material(
-              color: Colors.white,
-              shape: const CircleBorder(),
-              elevation: 2,
-              shadowColor: Colors.black26,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => Navigator.pop(context),
-                child: SizedBox(
-                  width: 42.w,
-                  height: 42.w,
-                  child: const Icon(
-                    Icons.arrow_forward_rounded,
-                    color: ColorManager.gradientDark,
-                  ),
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 110.h,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Color(0xE6F3F7F4)],
                 ),
               ),
             ),
           ),
+
+          PositionedDirectional(
+            top: topPad + 10.h,
+            start: 14.w,
+            child: _CircleAction(
+              icon: Icons.arrow_forward_rounded,
+              mirrorInRtl: true,
+              onTap: () => Navigator.pop(context),
+            ),
+          ),
+
+          if (isBestSeller || discountPercent > 0)
+            Positioned(
+              top: topPad + 14.h,
+              left: 14.w,
+              child: Row(
+                children: [
+                  if (discountPercent > 0)
+                    _HeroBadge(
+                      label: '-$discountPercent%',
+                      background: ColorManager.accentOrange,
+                      foreground: Colors.white,
+                    ),
+                  if (discountPercent > 0 && isBestSeller) SizedBox(width: 8.w),
+                  if (isBestSeller)
+                    const _HeroBadge(
+                      label: 'الأكثر مبيعاً',
+                      background: Color(0xFFFFEBE3),
+                      foreground: Color(0xFFE65100),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
+    );
+  }
+}
+
+class _CircleAction extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool mirrorInRtl;
+
+  const _CircleAction({
+    required this.icon,
+    required this.onTap,
+    this.mirrorInRtl = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget glyph = Icon(icon, color: ColorManager.gradientDark, size: 22.sp);
+    if (mirrorInRtl && Directionality.of(context) == TextDirection.rtl) {
+      glyph = Transform.flip(flipX: true, child: glyph);
+    }
+
+    return Material(
+      color: Colors.white.withValues(alpha: 0.92),
+      shape: const CircleBorder(),
+      elevation: 0,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(width: 44.w, height: 44.w, child: glyph),
+      ),
+    );
+  }
+}
+
+class _HeroBadge extends StatelessWidget {
+  final String label;
+  final Color background;
+  final Color foreground;
+
+  const _HeroBadge({
+    required this.label,
+    required this.background,
+    required this.foreground,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10.r),
+      ),
+      child: Text(label, style: getBoldStyle(fontSize: 11, color: foreground)),
     );
   }
 }
@@ -429,133 +612,131 @@ class _OptionGroupSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: 20.h),
+      padding: EdgeInsets.only(bottom: 22.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text(
-                group.title,
-                style: getBoldStyle(
-                  fontSize: 16,
-                  color: ColorManager.gradientDark,
-                ),
-              ),
-              if (group.isRequired) ...[
-                SizedBox(width: 6.w),
-                Text(
-                  '(إجباري)',
-                  style: getRegularStyle(
-                    fontSize: 12,
-                    color: ColorManager.error,
+              Expanded(
+                child: Text(
+                  group.title,
+                  style: getSemiBoldStyle(
+                    fontSize: 15,
+                    color: ColorManager.gradientDark,
                   ),
                 ),
-              ],
+              ),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                decoration: BoxDecoration(
+                  color: group.isRequired
+                      ? ColorManager.error.withValues(alpha: 0.1)
+                      : ColorManager.gradientLight.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: Text(
+                  group.isRequired ? 'إجباري' : 'اختياري',
+                  style: getBoldStyle(
+                    fontSize: 10,
+                    color: group.isRequired
+                        ? ColorManager.error
+                        : ColorManager.primaryGreen,
+                  ),
+                ),
+              ),
             ],
           ),
-          SizedBox(height: 10.h),
-          ...group.values.map((value) {
-            final selected = selectedIds.contains(value.id);
-            return Padding(
-              padding: EdgeInsets.only(bottom: 8.h),
-              child: _OptionTile(
+          SizedBox(height: 12.h),
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
+            children: group.values.map((value) {
+              final selected = selectedIds.contains(value.id);
+              return _OptionChip(
                 value: value,
                 selected: selected,
-                isMultiple: group.type == 'multiple',
                 onTap: value.isAvailable ? () => onToggle(value.id) : null,
-              ),
-            );
-          }),
+              );
+            }).toList(),
+          ),
         ],
       ),
     );
   }
 }
 
-class _OptionTile extends StatelessWidget {
+class _OptionChip extends StatelessWidget {
   final OptionValueItem value;
   final bool selected;
-  final bool isMultiple;
   final VoidCallback? onTap;
 
-  const _OptionTile({
+  const _OptionChip({
     required this.value,
     required this.selected,
-    required this.isMultiple,
     required this.onTap,
   });
+
+  String _priceLabel() {
+    if (value.price <= 0) return '';
+    final price = value.price == value.price.roundToDouble()
+        ? value.price.toInt().toString()
+        : value.price.toStringAsFixed(2);
+    return ' +$price ج.م';
+  }
 
   @override
   Widget build(BuildContext context) {
     final available = value.isAvailable;
-    final borderColor = !available
-        ? Colors.grey.shade300
-        : selected
-            ? ColorManager.gradientDark
-            : const Color(0xFFE1E8E4);
-    final bg = !available
-        ? Colors.grey.shade100
-        : selected
-            ? ColorManager.gradientLight.withValues(alpha: 0.12)
-            : Colors.white;
+    final label = '${value.name}${_priceLabel()}';
 
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(12.r),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12.r),
-        child: Container(
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: borderColor,
-              width: selected ? 1.6 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                isMultiple
-                    ? (selected
-                        ? Icons.check_box_rounded
-                        : Icons.check_box_outline_blank_rounded)
-                    : (selected
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_off_rounded),
+    return AnimatedScale(
+      scale: selected ? 1.02 : 1,
+      duration: const Duration(milliseconds: 160),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12.r),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+            decoration: BoxDecoration(
+              color: !available
+                  ? const Color(0xFFF2F4F3)
+                  : selected
+                  ? ColorManager.gradientDark
+                  : Colors.white,
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(
                 color: !available
-                    ? Colors.grey
+                    ? const Color(0xFFE4E9E6)
                     : selected
-                        ? ColorManager.gradientDark
-                        : Colors.grey.shade500,
-                size: 22.sp,
+                    ? ColorManager.gradientDark
+                    : const Color(0xFFE1EBE4),
               ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Text(
-                  !available ? '${value.name} (غير متاح)' : value.name,
-                  style: getMediumStyle(
-                    fontSize: 14,
-                    color: !available
-                        ? Colors.grey
-                        : ColorManager.titleColor,
-                  ),
-                ),
-              ),
-              if (value.price > 0)
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (selected && available) ...[
+                  Icon(Icons.check_rounded, size: 16.sp, color: Colors.white),
+                  SizedBox(width: 6.w),
+                ],
                 Text(
-                  '+${value.price == value.price.roundToDouble() ? value.price.toInt() : value.price.toStringAsFixed(2)} ج.م',
-                  style: getBoldStyle(
+                  !available ? '${value.name} (غير متاح)' : label,
+                  style: getMediumStyle(
                     fontSize: 13,
                     color: !available
                         ? Colors.grey
-                        : ColorManager.primaryGreen,
+                        : selected
+                        ? Colors.white
+                        : ColorManager.titleColor,
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -587,17 +768,19 @@ class _BottomBar extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(
         16.w,
-        12.h,
+        14.h,
         16.w,
-        12.h + MediaQuery.of(context).padding.bottom,
+        // Floating nav overlays this screen; keep the button above it.
+        12.h + 110.h + MediaQuery.paddingOf(context).bottom,
       ),
       decoration: BoxDecoration(
         color: Colors.white,
+        border: const Border(top: BorderSide(color: Color(0xFFE8EEEE))),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 14,
-            offset: const Offset(0, -4),
+            color: ColorManager.gradientDark.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, -6),
           ),
         ],
       ),
@@ -605,31 +788,36 @@ class _BottomBar extends StatelessWidget {
         children: [
           Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFF4F7F5),
-              borderRadius: BorderRadius.circular(12.r),
+              color: const Color(0xFFF3F7F4),
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(color: const Color(0xFFE1EBE4)),
             ),
             child: Row(
               children: [
-                IconButton(
-                  icon: const Icon(
-                    Icons.remove_rounded,
-                    color: ColorManager.gradientDark,
-                  ),
-                  onPressed: enabled ? onDecrement : null,
+                _QtyButton(
+                  icon: Icons.remove_rounded,
+                  onTap: enabled ? onDecrement : null,
                 ),
-                Text(
-                  '$quantity',
-                  style: getBoldStyle(
-                    fontSize: 16,
-                    color: ColorManager.gradientDark,
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 160),
+                  transitionBuilder: (child, animation) =>
+                      ScaleTransition(scale: animation, child: child),
+                  child: SizedBox(
+                    key: ValueKey(quantity),
+                    width: 28.w,
+                    child: Text(
+                      '$quantity',
+                      textAlign: TextAlign.center,
+                      style: getBoldStyle(
+                        fontSize: 16,
+                        color: ColorManager.gradientDark,
+                      ),
+                    ),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(
-                    Icons.add_rounded,
-                    color: ColorManager.gradientDark,
-                  ),
-                  onPressed: enabled ? onIncrement : null,
+                _QtyButton(
+                  icon: Icons.add_rounded,
+                  onTap: enabled ? onIncrement : null,
                 ),
               ],
             ),
@@ -637,28 +825,35 @@ class _BottomBar extends StatelessWidget {
           SizedBox(width: 12.w),
           Expanded(
             child: SizedBox(
-              height: 52.h,
+              height: 54.h,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ColorManager.gradientDark,
-                  disabledBackgroundColor:
-                      ColorManager.gradientDark.withValues(alpha: 0.45),
+                  disabledBackgroundColor: ColorManager.gradientDark.withValues(
+                    alpha: 0.4,
+                  ),
+                  foregroundColor: Colors.white,
                   elevation: 0,
+                  padding: EdgeInsets.symmetric(horizontal: 16.w),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14.r),
+                    borderRadius: BorderRadius.circular(16.r),
                   ),
                 ),
                 onPressed: enabled ? onAdd : null,
                 child: Row(
                   children: [
                     Text(
-                      'اضافة الى السلة',
-                      style: getBoldStyle(fontSize: 15, color: Colors.white),
+                      'أضف إلى السلة',
+                      style: getBoldStyle(fontSize: 14, color: Colors.white),
                     ),
                     const Spacer(),
-                    Text(
-                      '${formatPrice(totalPrice)} ج.م',
-                      style: getBoldStyle(fontSize: 15, color: Colors.white),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      child: Text(
+                        key: ValueKey(totalPrice),
+                        '${formatPrice(totalPrice)} ج.م',
+                        style: getBoldStyle(fontSize: 15, color: Colors.white),
+                      ),
                     ),
                   ],
                 ),
@@ -666,6 +861,33 @@ class _BottomBar extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QtyButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  const _QtyButton({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12.r),
+        child: SizedBox(
+          width: 40.w,
+          height: 44.h,
+          child: Icon(
+            icon,
+            size: 20.sp,
+            color: onTap == null ? Colors.grey : ColorManager.gradientDark,
+          ),
+        ),
       ),
     );
   }

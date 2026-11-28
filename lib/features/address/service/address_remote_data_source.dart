@@ -23,6 +23,10 @@ class AddressRemoteDataSource {
     await _apiService.addAddress(model.toJson());
   }
 
+  Future<void> updateAddress(int addressId, AddressModel model) async {
+    await _apiService.updateAddress(addressId, model.toJson());
+  }
+
   Future<List<AddressModel>> getAddresses() async {
     final response = await _apiService.getAddresses();
     return _extractList(response)

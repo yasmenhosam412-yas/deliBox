@@ -1,3 +1,4 @@
+import '../../orders/models/order_model.dart';
 import '../models/cart_response_model.dart';
 
 abstract class CartState {}
@@ -34,11 +35,13 @@ class CartSuccess extends CartState {
 /// ويُستخدم الـ listener لإظهار تأكيد الطلب مرة واحدة.
 class CartCheckoutSuccess extends CartSuccess {
   final int? orderId;
+  final OrderModel? order;
   final String message;
 
   CartCheckoutSuccess({
     required super.cartModel,
     this.orderId,
+    this.order,
     this.message = '',
   });
 }

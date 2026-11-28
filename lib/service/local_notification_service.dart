@@ -5,6 +5,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../core/routes/app_navigator.dart';
 import '../core/routes/routes.dart';
+import '../features/orders/models/order_status.dart';
+import 'pending_rating_service.dart';
 
 /// Shows real system (status-bar) notifications on the device.
 class LocalNotificationService {
@@ -23,9 +25,10 @@ class LocalNotificationService {
 
   bool _initialized = false;
 
-  /// Order id of a notification that launched the app from a terminated state.
+  /// Launch notification payload from a terminated state.
   /// Consumed by the app once the navigator is ready.
   int? _launchOrderId;
+  String? _launchPayload;
 
   Future<void> init() async {
     if (_initialized || kIsWeb) return;
@@ -58,9 +61,8 @@ class LocalNotificationService {
 
       final launch = await _plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp ?? false) {
-        _launchOrderId = _orderIdFromPayload(
-          launch?.notificationResponse?.payload,
-        );
+        _launchPayload = launch?.notificationResponse?.payload;
+        _launchOrderId = _orderIdFromPayload(_launchPayload);
       }
 
       _initialized = true;
@@ -92,6 +94,7 @@ class LocalNotificationService {
     required String title,
     required String body,
     int? orderId,
+    String? status,
   }) async {
     if (kIsWeb) return;
     if (!_initialized) await init();
@@ -117,32 +120,65 @@ class LocalNotificationService {
             presentSound: true,
           ),
         ),
-        payload: jsonEncode({'order_id': orderId}),
+        payload: jsonEncode({
+          'order_id': orderId,
+          if (status != null && status.isNotEmpty) 'status': status,
+          'title': title,
+          'body': body,
+        }),
       );
     } catch (e) {
       if (kDebugMode) print('❌ Show notification error: $e');
     }
   }
 
-  /// Opens the order screen for a notification that launched the app.
+  /// Opens the order/rate screen for a notification that launched the app.
   /// Call once the navigator exists (first frame).
   void handleLaunchNotification() {
     final orderId = _launchOrderId;
+    final payload = _launchPayload;
     _launchOrderId = null;
-    if (orderId != null) _openOrder(orderId);
+    _launchPayload = null;
+    if (orderId != null) {
+      _openFromPayload(payload);
+    }
   }
 
   void _openFromPayload(String? payload) {
     final orderId = _orderIdFromPayload(payload);
-    if (orderId != null) {
-      _openOrder(orderId);
-    } else {
+    if (orderId == null) {
       AppNavigator.state?.pushNamed(Routes.orders);
+      return;
     }
+
+    if (_isDeliveredPayload(payload)) {
+      PendingRatingService.instance.openRatingForDeliveredOrder(
+        orderId: orderId,
+      );
+      return;
+    }
+
+    AppNavigator.state?.pushNamed(Routes.orderTracking, arguments: orderId);
   }
 
-  void _openOrder(int orderId) {
-    AppNavigator.state?.pushNamed(Routes.orderTracking, arguments: orderId);
+  bool _isDeliveredPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return false;
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is! Map) return false;
+      final status = decoded['status']?.toString();
+      if (status != null &&
+          OrderStatus.parse(status).stage == OrderStage.delivered) {
+        return true;
+      }
+      final text =
+          '${decoded['title'] ?? ''} ${decoded['body'] ?? ''}'.toLowerCase();
+      return text.contains('delivered') ||
+          text.contains('تم التوصيل') ||
+          text.contains('تم التسليم');
+    } catch (_) {
+      return false;
+    }
   }
 
   int? _orderIdFromPayload(String? payload) {

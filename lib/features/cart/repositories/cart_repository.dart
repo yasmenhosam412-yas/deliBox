@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/network/dio_client.dart';
 import '../../../service/api/api_service.dart';
+import '../../orders/models/order_model.dart';
 import '../models/cart_response_model.dart';
 
 class CartRepository {
@@ -71,9 +72,20 @@ class CartRepository {
     }
 
     final data = json['data'];
+    final parsed = OrderModel.fromResponse(json);
+    var orderId = parsed != null && parsed.id > 0 ? parsed.id : null;
+    if (orderId == null && data is Map) {
+      orderId = _toInt(data['id'] ?? data['order_id']);
+      final nested = data['order'];
+      if (orderId == null && nested is Map) {
+        orderId = _toInt(nested['id']);
+      }
+    }
+
     return CheckoutResult(
       message: json['message']?.toString() ?? '',
-      orderId: data is Map ? _toInt(data['id']) : null,
+      orderId: orderId,
+      order: parsed != null && parsed.id > 0 ? parsed : null,
     );
   }
 
@@ -87,8 +99,13 @@ class CartRepository {
 class CheckoutResult {
   final String message;
   final int? orderId;
+  final OrderModel? order;
 
-  const CheckoutResult({required this.message, this.orderId});
+  const CheckoutResult({
+    required this.message,
+    this.orderId,
+    this.order,
+  });
 }
 
 /// يُرمى عندما يُرجع السيرفر success = false مع HTTP 200.

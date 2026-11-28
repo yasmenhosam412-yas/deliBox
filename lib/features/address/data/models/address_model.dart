@@ -9,6 +9,7 @@ class AddressModel {
   final bool isDefault;
   final String? cityName;
   final String? regionName;
+  final int? cityId;
   AddressModel({
     this.id,
     required this.regionId,
@@ -20,6 +21,7 @@ class AddressModel {
     this.isDefault = false,
     this.cityName,
     this.regionName,
+    this.cityId,
   });
   factory AddressModel.fromJson(Map<String, dynamic> json) {
     final region = json['region'] is Map
@@ -39,6 +41,7 @@ class AddressModel {
       isDefault: json['is_default'] == true || json['is_default'] == 1,
       cityName: _asString(city?['name']),
       regionName: _asString(region?['name']),
+      cityId: _asInt(city?['id']),
     );
   }
   static int? _asInt(dynamic value) {
@@ -48,6 +51,22 @@ class AddressModel {
     return int.tryParse(value.toString());
   }
   static String _asString(dynamic value) => value?.toString().trim() ?? '';
+
+  AddressModel copyWith({bool? isDefault}) {
+    return AddressModel(
+      id: id,
+      regionId: regionId,
+      addressLabel: addressLabel,
+      streetDetails: streetDetails,
+      latitude: latitude,
+      longitude: longitude,
+      landmark: landmark,
+      isDefault: isDefault ?? this.isDefault,
+      cityName: cityName,
+      regionName: regionName,
+      cityId: cityId,
+    );
+  }
   Map<String, dynamic> toJson() {
     return {
       'region_id': regionId,

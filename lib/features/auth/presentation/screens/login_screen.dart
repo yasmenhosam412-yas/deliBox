@@ -42,7 +42,13 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final authCubit = BlocProvider.of<AuthCubit>(context);
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        SystemNavigator.pop();
+      },
+      child: Scaffold(
       resizeToAvoidBottomInset: true,
       backgroundColor: ColorManager.gradientDark,
       body: BlocListener<AuthCubit, AuthState>(
@@ -88,6 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -13,10 +13,13 @@ import '../../features/favorite/presentation/screens/favorite_screen.dart';
 import '../../features/home/data/repositories/sub_category_repository.dart';
 import '../../features/home/logic/home_cubit.dart';
 import '../../features/home/manager/sub_category_cubit.dart';
+import '../../features/home/presentation/screens/hatly_services_screen.dart';
 import '../../features/home/presentation/screens/sub_category_screen.dart';
 import '../../features/home/widgets/main_layout.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/orders/logic/orders_cubit.dart';
+import '../../features/orders/models/order_model.dart';
+import '../../features/orders/presentation/screens/order_tracking_screen.dart';
 import '../../features/orders/presentation/screens/orders_screen.dart';
 import '../../features/orders/repositories/orders_repository.dart';
 import '../../features/product_details/screens/product_details_screen.dart';
@@ -26,9 +29,8 @@ import '../../features/rating/logic/rating_cubit.dart';
 import '../../features/rating/presentation/screens/rate_screen.dart';
 import '../../features/store/logic/store_screen_cubit.dart';
 import '../../features/store/repositories/store_screen_repository.dart';
+import '../../features/product/presentation/screens/category_products_screen.dart';
 import '../../features/store/store_screen.dart';
-import '../../features/update_profile/logic/update_profile_cubit.dart';
-import '../../features/update_profile/repositories/update_profile_repository.dart';
 import '../../features/update_profile/screens/update_profile_screen.dart';
 import '../../features/update_profile/widgets/wallet_screen.dart';
 import '../../service/api/api_service.dart';
@@ -38,6 +40,7 @@ import 'routes.dart';
 class RouteGenerator {
   static Route<dynamic> getRoute(RouteSettings settings) {
     switch (settings.name) {
+      case '/':
       case Routes.login:
         return MaterialPageRoute(builder: (_) => const LoginScreen());
 
@@ -51,12 +54,18 @@ class RouteGenerator {
         return _errorRoute();
 
       case Routes.home:
-        final AddressCubit? passedAddressCubit =
-        settings.arguments is AddressCubit
-            ? settings.arguments as AddressCubit
-            : null;
+        AddressCubit? passedAddressCubit;
+        if (settings.arguments is AddressCubit) {
+          passedAddressCubit = settings.arguments as AddressCubit;
+        } else if (settings.arguments is Map) {
+          final cubitArg = (settings.arguments as Map)['addressCubit'];
+          if (cubitArg is AddressCubit) {
+            passedAddressCubit = cubitArg;
+          }
+        }
 
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) =>
               MultiBlocProvider(
                 providers: [
@@ -116,27 +125,64 @@ class RouteGenerator {
       case Routes.updateProfile:
         final args = settings.arguments;
         String phoneNumber = '';
+        ProfileCubit? profileCubit;
+        Map<String, dynamic>? userData;
+        var fromAuth = false;
+        var allowSkip = false;
 
         if (args is Map<String, dynamic>) {
-          phoneNumber = args['phoneNumber'] ?? '';
+          phoneNumber = args['phoneNumber']?.toString() ?? '';
+          fromAuth = args['fromAuth'] == true;
+          allowSkip = args['allowSkip'] == true;
+          final cubitArg = args['cubit'];
+          if (cubitArg is ProfileCubit) {
+            profileCubit = cubitArg;
+          }
+          final dataArg = args['userData'];
+          if (dataArg is Map) {
+            userData = Map<String, dynamic>.from(dataArg);
+          }
         }
 
-        // ✅ تـوفير UpdateProfileCubit الـمخصص لـعملية الـتعديل والـحفظ الـمحلي
+        // Reuse the existing ProfileCubit so update success refreshes the profile tab.
+        final existingCubit = profileCubit;
         return MaterialPageRoute(
-          builder: (_) =>
-              BlocProvider(
-                create: (context) =>
-                    UpdateProfileCubit(
-                      UpdateProfileRepository(ApiService(DioClient().dio)),
-                    ),
-                child: UpdateProfileScreen(phoneNumber: phoneNumber),
+          builder: (_) {
+            if (existingCubit != null) {
+              return BlocProvider<ProfileCubit>.value(
+                value: existingCubit,
+                child: UpdateProfileScreen(
+                  phoneNumber: phoneNumber,
+                  initialUserData: userData,
+                  fromAuth: fromAuth,
+                  allowSkip: allowSkip,
+                ),
+              );
+            }
+
+            return BlocProvider(
+              create: (_) =>
+                  ProfileCubit(ProfileRepository(ApiService(DioClient().dio)))
+                    ..getProfileData(),
+              child: UpdateProfileScreen(
+                phoneNumber: phoneNumber,
+                initialUserData: userData,
+                fromAuth: fromAuth,
+                allowSkip: allowSkip,
               ),
+            );
+          },
         );
 
       case Routes.favorite:
-      // ✅ يـستخدم FavoriteCubit الـمعرف فـي main.dart تـلقائياً
         return MaterialPageRoute(
           builder: (_) => const FavoriteScreen(),
+          settings: settings,
+        );
+
+      case Routes.hatlyServices:
+        return MaterialPageRoute(
+          builder: (_) => const HatlyServicesScreen(),
           settings: settings,
         );
 
@@ -148,6 +194,7 @@ class RouteGenerator {
           final String storeName = args['storeName']?.toString() ?? '';
 
           return MaterialPageRoute(
+            settings: settings,
             builder: (_) =>
                 BlocProvider(
                   create: (context) =>
@@ -161,6 +208,26 @@ class RouteGenerator {
                     storeName: storeName,
                   ),
                 ),
+          );
+        }
+        return _errorRoute();
+
+      case Routes.categoryProducts:
+        final args = settings.arguments;
+        if (args is Map<String, dynamic>) {
+          final categoryIdRaw = args['categoryId'];
+          final categoryId = categoryIdRaw is num
+              ? categoryIdRaw.toInt()
+              : int.tryParse(categoryIdRaw?.toString() ?? '') ?? 0;
+
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => CategoryProductsScreen(
+              serviceId: args['serviceId']?.toString() ?? '',
+              storeId: args['storeId']?.toString() ?? '',
+              categoryId: categoryId,
+              categoryName: args['categoryName']?.toString() ?? 'المنتجات',
+            ),
           );
         }
         return _errorRoute();
@@ -195,15 +262,53 @@ class RouteGenerator {
               ),
         );
 
-      case Routes.address:
+      case Routes.orderTracking:
+        final opened = _orderFromArguments(settings.arguments);
+        if (opened == null || opened.id <= 0) return _errorRoute();
         return MaterialPageRoute(
-          builder: (_) =>
-              BlocProvider(
-                create: (context) =>
-                AddressCubit()
-                  ..fetchAddresses(),
-                child: const AddressScreen(),
-              ),
+          settings: settings,
+          builder: (_) => OrderTrackingScreen(
+            orderId: opened.id,
+            initialOrder: opened.order,
+          ),
+        );
+
+      case Routes.address:
+        final args = settings.arguments;
+        final fromAuth = args is Map && args['fromAuth'] == true;
+        final passedCubit = args is Map && args['cubit'] is AddressCubit
+            ? args['cubit'] as AddressCubit
+            : null;
+
+        // fromAuth: keep cubit alive with `.value` so it can be handed to `/home`
+        // without being closed when this route is removed.
+        if (fromAuth && passedCubit == null) {
+          final addressCubit = AddressCubit()..fetchAddresses();
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => BlocProvider<AddressCubit>.value(
+              value: addressCubit,
+              child: const AddressScreen(fromAuth: true),
+            ),
+          );
+        }
+
+        if (passedCubit != null) {
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => BlocProvider<AddressCubit>.value(
+              value: passedCubit,
+              child: AddressScreen(fromAuth: fromAuth),
+            ),
+          );
+        }
+
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => BlocProvider(
+            create: (context) => AddressCubit()..fetchAddresses(),
+            child: const AddressScreen(fromAuth: false),
+          ),
         );
 
       case Routes.wallet:
@@ -219,12 +324,38 @@ class RouteGenerator {
         );
 
       case Routes.rate:
+        final args = settings.arguments;
+        int orderId = 0;
+        String? storeName;
+        int? storeId;
+        OrderModel? initialOrder;
+        if (args is Map) {
+          final id = args['orderId'] ?? args['order_id'];
+          orderId = id is num
+              ? id.toInt()
+              : int.tryParse(id?.toString() ?? '') ?? 0;
+          storeName = (args['storeName'] ?? args['store_name'])?.toString();
+          final rawStore = args['storeId'] ?? args['store_id'];
+          storeId = rawStore is num
+              ? rawStore.toInt()
+              : int.tryParse(rawStore?.toString() ?? '');
+          if (args['order'] is OrderModel) {
+            initialOrder = args['order'] as OrderModel;
+            orderId = initialOrder.id;
+            storeId ??= initialOrder.storeId;
+          }
+        }
         return MaterialPageRoute(
-          builder: (_) =>
-              BlocProvider(
-                create: (context) => RatingCubit(),
-                child: const RateScreen(),
-              ),
+          builder: (_) => BlocProvider(
+            create: (context) => RatingCubit(
+              orderId: orderId,
+              storeName: storeName ?? initialOrder?.storeName,
+              storeId: storeId,
+              order: initialOrder,
+            ),
+            child: const RateScreen(),
+          ),
+          settings: settings,
         );
 
       default:
@@ -232,15 +363,57 @@ class RouteGenerator {
     }
   }
 
+  static ({int id, OrderModel? order})? _orderFromArguments(Object? args) {
+    if (args is OrderModel) return (id: args.id, order: args);
+
+    int? id;
+    if (args is int) {
+      id = args;
+    } else if (args is num) {
+      id = args.toInt();
+    } else if (args is String) {
+      id = int.tryParse(args);
+    } else if (args is Map) {
+      final raw = args['orderId'] ?? args['id'] ?? args['order_id'];
+      id = raw is num ? raw.toInt() : int.tryParse(raw?.toString() ?? '');
+    }
+    if (id == null || id <= 0) return null;
+    return (id: id, order: null);
+  }
+
   static Route<dynamic> _errorRoute() {
     return MaterialPageRoute(
-      builder: (_) =>
-      const Scaffold(
-        backgroundColor: Colors.black,
-        body: Center(
-          child: Text(
-            "خطأ في التنقل! الشاشة غير موجودة",
-            style: TextStyle(color: Colors.white, fontSize: 18),
+      builder: (context) => Scaffold(
+        backgroundColor: const Color(0xFFF8F9FA),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              } else {
+                Navigator.of(context).pushNamedAndRemoveUntil(
+                  Routes.home,
+                  (route) => false,
+                );
+              }
+            },
+          ),
+        ),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'تعذر فتح الشاشة المطلوبة',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Color(0xFF1B4332),
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ),
       ),

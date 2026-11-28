@@ -4,19 +4,18 @@ import 'dart:convert';
 import 'package:dart_pusher_channels/dart_pusher_channels.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:web_socket_channel/io.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
-
 import '../core/network/dio_client.dart';
 import '../core/network/socket_config.dart';
 import '../features/orders/models/order_status.dart';
 import 'local_notification_service.dart';
+import 'pending_rating_service.dart';
 
 class AppNotification {
   final String id;
   final String title;
   final String body;
   final int? orderId;
+  final int? storeId;
   final String? status;
 
   const AppNotification({
@@ -24,6 +23,7 @@ class AppNotification {
     required this.title,
     required this.body,
     this.orderId,
+    this.storeId,
     this.status,
   });
 
@@ -60,6 +60,10 @@ class AppNotification {
     final orderId = orderIdRaw is num
         ? orderIdRaw.toInt()
         : int.tryParse(orderIdRaw?.toString() ?? '');
+    final storeIdRaw = pick(['store_id', 'storeId']) ?? orderMap?['store_id'];
+    final storeId = storeIdRaw is num
+        ? storeIdRaw.toInt()
+        : int.tryParse(storeIdRaw?.toString() ?? '');
     final status =
         (pick(['status', 'order_status', 'new_status']) ?? orderMap?['status'])
             ?.toString();
@@ -85,54 +89,21 @@ class AppNotification {
       title: title ?? 'DeliBox',
       body: body ?? '',
       orderId: orderId,
+      storeId: storeId,
       status: status,
     );
   }
-}
 
-class _HeaderWebSocketConnection implements PusherChannelsConnection {
-  _HeaderWebSocketConnection({
-    required this.uri,
-    required this.headers,
-  });
-
-  final Uri uri;
-  final Map<String, dynamic> headers;
-
-  bool _isClosed = false;
-  WebSocketChannel? _channel;
-  StreamSubscription? _sub;
-
-  @override
-  void connect({
-    required PusherChannelsConnectionOnDoneCallback onDoneCallback,
-    required PusherChannelsConnectionOnErrorCallback onErrorCallback,
-    required PusherChannelsConnectionOnEventCallback onEventCallback,
-  }) {
-    if (_isClosed) return;
-    _channel ??= IOWebSocketChannel.connect(uri, headers: headers);
-    _sub ??= _channel!.stream.listen(
-      (event) => onEventCallback(event.toString()),
-      cancelOnError: true,
-      onDone: onDoneCallback,
-      onError: onErrorCallback,
-    );
-  }
-
-  @override
-  Future<void> close() async {
-    if (_isClosed) return;
-    _isClosed = true;
-    await _sub?.cancel();
-    await _channel?.sink.close();
-  }
-
-  @override
-  void sendEvent(String eventEncoded) => _channel?.sink.add(eventEncoded);
-
-  @override
-  void ping() {
-    sendEvent(jsonEncode({'event': 'pusher:ping', 'data': <dynamic>[]}));
+  bool get isDelivered {
+    if (status != null &&
+        OrderStatus.parse(status).stage == OrderStage.delivered) {
+      return true;
+    }
+    final text = '$title $body'.toLowerCase();
+    return text.contains('delivered') ||
+        text.contains('تم التوصيل') ||
+        text.contains('تم التسليم') ||
+        text.contains('مكتمل');
   }
 }
 
@@ -140,7 +111,7 @@ class _HeaderWebSocketConnection implements PusherChannelsConnection {
 ///
 /// Checklist:
 /// 1. Bearer + Accept → POST /broadcasting/auth
-/// 2. Subscribe `private-user-orders.{userId}` (full name; no auto-prefix)
+/// 2. Subscribe `private-user-orders.{userId}` (auth only)
 /// 3. Listen `App\Events\OrderStatusUpdateEvent`
 /// 4. Host reachable from phone (not localhost)
 class NotificationSocketService {
@@ -194,23 +165,16 @@ class NotificationSocketService {
         metadata: PusherChannelsOptionsMetadata.byDefault(),
       );
 
-      _client = PusherChannelsClient.custom(
-        connectionDelegate: () => _HeaderWebSocketConnection(
-          uri: options.uri,
-          headers: const {
-            'ngrok-skip-browser-warning': 'true',
-          },
-        ),
+      _client = PusherChannelsClient.websocket(
+        options: options,
         connectionErrorHandler: (exception, trace, refresh) {
           if (kDebugMode) print('❌ Reverb connection: $exception');
-          Future<void>.delayed(const Duration(seconds: 5), () {
-            if (_started) refresh();
-          });
+          if (_started) refresh();
         },
         minimumReconnectDelayDuration: const Duration(seconds: 2),
       );
 
-      // Full name — dart_pusher_channels does NOT add private- for you.
+      // Full name — the package does not add the private- prefix.
       final channelName = SocketConfig.channelNameForUser(userId);
 
       _channel = _client!.privateChannel(
@@ -222,7 +186,6 @@ class NotificationSocketService {
           headers: {
             'Authorization': 'Bearer $token',
             'Accept': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
           },
         ),
       );
@@ -315,7 +278,16 @@ class NotificationSocketService {
       title: notification.title,
       body: notification.body,
       orderId: notification.orderId,
+      status: notification.status,
     );
+
+    // Delivered place order → open rating screen immediately.
+    if (notification.orderId != null && notification.isDelivered) {
+      PendingRatingService.instance.openRatingForDeliveredOrder(
+        orderId: notification.orderId!,
+        storeId: notification.storeId,
+      );
+    }
   }
 
   Future<void> disconnect() async {

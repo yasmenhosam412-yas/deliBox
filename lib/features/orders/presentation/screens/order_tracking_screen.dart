@@ -7,16 +7,16 @@ import '../../../../core/network/api_handler.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/routes/routes.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../service/api/api_service.dart';
+import '../../../../service/pending_rating_service.dart';
 import '../../../../service/socket_service.dart';
 import '../../models/order_model.dart';
 import '../../models/order_status.dart';
 import '../../repositories/orders_repository.dart';
 import '../widgets/order_card.dart' show formatOrderDate, formatPrice;
 
-/// Live status of a single order. Updates itself the moment a push event for
-/// the order arrives, and polls as a safety net.
 class OrderTrackingScreen extends StatefulWidget {
   final int orderId;
   final OrderModel? initialOrder;
@@ -37,60 +37,82 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   );
 
   OrderModel? _order;
-  String? _error;
-  bool _loading = false;
+  OrderStatus? _pendingStatus;
   StreamSubscription<AppNotification>? _eventsSub;
-  Timer? _pollTimer;
+  bool _loading = false;
+  String? _error;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
     _order = widget.initialOrder;
-
-    _eventsSub = NotificationSocketService().events.listen((event) {
-      if (event.orderId != widget.orderId) return;
-      // Show the new status immediately, then confirm with the server.
-      if (event.status != null && _order != null && mounted) {
-        setState(() {
-          _order = _order!.copyWith(status: OrderStatus.parse(event.status));
-        });
-      }
-      _load(silent: true);
-    });
-    _pollTimer = Timer.periodic(
-      const Duration(seconds: 15),
-      (_) => _load(silent: true),
-    );
-
-    _load(silent: _order != null);
+    _eventsSub = NotificationSocketService().events.listen(_onStatusEvent);
+    if (_order == null) {
+      _loading = true;
+      _loadOrder();
+    }
   }
 
-  Future<void> _load({bool silent = false}) async {
-    if (_loading) return;
-    _loading = true;
-    if (!silent && mounted) setState(() => _error = null);
+  Future<void> _loadOrder() async {
+    final generation = ++_loadGeneration;
+    if (!_loading && mounted) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
 
     try {
-      final order = await _repository.getOrder(widget.orderId);
-      if (!mounted) return;
+      final loaded = await _repository.getOrder(widget.orderId);
+      if (!mounted || generation != _loadGeneration) return;
+      if (loaded == null) {
+        setState(() {
+          _loading = false;
+          _error = 'لم يتم العثور على الطلب';
+        });
+        return;
+      }
+
+      final pending = _pendingStatus;
+      final order = pending != null && pending.replaces(loaded.status)
+          ? loaded.copyWith(status: pending)
+          : loaded;
+      _pendingStatus = null;
       setState(() {
-        if (order != null) _order = order;
+        _order = order;
+        _loading = false;
         _error = null;
       });
     } catch (e) {
-      if (!mounted) return;
-      if (!silent || _order == null) {
-        setState(() => _error = ApiExceptionHandler.getErrorMessage(e));
-      }
-    } finally {
-      _loading = false;
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _loading = false;
+        _error = ApiExceptionHandler.getErrorMessage(e);
+      });
     }
+  }
+
+  void _onStatusEvent(AppNotification event) {
+    if (event.orderId != widget.orderId || event.status == null) return;
+    final next = OrderStatus.parse(event.status);
+    final order = _order;
+    if (order == null) {
+      final pending = _pendingStatus;
+      if (pending == null || next.replaces(pending)) {
+        _pendingStatus = next;
+      }
+      return;
+    }
+    if (!mounted || !next.replaces(order.status)) return;
+    setState(() {
+      _order = order.copyWith(status: next);
+    });
   }
 
   @override
   void dispose() {
     _eventsSub?.cancel();
-    _pollTimer?.cancel();
     super.dispose();
   }
 
@@ -108,22 +130,22 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           centerTitle: true,
           iconTheme: const IconThemeData(color: ColorManager.gradientDark),
           title: Text(
-            'تتبع الطلب',
+            'تفاصيل الطلب',
             style: getBoldStyle(fontSize: 20, color: ColorManager.gradientDark),
           ),
         ),
         body: order == null
-            ? (_error != null
-                ? CustomErrorWidget(message: _error!, onRetry: _load)
-                : const Center(
+            ? _loading
+                ? const Center(
                     child: CircularProgressIndicator(
                       color: ColorManager.gradientDark,
                     ),
-                  ))
-            : RefreshIndicator(
-                color: ColorManager.gradientDark,
-                onRefresh: () => _load(silent: true),
-                child: ListView(
+                  )
+                : CustomErrorWidget(
+                    message: _error ?? 'تعذر تحميل الطلب',
+                    onRetry: _loadOrder,
+                  )
+            : ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.all(16.w),
                   children: [
@@ -132,9 +154,55 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     _Timeline(status: order.status),
                     SizedBox(height: 16.h),
                     _Details(order: order),
+                    ValueListenableBuilder<Set<int>>(
+                      valueListenable: PendingRatingService.instance.ratedStores,
+                      builder: (context, ratedStores, _) {
+                        final storeId = order.storeId;
+                        final placeRated =
+                            storeId != null && ratedStores.contains(storeId);
+                        if (order.status.stage != OrderStage.delivered ||
+                            placeRated) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: EdgeInsets.only(top: 16.h),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: () => Navigator.pushNamed(
+                                context,
+                                Routes.rate,
+                                arguments: {
+                                  'orderId': order.id,
+                                  'order': order,
+                                  if (order.storeName != null &&
+                                      order.storeName!.isNotEmpty)
+                                    'storeName': order.storeName,
+                                },
+                              ),
+                              icon: const Icon(Icons.star_rounded),
+                              label: Text(
+                                'تقييم الطلب',
+                                style: getBoldStyle(
+                                  fontSize: 15,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: ColorManager.gradientDark,
+                                foregroundColor: Colors.white,
+                                padding: EdgeInsets.symmetric(vertical: 14.h),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14.r),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ],
                 ),
-              ),
       ),
     );
   }
@@ -300,6 +368,43 @@ class _TimelineStep extends StatelessWidget {
   }
 }
 
+String? _orderTypeLabel(String? raw) {
+  switch (raw) {
+    case 'delivery':
+      return 'توصيل';
+    case 'pickup':
+      return 'استلام';
+    default:
+      return (raw == null || raw.isEmpty) ? null : raw;
+  }
+}
+
+String? _paymentLabel(String? raw) {
+  switch (raw) {
+    case 'cash_on_delivery':
+      return 'الدفع عند الاستلام';
+    case 'card':
+    case 'online':
+    case 'visa':
+      return 'دفع إلكتروني';
+    default:
+      return (raw == null || raw.isEmpty) ? null : raw;
+  }
+}
+
+String? _paymentStatusLabel(String? raw) {
+  switch (raw) {
+    case 'pending':
+      return 'قيد الانتظار';
+    case 'paid':
+      return 'مدفوع';
+    case 'failed':
+      return 'فشل الدفع';
+    default:
+      return (raw == null || raw.isEmpty) ? null : raw;
+  }
+}
+
 class _Details extends StatelessWidget {
   final OrderModel order;
   const _Details({required this.order});
@@ -307,13 +412,27 @@ class _Details extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = <MapEntry<String, String>>[
+      if (order.itemsSummary != null && order.itemsSummary!.isNotEmpty)
+        MapEntry('المنتجات', order.itemsSummary!),
+      if (order.itemsCount > 0) MapEntry('عدد المنتجات', '${order.itemsCount}'),
       if (order.storeName != null && order.storeName!.isNotEmpty)
         MapEntry('المتجر', order.storeName!),
-      if (order.itemsCount > 0) MapEntry('عدد المنتجات', '${order.itemsCount}'),
-      if (order.createdAt != null)
-        MapEntry('تاريخ الطلب', formatOrderDate(order.createdAt)),
+      if (order.addressSummary != null && order.addressSummary!.isNotEmpty)
+        MapEntry('العنوان', order.addressSummary!),
+      if (_orderTypeLabel(order.orderType) != null)
+        MapEntry('نوع الطلب', _orderTypeLabel(order.orderType)!),
+      if (order.subtotal != null)
+        MapEntry('المجموع', '${formatPrice(order.subtotal!)} ج.م'),
+      if (order.deliveryFee != null)
+        MapEntry('رسوم التوصيل', '${formatPrice(order.deliveryFee!)} ج.م'),
       if (order.total != null)
         MapEntry('الإجمالي', '${formatPrice(order.total!)} ج.م'),
+      if (_paymentLabel(order.paymentMethod) != null)
+        MapEntry('طريقة الدفع', _paymentLabel(order.paymentMethod)!),
+      if (_paymentStatusLabel(order.paymentStatus) != null)
+        MapEntry('حالة الدفع', _paymentStatusLabel(order.paymentStatus)!),
+      if (order.createdAt != null)
+        MapEntry('تاريخ الطلب', formatOrderDate(order.createdAt)),
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
 
@@ -328,6 +447,7 @@ class _Details extends StatelessWidget {
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0) Divider(height: 20.h, color: Colors.grey.shade200),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   rows[i].key,
@@ -336,12 +456,15 @@ class _Details extends StatelessWidget {
                     color: ColorManager.subtitleColor,
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  rows[i].value,
-                  style: getBoldStyle(
-                    fontSize: 14,
-                    color: ColorManager.titleColor,
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Text(
+                    rows[i].value,
+                    textAlign: TextAlign.end,
+                    style: getBoldStyle(
+                      fontSize: 14,
+                      color: ColorManager.titleColor,
+                    ),
                   ),
                 ),
               ],

@@ -18,8 +18,9 @@ class FavoriteScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // When embedded in FavoriteTab, MediaQuery bottom already includes nav clearance.
     final bottomPad =
-        isTab ? 110.h + MediaQuery.of(context).padding.bottom : 24.h;
+        isTab ? MediaQuery.of(context).padding.bottom : 24.h;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),

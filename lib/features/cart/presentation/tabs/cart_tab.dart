@@ -58,7 +58,11 @@ class _CartTabState extends State<CartTab> {
     // Show the saved addresses; tapping one places the order with it.
     final address = await showCheckoutAddressSheet(
       context,
-      onAddAddress: () => Navigator.pushNamed(context, Routes.address),
+      onAddAddress: () => Navigator.pushNamed(
+        context,
+        Routes.address,
+        arguments: {'cubit': context.read<AddressCubit>()},
+      ),
     );
     if (address == null || !context.mounted) return;
 
@@ -160,13 +164,27 @@ class _CartTabState extends State<CartTab> {
                     action: SnackBarAction(
                       label: "تتبع الطلب",
                       textColor: Colors.white,
-                      onPressed: () => state.orderId != null
-                          ? Navigator.pushNamed(
-                              context,
-                              Routes.orderTracking,
-                              arguments: state.orderId,
-                            )
-                          : Navigator.pushNamed(context, Routes.orders),
+                      onPressed: () {
+                        final order = state.order;
+                        final orderId = order?.id ?? state.orderId;
+                        if (order != null && order.id > 0) {
+                          Navigator.pushNamed(
+                            context,
+                            Routes.orderTracking,
+                            arguments: order,
+                          );
+                          return;
+                        }
+                        if (orderId != null && orderId > 0) {
+                          Navigator.pushNamed(
+                            context,
+                            Routes.orderTracking,
+                            arguments: orderId,
+                          );
+                          return;
+                        }
+                        Navigator.pushNamed(context, Routes.orders);
+                      },
                     ),
                   ),
                 );

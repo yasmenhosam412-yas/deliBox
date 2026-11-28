@@ -25,6 +25,7 @@ class AddressFormWidget extends StatelessWidget {
   final TextEditingController apartmentController;
   final VoidCallback onSubmit;
   final bool isLoading;
+  final String submitText;
 
   const AddressFormWidget({
     super.key,
@@ -44,6 +45,7 @@ class AddressFormWidget extends StatelessWidget {
     required this.apartmentController,
     required this.onSubmit,
     required this.isLoading,
+    this.submitText = "حفظ العنوان",
   });
 
   /// The two address titles the user can pick from.
@@ -413,7 +415,7 @@ class AddressFormWidget extends StatelessWidget {
         ],
       ),
       child: CustomButton(
-        text: isLoading ? "جاري الحفظ..." : "حفظ العنوان",
+        text: isLoading ? "جاري الحفظ..." : submitText,
         backgroundColor: ColorManager.gradientDark,
         textColor: Colors.white,
         onPressed: isLoading ? () {} : onSubmit,

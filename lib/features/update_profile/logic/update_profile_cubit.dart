@@ -51,7 +51,6 @@ class UpdateProfileCubit extends Cubit<UpdateProfileState> {
     required String name,
     required String phone,
     String? email,
-    String? age,
     String? gender,
   }) async {
     emit(UpdateProfileLoading());
@@ -60,7 +59,6 @@ class UpdateProfileCubit extends Cubit<UpdateProfileState> {
         "name": name,
         "phone": phone,
         if (email != null && email.isNotEmpty) "email": email,
-        if (age != null && age.isNotEmpty) "age": age,
         if (gender != null) "gender": gender,
       };
       await _repository.updateUserProfile(body);

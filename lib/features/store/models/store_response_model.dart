@@ -43,11 +43,31 @@ class StoreCategoryModel {
   });
 
   factory StoreCategoryModel.fromJson(Map<String, dynamic> json) {
+    final nested = json['category'];
+    final nestedMap =
+        nested is Map ? Map<String, dynamic>.from(nested) : null;
+
+    // Prefer real category id (not pivot row id) when API nests it.
+    final idRaw = json['category_id'] ??
+        nestedMap?['id'] ??
+        json['id'];
+    final sortRaw = json['sort_order'] ?? json['sortOrder'] ?? 0;
+    final name = (json['name'] ?? nestedMap?['name'] ?? '').toString();
+    final iconUrl = (json['image_url'] ??
+            json['icon_url'] ??
+            nestedMap?['image_url'] ??
+            nestedMap?['icon_url'])
+        ?.toString();
+
     return StoreCategoryModel(
-      id: json['id'] as int,
-      name: json['name'] as String? ?? '',
-      iconUrl: json['image_url'] ?? json['icon_url'] as String?,
-      sortOrder: json['sort_order'] as int? ?? 0,
+      id: idRaw is num
+          ? idRaw.toInt()
+          : int.tryParse(idRaw?.toString() ?? '') ?? 0,
+      name: name,
+      iconUrl: iconUrl,
+      sortOrder: sortRaw is num
+          ? sortRaw.toInt()
+          : int.tryParse(sortRaw.toString()) ?? 0,
     );
   }
 }

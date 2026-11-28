@@ -9,8 +9,14 @@ import 'order_progress_bar.dart';
 class OrderCard extends StatelessWidget {
   final OrderModel order;
   final VoidCallback onTap;
+  final VoidCallback? onRate;
 
-  const OrderCard({super.key, required this.order, required this.onTap});
+  const OrderCard({
+    super.key,
+    required this.order,
+    required this.onTap,
+    this.onRate,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +61,20 @@ class OrderCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (order.storeName != null && order.storeName!.isNotEmpty) ...[
+            if (order.itemsSummary != null && order.itemsSummary!.isNotEmpty) ...[
+              SizedBox(height: 6.h),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  order.itemsSummary!,
+                  textDirection: TextDirection.rtl,
+                  style: getRegularStyle(
+                    fontSize: 13,
+                    color: ColorManager.subtitleColor,
+                  ),
+                ),
+              ),
+            ] else if (order.storeName != null && order.storeName!.isNotEmpty) ...[
               SizedBox(height: 6.h),
               Align(
                 alignment: Alignment.centerRight,
@@ -94,6 +113,31 @@ class OrderCard extends StatelessWidget {
                   ),
               ],
             ),
+            if (onRate != null) ...[
+              SizedBox(height: 12.h),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: onRate,
+                  icon: Icon(Icons.star_rounded, size: 18.sp),
+                  label: Text(
+                    'تقييم الطلب',
+                    style: getBoldStyle(
+                      fontSize: 14,
+                      color: ColorManager.gradientDark,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: ColorManager.gradientDark,
+                    side: const BorderSide(color: ColorManager.gradientDark),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    padding: EdgeInsets.symmetric(vertical: 10.h),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

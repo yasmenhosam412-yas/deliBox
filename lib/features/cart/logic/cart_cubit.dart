@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/network/api_handler.dart';
+import '../../orders/models/order_model.dart';
+import '../../orders/models/order_status.dart';
 import '../models/cart_response_model.dart';
 import '../repositories/cart_repository.dart';
 import 'cart_state.dart';
@@ -13,6 +15,9 @@ class CartCubit extends Cubit<CartState> {
   /// كميات عُدّلت محلياً (item.id -> quantity).
   /// لا تُرسل للسيرفر عند التعديل؛ تُرسل مع الطلب عند الدفع.
   final Map<int, int> _localQuantities = {};
+
+  /// يمنع طلبين متزامنين لنفس المنتج من إنشاء سطرين في السلة.
+  final Map<String, Future<void>> _addLocks = {};
 
   CartCubit(this._cartRepository) : super(CartInitial());
 
@@ -55,13 +60,51 @@ class CartCubit extends Cubit<CartState> {
     return "تعذر تحميل السلة، حاول مرة أخرى";
   }
 
-  /// 2. إضافة منتج للسلة (من شاشات المنتجات)
+  /// 2. إضافة منتج للسلة (من شاشات المنتجات).
+  /// لو المنتج موجود بنفس الخيارات، تزيد كميته بدل إنشاء سطر جديد.
   Future<void> addToCart({
     required int productId,
     required int quantity,
     String? notes,
     List<Map<String, dynamic>>? options,
+  }) {
+    final key = _lineKey(productId: productId, options: options);
+    final pending = _addLocks[key];
+    if (pending != null) {
+      return pending.catchError((_) {}).then(
+        (_) => addToCart(
+          productId: productId,
+          quantity: quantity,
+          notes: notes,
+          options: options,
+        ),
+      );
+    }
+
+    final future = _addToCartNow(
+      productId: productId,
+      quantity: quantity,
+      notes: notes,
+      options: options,
+    );
+    _addLocks[key] = future;
+    return future.whenComplete(() {
+      if (_addLocks[key] == future) _addLocks.remove(key);
+    });
+  }
+
+  Future<void> _addToCartNow({
+    required int productId,
+    required int quantity,
+    String? notes,
+    List<Map<String, dynamic>>? options,
   }) async {
+    final existing = _findSameProduct(productId, options);
+    if (existing != null) {
+      updateItemQuantity(existing, existing.quantity + quantity);
+      return;
+    }
+
     // إذا كانت السلة محملة بالفعل، نظهر مؤشر تحديث علوي
     if (state is CartSuccess) {
       emit((state as CartSuccess).copyWith(isUpdating: true));
@@ -99,6 +142,71 @@ class CartCubit extends Cubit<CartState> {
     }
   }
 
+  CartItemModel? _findSameProduct(
+    int productId,
+    List<Map<String, dynamic>>? options,
+  ) {
+    final current = state;
+    if (current is! CartSuccess) return null;
+    final items = current.cartModel.data?.items;
+    if (items == null) return null;
+
+    final key = _lineKey(productId: productId, options: options);
+    for (final item in items) {
+      if (_lineKey(productId: item.product.id, options: item.optionsJson) ==
+          key) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  /// نفس المنتج + نفس الخيارات = سطر واحد، والكميات تتجمع.
+  List<CartItemModel> _mergeSameProducts(List<CartItemModel> items) {
+    final merged = <String, CartItemModel>{};
+    final order = <String>[];
+
+    for (final item in items) {
+      final key = _lineKey(
+        productId: item.product.id,
+        options: item.optionsJson,
+      );
+      final existing = merged[key];
+      if (existing == null) {
+        merged[key] = item;
+        order.add(key);
+        continue;
+      }
+      merged[key] = existing.copyWith(
+        quantity: existing.quantity + item.quantity,
+      );
+    }
+
+    return [for (final key in order) merged[key]!];
+  }
+
+  String _lineKey({required int productId, List<dynamic>? options}) {
+    return '$productId|${_optionsKey(options)}';
+  }
+
+  String _optionsKey(List<dynamic>? options) {
+    if (options == null || options.isEmpty) return '';
+    final parts = options.map(_optionToken).toList()..sort();
+    return parts.join(',');
+  }
+
+  String _optionToken(dynamic option) {
+    if (option is Map) {
+      final entries = option.entries.map((entry) {
+        final value = entry.value;
+        return '${entry.key}:${value is Map || value is List ? value.toString() : value}';
+      }).toList()
+        ..sort();
+      return entries.join('&');
+    }
+    return option.toString();
+  }
+
   /// 3. تحديث الكمية محلياً فقط (بدون أي طلب للسيرفر)
   void updateItemQuantity(CartItemModel item, int newQuantity) {
     if (newQuantity < 1) return;
@@ -129,14 +237,16 @@ class CartCubit extends Cubit<CartState> {
     final data = response.data;
     if (data == null) return response;
 
-    final serverIds = data.items.map((i) => i.id).toSet();
+    final mergedItems = _mergeSameProducts(data.items);
+    final serverIds = mergedItems.map((i) => i.id).toSet();
     _localQuantities.removeWhere((id, _) => !serverIds.contains(id));
-    if (_localQuantities.isEmpty) return response;
 
-    final items = data.items.map((i) {
-      final quantity = _localQuantities[i.id];
-      return quantity == null ? i : i.copyWith(quantity: quantity);
-    }).toList();
+    final items = _localQuantities.isEmpty
+        ? mergedItems
+        : mergedItems.map((i) {
+            final quantity = _localQuantities[i.id];
+            return quantity == null ? i : i.copyWith(quantity: quantity);
+          }).toList();
 
     return response.copyWith(data: data.copyWithItems(items));
   }
@@ -237,6 +347,7 @@ class CartCubit extends Cubit<CartState> {
         CartCheckoutSuccess(
           cartModel: current.cartModel,
           orderId: result.orderId,
+          order: _orderForDetails(result, cartItems, paymentMethod),
           message: result.message,
         ),
       );
@@ -253,6 +364,39 @@ class CartCubit extends Cubit<CartState> {
         ),
       );
     }
+  }
+
+  OrderModel? _orderForDetails(
+    CheckoutResult result,
+    List<CartItemModel> cartItems,
+    String paymentMethod,
+  ) {
+    final summary = cartItems
+        .map((item) => '${item.product.name} ×${item.quantity}')
+        .where((line) => line.trim().isNotEmpty && !line.startsWith(' ×'))
+        .join('، ');
+    final count = cartItems.fold<int>(0, (sum, item) => sum + item.quantity);
+    final id = result.order?.id ?? result.orderId ?? 0;
+    if (id <= 0 && result.order == null) return null;
+
+    final base = result.order ??
+        OrderModel(
+          id: id,
+          status: OrderStatus.parse('pending'),
+          paymentMethod: paymentMethod,
+          itemsCount: count,
+          itemsSummary: summary.isEmpty ? null : summary,
+        );
+
+    if (summary.isEmpty) return base;
+    return base.mergeWith(
+      OrderModel(
+        id: base.id,
+        status: base.status,
+        itemsSummary: summary,
+        itemsCount: count,
+      ),
+    );
   }
 
   Map<String, dynamic> _orderItemJson(CartItemModel item) {

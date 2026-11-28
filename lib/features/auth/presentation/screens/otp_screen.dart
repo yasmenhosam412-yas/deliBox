@@ -40,8 +40,13 @@ class _OtpScreenState extends State<OtpScreen> {
       );
       Navigator.pushNamedAndRemoveUntil(
         context,
-        Routes.address,
+        Routes.updateProfile,
         (route) => false,
+        arguments: {
+          'fromAuth': true,
+          'allowSkip': true,
+          'phoneNumber': widget.phoneNumber,
+        },
       );
     } else {
       authCubit.verifyOtp();
@@ -64,8 +69,13 @@ class _OtpScreenState extends State<OtpScreen> {
             UiUtils.showSnackBarSuccess(context, 'تم تفعيل الحساب بنجاح!');
             Navigator.pushNamedAndRemoveUntil(
               context,
-              Routes.address,
+              Routes.updateProfile,
               (route) => false,
+              arguments: {
+                'fromAuth': true,
+                'allowSkip': true,
+                'phoneNumber': widget.phoneNumber,
+              },
             );
           }
           if (state is AuthError) {
@@ -202,11 +212,10 @@ class _OtpScreenState extends State<OtpScreen> {
                 Directionality(
                   textDirection: TextDirection.ltr,
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      for (int index = 0; index < 6; index++) ...[
-                        if (index != 0) SizedBox(width: 8.w),
-                        Expanded(child: _buildOtpBox(authCubit, index)),
-                      ],
+                      for (int index = 0; index < 6; index++)
+                        _buildOtpBox(authCubit, index),
                     ],
                   ),
                 ),
@@ -277,6 +286,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
   Widget _buildOtpBox(AuthCubit authCubit, int index) {
     final controller = authCubit.otpControllers[index];
+    final focusNode = authCubit.otpFocusNodes[index];
 
     OutlineInputBorder border(Color color, {double width = 1}) {
       return OutlineInputBorder(
@@ -286,50 +296,53 @@ class _OtpScreenState extends State<OtpScreen> {
     }
 
     return SizedBox(
-      height: 68.h,
-      child: Theme(
-        data: Theme.of(context).copyWith(
-          textSelectionTheme: TextSelectionThemeData(
-            cursorColor: ColorManager.gradientDark,
-            selectionHandleColor: ColorManager.gradientDark,
-            selectionColor: ColorManager.gradientDark.withValues(alpha: 0.25),
-          ),
-        ),
-        child: ListenableBuilder(
-          listenable: controller,
-          builder: (context, _) {
-            final filled = controller.text.isNotEmpty;
-            return TextFormField(
-              controller: controller,
-              focusNode: authCubit.otpFocusNodes[index],
-              keyboardType: TextInputType.number,
-              textInputAction: index == 5
-                  ? TextInputAction.done
-                  : TextInputAction.next,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              maxLength: 1,
-              cursorColor: ColorManager.gradientDark,
-              style: getBoldStyle(fontSize: 26, color: _titleColor),
-              textAlign: TextAlign.center,
-              decoration: InputDecoration(
-                counterText: "",
-                filled: true,
-                fillColor: filled
-                    ? ColorManager.gradientLight.withValues(alpha: 0.12)
-                    : _fieldFill,
-                contentPadding: EdgeInsets.zero,
-                isDense: true,
-                border: border(_fieldBorder),
-                enabledBorder: border(
-                  filled ? ColorManager.gradientLight : _fieldBorder,
-                ),
-                focusedBorder: border(ColorManager.gradientDark, width: 1.8),
-                errorBorder: border(ColorManager.error),
-              ),
-              onChanged: (value) => authCubit.handleOtpChange(value, index),
-            );
-          },
-        ),
+      width: 48.w,
+      height: 56.h,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([controller, focusNode]),
+        builder: (context, _) {
+          final filled = controller.text.isNotEmpty;
+          final focused = focusNode.hasFocus;
+          final borderColor = focused
+              ? ColorManager.gradientDark
+              : filled
+                  ? ColorManager.gradientLight
+                  : _fieldBorder;
+
+          return TextFormField(
+            controller: controller,
+            focusNode: focusNode,
+            showCursor: false,
+            enableInteractiveSelection: false,
+            cursorWidth: 0,
+            keyboardType: TextInputType.number,
+            textInputAction: index == 5
+                ? TextInputAction.done
+                : TextInputAction.next,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            maxLength: 1,
+            textAlign: TextAlign.center,
+            textAlignVertical: TextAlignVertical.center,
+            style: getBoldStyle(
+              fontSize: 22,
+              color: _titleColor,
+            ).copyWith(height: 1.2),
+            decoration: InputDecoration(
+              counterText: '',
+              filled: true,
+              fillColor: filled
+                  ? ColorManager.gradientLight.withValues(alpha: 0.14)
+                  : _fieldFill,
+              contentPadding: EdgeInsets.zero,
+              border: border(borderColor),
+              enabledBorder: border(borderColor),
+              focusedBorder: border(ColorManager.gradientDark, width: 1.6),
+              errorBorder: border(ColorManager.error),
+              focusedErrorBorder: border(ColorManager.error, width: 1.6),
+            ),
+            onChanged: (value) => authCubit.handleOtpChange(value, index),
+          );
+        },
       ),
     );
   }

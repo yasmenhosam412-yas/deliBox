@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:upgrader/upgrader.dart';
 import 'core/app_bloc_observer.dart';
 import 'core/routes/route_generator.dart';
 import 'core/routes/routes.dart';
@@ -43,6 +44,11 @@ class DeliBox extends StatefulWidget {
 
 class _DeliBoxState extends State<DeliBox> {
   String? get token => widget.token;
+
+  final Upgrader _upgrader = Upgrader(
+    languageCode: 'ar',
+    messages: UpgraderMessages(code: 'ar'),
+  );
 
   @override
   void initState() {
@@ -82,11 +88,25 @@ class _DeliBoxState extends State<DeliBox> {
             builder: (context, child) {
               return Directionality(
                 textDirection: TextDirection.rtl,
-                child: child ?? const SizedBox.shrink(),
+                child: UpgradeAlert(
+                  navigatorKey: AppNavigator.key,
+                  upgrader: _upgrader,
+                  child:
+                      child ??
+                      const ColoredBox(
+                        color: Color(0xFFF8F9FA),
+                        child: SizedBox.expand(),
+                      ),
+                ),
               );
             },
             initialRoute: token != null ? Routes.home : Routes.login,
             onGenerateRoute: RouteGenerator.getRoute,
+            onGenerateInitialRoutes: (initialRoute) {
+              return [
+                RouteGenerator.getRoute(RouteSettings(name: initialRoute)),
+              ];
+            },
           ),
         );
       },

@@ -55,7 +55,8 @@ class StoreItemModel {
 
     final deliveryMinutes = json['delivery_minutes'] ??
         json['estimated_delivery_minutes'] ??
-        json['delivery_time_minutes'];
+        json['delivery_time_minutes'] ??
+        json['avg_prep_time_minutes'];
     String deliveryTime;
     if (deliveryMinutes != null) {
       deliveryTime = 'يصل خلال $deliveryMinutes دقيقة';
@@ -71,12 +72,15 @@ class StoreItemModel {
       }
     }
 
+    final ratingRaw =
+        json['avg_rating'] ?? json['rating'] ?? json['average_rating'];
+
     return StoreItemModel(
       id: id,
       name: json['name']?.toString() ?? '',
       imagePath:
           json['image_url'] ?? json['logo_url'] ?? json['image'] ?? '',
-      rating: double.tryParse(json['rating']?.toString() ?? '0.0') ?? 0.0,
+      rating: double.tryParse(ratingRaw?.toString() ?? '0.0') ?? 0.0,
       deliveryTime: deliveryTime,
       deliveryPrice:
           double.tryParse(json['delivery_price']?.toString() ?? '0.0') ?? 0.0,

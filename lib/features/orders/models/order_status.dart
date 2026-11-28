@@ -48,6 +48,9 @@ class OrderStatus {
       case 'completed':
       case 'complete':
       case 'done':
+      case 'تم_التوصيل':
+      case 'تمالتوصيل':
+      case 'تم_التسليم':
         return OrderStatus._(OrderStage.delivered, raw);
       case 'pending':
       case 'new':
@@ -72,6 +75,17 @@ class OrderStatus {
 
   /// Position inside [flow]; -1 for cancelled.
   int get step => flow.indexOf(stage);
+
+  /// Whether a live update to this status should replace [current].
+  /// Cancellation replaces any active stage, and a cancelled order stays
+  /// cancelled. The same stage, or anything earlier in [flow], is ignored, so
+  /// a late or unknown status (parsed as pending) cannot rewind the tracker.
+  bool replaces(OrderStatus current) {
+    if (stage == current.stage) return false;
+    if (current.isCancelled) return false;
+    if (isCancelled) return true;
+    return step > current.step;
+  }
 
   String get label => labelOf(stage);
   Color get color => colorOf(stage);

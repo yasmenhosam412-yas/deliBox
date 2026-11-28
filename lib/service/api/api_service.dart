@@ -6,7 +6,7 @@ import '../../features/store/models/store_response_model.dart';
 
 part 'api_service.g.dart';
 
-@RestApi(baseUrl: "https://enable-overtly-dorsal.ngrok-free.dev/api/v1/client")
+@RestApi(baseUrl: "https://api.deilbox.cloud/api/v1/client")
 abstract class ApiService {
   factory ApiService(Dio dio, {String baseUrl}) = _ApiService;
 
@@ -35,6 +35,16 @@ abstract class ApiService {
       @Path('serviceId') String serviceId,
       @Path('storeId') String storeId,
       );
+
+  /// Products of one store category:
+  /// GET /services/{serviceId}/stores/{storeId}/categories/{categoryId}/products
+  @GET('/services/{serviceId}/stores/{storeId}/categories/{categoryId}/products')
+  Future<dynamic> getProductsByStoreCategory(
+    @Path('serviceId') String serviceId,
+    @Path('storeId') String storeId,
+    @Path('categoryId') String categoryId, {
+    @Query('page') int page = 1,
+  });
 
   @GET('/services/{serviceId}/stores/{storeId}/products/{productId}')
   Future<ProductItemModel> getProductDetails(
@@ -92,14 +102,11 @@ abstract class ApiService {
   Future<CartResponseModel> clearCart();
 
   // --- الطلبات وتأكيد الدفع (Orders & Checkout) ---
+  @GET('/orders')
+  Future<dynamic> getOrders({@Query('page') int page = 1});
+
   @POST('/orders')
   Future<dynamic> createOrder({@Body() required Map<String, dynamic> body});
-
-  @GET('/orders')
-  Future<dynamic> getOrders();
-
-  @GET('/orders/{orderId}')
-  Future<dynamic> getOrder(@Path('orderId') int orderId);
 
   // --- الطلبات الخاصة (Custom Orders) ---
   @POST('/custom-orders/uploads')

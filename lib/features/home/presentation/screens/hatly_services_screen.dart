@@ -2,6 +2,38 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/routes/routes.dart';
+
+class _HatlyOption {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  const _HatlyOption({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+  });
+}
+
+const _options = <_HatlyOption>[
+  _HatlyOption(
+    title: 'هاتلي من مكان',
+    subtitle:
+        'اطلب من أي صيدلية، سوبرماركت، مطعم أو متجر وسيصلك حتى باب البيت',
+    icon: Icons.store_mall_directory_rounded,
+  ),
+  _HatlyOption(
+    title: 'هاتلي من مكان ل مكان',
+    subtitle: 'أتريد توصيل طرد أو أغراض من مكان لآخر؟ نحن نكلف المندوب بنقله',
+    icon: Icons.local_shipping_rounded,
+  ),
+  _HatlyOption(
+    title: 'وصل لمكان',
+    subtitle: 'مهمة توصيل سريعة لغرض أو أوراق أو مستندات تخصك',
+    icon: Icons.delivery_dining_rounded,
+  ),
+];
 
 class HatlyServicesScreen extends StatelessWidget {
   const HatlyServicesScreen({super.key});
@@ -21,45 +53,32 @@ class HatlyServicesScreen extends StatelessWidget {
         iconTheme: const IconThemeData(color: ColorManager.gradientDark),
       ),
       body: SafeArea(
-        child: Padding(
+        child: ListView.builder(
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "اختر نوع الخدمة التي تحتاجها وسنقوم بتلبيتها فوراً:",
-                style: getMediumStyle(fontSize: 14, color: Colors.grey),
-                textDirection: TextDirection.rtl,
-              ),
-              SizedBox(height: 24.h),
+          itemCount: _options.length + 1,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Padding(
+                padding: EdgeInsets.only(bottom: 24.h),
+                child: Text(
+                  'اختر نوع الخدمة التي تحتاجها وسنقوم بتلبيتها فوراً:',
+                  style: getMediumStyle(fontSize: 14, color: Colors.grey),
+                ),
+              );
+            }
 
-              _buildServiceCard(
+            final option = _options[index - 1];
+            return Padding(
+              padding: EdgeInsets.only(bottom: 16.h),
+              child: _buildServiceCard(
                 context,
-                title: "هاتلي من مكان",
-                subtitle: "اطلب من أي صيدلية، سوبرماركت، مطعم أو متجر وسيصلك حتى باب البيت",
-                icon: Icons.store_mall_directory_rounded,
+                title: option.title,
+                subtitle: option.subtitle,
+                icon: option.icon,
                 onTap: () => _navigateToCustomOrder(context),
               ),
-              SizedBox(height: 16.h),
-
-              _buildServiceCard(
-                context,
-                title: "هاتلي من مكان ل مكان",
-                subtitle: "أتريد توصيل طرد أو أغراض من مكان لآخر؟ نحن نكلف المندوب بنقله",
-                icon: Icons.local_shipping_rounded,
-                onTap: () => _navigateToCustomOrder(context),
-              ),
-              SizedBox(height: 16.h),
-
-              _buildServiceCard(
-                context,
-                title: "وصل لمكان",
-                subtitle: "مهمة توصيل سريعة لغرض أو أوراق أو مستندات تخصك",
-                icon: Icons.delivery_dining_rounded,
-                onTap: () => _navigateToCustomOrder(context),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -121,7 +140,13 @@ class HatlyServicesScreen extends StatelessWidget {
               ),
             ),
             SizedBox(width: 8.w),
-            const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey),
+            Icon(
+              Directionality.of(context) == TextDirection.rtl
+                  ? Icons.arrow_back_ios_rounded
+                  : Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: Colors.grey,
+            ),
           ],
         ),
       ),
@@ -129,6 +154,6 @@ class HatlyServicesScreen extends StatelessWidget {
   }
 
   void _navigateToCustomOrder(BuildContext context) {
-    Navigator.pushNamed(context, '/customOrder');
+    Navigator.pushNamed(context, Routes.customOrder);
   }
 }
