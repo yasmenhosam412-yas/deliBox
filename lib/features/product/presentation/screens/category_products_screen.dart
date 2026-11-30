@@ -1,3 +1,4 @@
+import 'dart:async'; // استيراد Timer للبحث
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/error_widget.dart';
+import '../../../favorite/logic/favorite_cubit.dart'; // استيراد المفضلة
 import '../../data/models/product_item_model.dart';
 import '../../logic/product_cubit.dart';
 import '../../logic/product_state.dart';
@@ -27,7 +29,8 @@ class CategoryProductsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ProductCubit()
+      create: (_) =>
+      ProductCubit()
         ..fetchProductsByCategory(
           serviceId: serviceId,
           storeId: storeId,
@@ -63,18 +66,25 @@ class _CategoryProductsView extends StatefulWidget {
 
 class _CategoryProductsViewState extends State<_CategoryProductsView> {
   final TextEditingController _searchController = TextEditingController();
-  String _query = '';
+  Timer? _debounce;
 
   @override
   void dispose() {
     _searchController.dispose();
+    _debounce?.cancel();
     super.dispose();
   }
 
-  List<ProductItemModel> _filterBySearch(List<ProductItemModel> products) {
-    final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return products;
-    return products.where((p) => p.name.toLowerCase().contains(q)).toList();
+  // دالة البحث عبر السيرفر مع تأخير (Debounce)
+  void _onSearchChanged(String query) {
+    if (_debounce?.isActive ?? false) _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 600), () {
+      if (mounted) {
+        // استدعاء دالة البحث من السيرفر (تأكد من تمرير query بالاسم)
+        context.read<ProductCubit>().searchProducts(query: query);
+      }
+    });
+    setState(() {}); // لتحديث أيقونة الـ X
   }
 
   @override
@@ -137,26 +147,22 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
   }
 
   Widget _buildProductsBody(BuildContext context, ProductsLoadedState state) {
-    if (state.products.isEmpty) {
+    final favoriteCubit = context.read<FavoriteCubit>();
+    final products = state.products;
+
+    if (products.isEmpty) {
       return Center(
         child: Text(
-          'لا توجد منتجات في هذا القسم',
+          _searchController.text.isEmpty
+              ? 'لا توجد منتجات في هذا القسم'
+              : 'لا توجد نتائج للبحث عن "${_searchController.text}"',
           style: getRegularStyle(fontSize: 14, color: Colors.grey),
         ),
       );
     }
 
-    final filtered = _filterBySearch(state.products);
-    if (filtered.isEmpty) {
-      return Center(
-        child: Text(
-          'لا توجد نتائج للبحث',
-          style: getRegularStyle(fontSize: 14, color: Colors.grey),
-        ),
-      );
-    }
-
-    final showLoader = state.hasMore && _query.trim().isEmpty;
+    // Loader للصفحات الإضافية (Pagination) فقط في حالة عدم وجود بحث
+    final showLoader = state.hasMore && _searchController.text.isEmpty;
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -171,31 +177,47 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
           16.w,
           8.h,
           16.w,
-          24.h + MediaQuery.of(context).padding.bottom,
+          24.h + MediaQuery
+              .of(context)
+              .padding
+              .bottom,
         ),
         physics: const BouncingScrollPhysics(),
-        itemCount: filtered.length + (showLoader ? 1 : 0),
+        itemCount: products.length + (showLoader ? 1 : 0),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
           crossAxisSpacing: 12.w,
           mainAxisSpacing: 12.h,
-          childAspectRatio: 0.72,
+          childAspectRatio: 0.65, // تعديل بسيط ليناسب التصميم
         ),
         itemBuilder: (context, i) {
-          if (i >= filtered.length) {
+          if (i >= products.length) {
             return const Center(
               child: CircularProgressIndicator(
                 color: ColorManager.gradientLight,
               ),
             );
           }
-          final item = filtered[i];
+          final item = products[i];
+
+          // مزامنة حالة المفضلة من الكيوبيت العالمي
+          item.isFavorite = favoriteCubit.isProductFavorite(item.id);
+
           return ProductGridCard(
             product: item,
             serviceId: widget.serviceId,
             storeId: widget.storeId,
-            showAddButton: false,
+            showAddButton: true,
+            // تفعيل زر الإضافة إذا كنت تريد ذلك
             onFavoriteTap: () {
+              // تنفيذ عملية الإضافة/الحذف فعلياً في الكيوبيت
+              favoriteCubit.toggleFavorite(
+                item,
+                serviceId: widget.serviceId,
+                storeId: widget.storeId,
+              );
+              setState(() {}); // تحديث محلي لتغيير لون القلب فوراً
+
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
                 ..showSnackBar(
@@ -222,7 +244,7 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
       padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
       child: TextField(
         controller: _searchController,
-        onChanged: (value) => setState(() => _query = value),
+        onChanged: _onSearchChanged, // تم تغييرها لتستخدم دالة السيرفر
         style: getRegularStyle(fontSize: 14, color: ColorManager.titleColor),
         decoration: InputDecoration(
           hintText: 'ابحث عن منتج...',
@@ -232,19 +254,26 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
             color: Colors.grey.shade500,
             size: 22.sp,
           ),
-          suffixIcon: _query.isEmpty
+          suffixIcon: _searchController.text.isEmpty
               ? null
               : IconButton(
-                  icon: Icon(
-                    Icons.close_rounded,
-                    color: Colors.grey.shade500,
-                    size: 20.sp,
-                  ),
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() => _query = '');
-                  },
-                ),
+            icon: Icon(
+              Icons.close_rounded,
+              color: Colors.grey.shade500,
+              size: 20.sp,
+            ),
+            onPressed: () {
+              _searchController.clear();
+              // العودة لمنتجات القسم الأصلية عند مسح البحث
+              context.read<ProductCubit>().fetchProductsByCategory(
+                serviceId: widget.serviceId,
+                storeId: widget.storeId,
+                categoryId: widget.categoryId,
+                categoryName: widget.categoryName,
+              );
+              setState(() {});
+            },
+          ),
           filled: true,
           fillColor: const Color(0xFFF4F7F5),
           contentPadding: EdgeInsets.symmetric(

@@ -1,3 +1,4 @@
+import 'dart:async'; // استيراد Timer للتحكم في توقيت البحث (Debounce)
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,6 +8,7 @@ import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../cart/logic/cart_cubit.dart';
+import '../../../favorite/logic/favorite_cubit.dart';
 import '../../../product_details/screens/product_details_screen.dart';
 import '../../../store/models/store_response_model.dart';
 import '../../data/models/product_item_model.dart';
@@ -29,7 +31,8 @@ class UnifiedProductsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => ProductCubit()
+      create: (context) =>
+      ProductCubit()
         ..fetchProducts(serviceId: serviceId, storeId: storeId),
       child: _ProductsView(
         title: title,
@@ -57,18 +60,25 @@ class _ProductsView extends StatefulWidget {
 
 class _ProductsViewState extends State<_ProductsView> {
   final TextEditingController _searchController = TextEditingController();
-  String _query = '';
+  Timer? _debounce;
 
   @override
   void dispose() {
     _searchController.dispose();
+    _debounce?.cancel();
     super.dispose();
   }
 
-  List<ProductItemModel> _filterBySearch(List<ProductItemModel> products) {
-    final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return products;
-    return products.where((p) => p.name.toLowerCase().contains(q)).toList();
+  /// دالة البحث التي تتصل بالسيرفر مباشرة
+  void _onSearchChanged(String query) {
+    if (_debounce?.isActive ?? false) _debounce?.cancel();
+
+    _debounce = Timer(const Duration(milliseconds: 600), () {
+      if (mounted) {
+        context.read<ProductCubit>().searchProducts(query : query);
+      }
+    });
+    setState(() {});
   }
 
   Future<void> _onAddTap(BuildContext context, ProductItemModel item) async {
@@ -91,11 +101,12 @@ class _ProductsViewState extends State<_ProductsView> {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => ProductDetailsScreen(
-            serviceId: widget.serviceId,
-            storeId: widget.storeId,
-            productId: item.id,
-          ),
+          builder: (_) =>
+              ProductDetailsScreen(
+                serviceId: widget.serviceId,
+                storeId: widget.storeId,
+                productId: item.id,
+              ),
         ),
       );
       return;
@@ -167,7 +178,8 @@ class _ProductsViewState extends State<_ProductsView> {
                 if (state is ProductErrorState) {
                   return CustomErrorWidget(
                     message: state.message,
-                    onRetry: () => context.read<ProductCubit>().fetchProducts(
+                    onRetry: () =>
+                        context.read<ProductCubit>().fetchProducts(
                           serviceId: widget.serviceId,
                           storeId: widget.storeId,
                         ),
@@ -178,13 +190,16 @@ class _ProductsViewState extends State<_ProductsView> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (state.categories.isNotEmpty)
+                      // إظهار الأقسام فقط إذا كان شريط البحث فارغاً
+                      if (state.categories.isNotEmpty &&
+                          _searchController.text.isEmpty)
                         _CategoryChips(
                           categories: state.categories,
                           selectedId: state.selectedCategoryId,
-                          onSelected: (category) => context
-                              .read<ProductCubit>()
-                              .selectCategory(category),
+                          onSelected: (category) =>
+                              context
+                                  .read<ProductCubit>()
+                                  .selectCategory(category),
                         ),
                       Expanded(child: _buildProductsBody(context, state)),
                     ],
@@ -201,40 +216,34 @@ class _ProductsViewState extends State<_ProductsView> {
   }
 
   Widget _buildProductsBody(BuildContext context, ProductsLoadedState state) {
-    if (state.categories.isNotEmpty && state.selectedCategoryId == null) {
+    if (state.categories.isNotEmpty &&
+        state.selectedCategoryId == null &&
+        _searchController.text.isEmpty) {
       return const _EmptyState(
         icon: Icons.category_outlined,
         title: 'اختر قسماً لعرض منتجاته',
       );
     }
 
-    if (state.allProducts.isEmpty) {
+    final productsToShow = state.products;
+
+    if (productsToShow.isEmpty) {
+      if (_searchController.text.isNotEmpty) {
+        return _EmptyState(
+          icon: Icons.search_off_rounded,
+          title: 'لا توجد نتائج للبحث عن "${_searchController.text}"',
+        );
+      }
       return const _EmptyState(
         icon: Icons.inventory_2_outlined,
         title: 'لا توجد منتجات متاحة حالياً',
       );
     }
 
-    final filtered = _filterBySearch(state.products);
-
-    if (state.products.isEmpty) {
-      return const _EmptyState(
-        icon: Icons.inventory_2_outlined,
-        title: 'لا توجد منتجات في هذا القسم',
-      );
-    }
-
-    if (filtered.isEmpty) {
-      return const _EmptyState(
-        icon: Icons.search_off_rounded,
-        title: 'لا توجد نتائج للبحث',
-      );
-    }
-
     return GridView.builder(
       padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
       physics: const BouncingScrollPhysics(),
-      itemCount: filtered.length,
+      itemCount: productsToShow.length,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 12.w,
@@ -242,25 +251,22 @@ class _ProductsViewState extends State<_ProductsView> {
         childAspectRatio: 0.62,
       ),
       itemBuilder: (context, i) {
-        final item = filtered[i];
+        final item = productsToShow[i];
+
+        item.isFavorite =
+            context.read<FavoriteCubit>().isProductFavorite(item.id);
+
         return ProductGridCard(
           product: item,
           serviceId: widget.serviceId,
           storeId: widget.storeId,
           onFavoriteTap: () {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(
-                    item.isFavorite
-                        ? 'تمت الإضافة للمفضلة'
-                        : 'تم الحذف من المفضلة',
-                  ),
-                  duration: const Duration(milliseconds: 600),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
+            context.read<FavoriteCubit>().toggleFavorite(
+              item,
+              serviceId: widget.serviceId,
+              storeId: widget.storeId,
+            );
+            setState(() {}); // لتحديث لون القلب في البطاقة فوراً
           },
           onAddTap: () => _onAddTap(context, item),
         );
@@ -274,7 +280,7 @@ class _ProductsViewState extends State<_ProductsView> {
       padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
       child: TextField(
         controller: _searchController,
-        onChanged: (value) => setState(() => _query = value),
+        onChanged: _onSearchChanged,
         style: getRegularStyle(fontSize: 14, color: ColorManager.titleColor),
         decoration: InputDecoration(
           hintText: 'ابحث عن منتج...',
@@ -284,19 +290,24 @@ class _ProductsViewState extends State<_ProductsView> {
             color: Colors.grey.shade500,
             size: 22.sp,
           ),
-          suffixIcon: _query.isEmpty
+          suffixIcon: _searchController.text.isEmpty
               ? null
               : IconButton(
-                  icon: Icon(
-                    Icons.close_rounded,
-                    color: Colors.grey.shade500,
-                    size: 20.sp,
-                  ),
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() => _query = '');
-                  },
-                ),
+            icon: Icon(
+              Icons.close_rounded,
+              color: Colors.grey.shade500,
+              size: 20.sp,
+            ),
+            onPressed: () {
+              _searchController.clear();
+              // العودة لجلب المنتجات العادية عند مسح البحث
+              context.read<ProductCubit>().fetchProducts(
+                serviceId: widget.serviceId,
+                storeId: widget.storeId,
+              );
+              setState(() {});
+            },
+          ),
           filled: true,
           fillColor: const Color(0xFFF4F7F5),
           contentPadding: EdgeInsets.symmetric(
@@ -388,29 +399,31 @@ class _CategoryChips extends StatelessWidget {
                             ),
                             color: selected
                                 ? ColorManager.gradientDark
-                                    .withValues(alpha: 0.08)
+                                .withValues(alpha: 0.08)
                                 : const Color(0xFFF4F7F5),
                           ),
                           child: ClipOval(
                             child: imageUrl.isNotEmpty
                                 ? CachedNetworkImage(
-                                    imageUrl: imageUrl,
-                                    fit: BoxFit.cover,
-                                    memCacheWidth: 160,
-                                    placeholder: (_, __) => const ColoredBox(
-                                      color: Color(0xFFF0F3F1),
-                                    ),
-                                    errorWidget: (_, __, ___) => Icon(
-                                      Icons.category_rounded,
-                                      size: 26.sp,
-                                      color: ColorManager.gradientDark,
-                                    ),
-                                  )
-                                : Icon(
+                              imageUrl: imageUrl,
+                              fit: BoxFit.cover,
+                              memCacheWidth: 160,
+                              placeholder: (_, __) =>
+                              const ColoredBox(
+                                color: Color(0xFFF0F3F1),
+                              ),
+                              errorWidget: (_, __, ___) =>
+                                  Icon(
                                     Icons.category_rounded,
                                     size: 26.sp,
                                     color: ColorManager.gradientDark,
                                   ),
+                            )
+                                : Icon(
+                              Icons.category_rounded,
+                              size: 26.sp,
+                              color: ColorManager.gradientDark,
+                            ),
                           ),
                         ),
                         SizedBox(height: 6.h),
