@@ -2,7 +2,7 @@ name: delibox
 description: "Delibox Mobile Application Production Release."
 publish_to: 'none'
 
-version: 8.1.1+8
+version: 9.2.2+10
 
 environment:
   sdk: ^3.8.0

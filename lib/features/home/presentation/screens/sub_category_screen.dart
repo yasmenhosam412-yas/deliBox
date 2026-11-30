@@ -139,17 +139,39 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
                       );
                     }
 
-                    return ListView.separated(
-                      physics: const BouncingScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(
-                        16.w,
-                        4.h,
-                        16.w,
-                        24.h + MediaQuery.of(context).padding.bottom,
-                      ),
-                      itemCount: stores.length,
-                      separatorBuilder: (_, _) => SizedBox(height: 12.h),
-                      itemBuilder: (context, i) {
+                    final showLoader =
+                        state.hasMore && _query.trim().isEmpty;
+
+                    return NotificationListener<ScrollNotification>(
+                      onNotification: (notification) {
+                        if (_query.trim().isNotEmpty) return false;
+                        if (notification.metrics.pixels >=
+                            notification.metrics.maxScrollExtent - 200) {
+                          context.read<SubCategoryCubit>().loadMore();
+                        }
+                        return false;
+                      },
+                      child: ListView.separated(
+                        physics: const BouncingScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(
+                          16.w,
+                          4.h,
+                          16.w,
+                          24.h + MediaQuery.of(context).padding.bottom,
+                        ),
+                        itemCount: stores.length + (showLoader ? 1 : 0),
+                        separatorBuilder: (_, _) => SizedBox(height: 12.h),
+                        itemBuilder: (context, i) {
+                        if (i >= stores.length) {
+                          return Padding(
+                            padding: EdgeInsets.symmetric(vertical: 12.h),
+                            child: const Center(
+                              child: CircularProgressIndicator(
+                                color: ColorManager.gradientLight,
+                              ),
+                            ),
+                          );
+                        }
                         final store = stores[i];
                         return StoreCard(
                           name: store.name,
@@ -171,6 +193,7 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
                           },
                         );
                       },
+                      ),
                     );
                   }
 

@@ -60,6 +60,51 @@ class _AddressScreenState extends State<AddressScreen> {
     }
   }
 
+  Future<void> _confirmDelete(AddressCubit cubit, AddressModel address) async {
+    final addressId = address.id;
+    if (addressId == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16.r),
+          ),
+          title: Text(
+            'حذف العنوان',
+            style: getBoldStyle(fontSize: 18, color: ColorManager.gradientDark),
+          ),
+          content: Text(
+            'هل تريد حذف "${address.addressLabel}"؟',
+            style: getRegularStyle(fontSize: 14, color: Colors.black87),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(
+                'إلغاء',
+                style: getBoldStyle(fontSize: 14, color: Colors.grey),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(
+                'حذف',
+                style: getBoldStyle(fontSize: 14, color: ColorManager.error),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      cubit.deleteAddress(addressId);
+    }
+  }
+
   void _goHomeWithAddress(AddressCubit cubit) {
     Navigator.pushNamedAndRemoveUntil(
       context,
@@ -167,6 +212,9 @@ class _AddressScreenState extends State<AddressScreen> {
                                                 cubit,
                                                 address,
                                               ),
+                                      onDelete: address.id == null
+                                          ? null
+                                          : () => _confirmDelete(cubit, address),
                                       details:
                                           """
 ${address.cityName ?? ''}

@@ -41,6 +41,36 @@ class ProductItemModel {
 
   double get price => basePrice;
 
+  /// Price of the options selected by default: the first available values
+  /// in each required group.
+  double get defaultOptionsPrice {
+    var total = 0.0;
+    for (final group in options) {
+      final needed = group.effectiveMin;
+      if (needed <= 0) continue;
+      var picked = 0;
+      for (final value in group.values) {
+        if (!value.isAvailable) continue;
+        total += value.price;
+        picked++;
+        if (picked >= needed) break;
+      }
+    }
+    return total;
+  }
+
+  /// Cheapest available option price, used when `base_price` is null.
+  double get lowestOptionPrice {
+    var lowest = 0.0;
+    for (final group in options) {
+      for (final value in group.values) {
+        if (!value.isAvailable || value.price <= 0) continue;
+        if (lowest == 0 || value.price < lowest) lowest = value.price;
+      }
+    }
+    return lowest;
+  }
+
   /// Snapshot used when persisting favorites locally.
   ProductItemModel copyForFavorite({
     String? serviceId,
@@ -139,12 +169,14 @@ class ProductItemModel {
           ? categoryIdRaw
           : int.tryParse(categoryIdRaw?.toString() ?? ''),
       categoryName: categoryNameRaw?.toString(),
-      options: data['options'] != null
-          ? (data['options'] as List)
+      options: data['options'] is List
+          ? ((data['options'] as List)
+              .whereType<Map>()
               .map((group) => ProductOptionGroup.fromJson(
-                    Map<String, dynamic>.from(group as Map),
+                    Map<String, dynamic>.from(group),
                   ))
               .toList()
+            ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)))
           : [],
     );
   }

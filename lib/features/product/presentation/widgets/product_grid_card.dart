@@ -40,8 +40,15 @@ class ProductGridCard extends StatelessWidget {
     final available = product.isAvailable;
     final hasDiscount =
         product.discountPrice != null && product.discountPrice! > 0;
-    final displayPrice =
+    final basePrice =
         hasDiscount ? product.discountPrice! : product.basePrice;
+    final defaultExtra = product.defaultOptionsPrice;
+    final pricedFromOptions =
+        defaultExtra <= 0 && basePrice <= 0 && product.lowestOptionPrice > 0;
+    final displayPrice = basePrice +
+        (defaultExtra > 0
+            ? defaultExtra
+            : (pricedFromOptions ? product.lowestOptionPrice : 0));
     final radius = compact ? 12.r : 16.r;
 
     return Material(
@@ -202,7 +209,9 @@ class ProductGridCard extends StatelessWidget {
                       Row(
                         children: [
                           Text(
-                            '${_formatPrice(displayPrice)} ج.م',
+                            pricedFromOptions
+                                ? 'من ${_formatPrice(displayPrice)} ج.م'
+                                : '${_formatPrice(displayPrice)} ج.م',
                             style: getBoldStyle(
                               fontSize: compact ? 12 : 14,
                               color: ColorManager.gradientDark,

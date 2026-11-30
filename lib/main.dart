@@ -1,6 +1,8 @@
+import 'dart:ui';
 import 'package:delibox/service/local_notification_service.dart';
 import 'package:delibox/service/socket_service.dart';
 import 'core/routes/app_navigator.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -46,9 +48,17 @@ class _DeliBoxState extends State<DeliBox> {
   String? get token => widget.token;
 
   final Upgrader _upgrader = Upgrader(
+    countryCode: _storeCountry(),
     languageCode: 'ar',
     messages: UpgraderMessages(code: 'ar'),
+    debugLogging: kDebugMode,
   );
+
+  static String _storeCountry() {
+    final code = PlatformDispatcher.instance.locale.countryCode;
+    if (code != null && code.isNotEmpty) return code;
+    return 'EG';
+  }
 
   @override
   void initState() {
@@ -88,8 +98,7 @@ class _DeliBoxState extends State<DeliBox> {
             builder: (context, child) {
               return Directionality(
                 textDirection: TextDirection.rtl,
-                child: UpgradeAlert(
-                  navigatorKey: AppNavigator.key,
+                child: _StoreUpgradeAlert(
                   upgrader: _upgrader,
                   child:
                       child ??
@@ -110,6 +119,52 @@ class _DeliBoxState extends State<DeliBox> {
           ),
         );
       },
+    );
+  }
+}
+
+class _StoreUpgradeAlert extends StatefulWidget {
+  final Upgrader upgrader;
+  final Widget child;
+
+  const _StoreUpgradeAlert({required this.upgrader, required this.child});
+
+  @override
+  State<_StoreUpgradeAlert> createState() => _StoreUpgradeAlertState();
+}
+
+class _StoreUpgradeAlertState extends State<_StoreUpgradeAlert> {
+  var _navigatorReady = false;
+  var _attempts = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _waitForNavigator();
+  }
+
+  void _waitForNavigator() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final navigator = AppNavigator.key.currentState;
+      if (navigator == null || !navigator.mounted) {
+        if (_attempts < 30) {
+          _attempts++;
+          _waitForNavigator();
+        }
+        return;
+      }
+      setState(() => _navigatorReady = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_navigatorReady) return widget.child;
+    return UpgradeAlert(
+      navigatorKey: AppNavigator.key,
+      upgrader: widget.upgrader,
+      child: widget.child,
     );
   }
 }

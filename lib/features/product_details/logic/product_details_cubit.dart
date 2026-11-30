@@ -16,6 +16,7 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
   int _quantity = 1;
   final Map<String, List<String>> _selectedOptions = {};
   String _notes = '';
+  bool _showOptionErrors = false;
 
   ProductDetailsCubit({
     required ApiService apiService,
@@ -38,7 +39,11 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
       );
 
       _product = product;
-      _initDefaultOptions();
+      _selectedOptions.clear();
+      _showOptionErrors = false;
+      for (final group in product.options) {
+        _selectedOptions[group.id] = _defaultSelection(group);
+      }
       _emitUpdatedState();
     } catch (e) {
       emit(
@@ -47,25 +52,25 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
     }
   }
 
+  /// First available values, up to the required minimum. Optional groups stay empty.
+  List<String> _defaultSelection(ProductOptionGroup group) {
+    final needed = group.effectiveMin;
+    if (needed <= 0) return [];
+    final chosen = <String>[];
+    for (final value in group.values) {
+      if (!value.isAvailable) continue;
+      chosen.add(value.id);
+      if (chosen.length >= needed) break;
+    }
+    return chosen;
+  }
+
   /// يبحث عن قيمة خيار داخل مجموعة معينة بالـ id
   OptionValueItem? _findValue(ProductOptionGroup group, String valueId) {
     for (final value in group.values) {
       if (value.id == valueId) return value;
     }
     return null;
-  }
-
-  void _initDefaultOptions() {
-    if (_product == null) return;
-    for (var group in _product!.options) {
-      // اختيار أول قيمة متاحة فقط؛ القيمة غير المتاحة ترفضها السيرفر (422)
-      final available = group.values.where((v) => v.isAvailable).toList();
-      if (group.isRequired && available.isNotEmpty) {
-        _selectedOptions[group.id] = [available.first.id];
-      } else {
-        _selectedOptions[group.id] = [];
-      }
-    }
   }
 
   void incrementQuantity() {
@@ -83,34 +88,64 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
   void toggleOption({
     required String groupId,
     required String optionId,
-    required bool isMultiple,
   }) {
-    ProductOptionGroup? group;
-    for (final g in _product?.options ?? const <ProductOptionGroup>[]) {
-      if (g.id == groupId) {
-        group = g;
-        break;
-      }
-    }
+    final group = _groupById(groupId);
     final value = group == null ? null : _findValue(group, optionId);
     // لا نسمح باختيار قيمة غير متاحة أو غير موجودة في المنتج
-    if (value == null || !value.isAvailable) return;
+    if (group == null || value == null || !value.isAvailable) return;
 
-    if (!_selectedOptions.containsKey(groupId)) {
-      _selectedOptions[groupId] = [];
-    }
+    final current = List<String>.from(_selectedOptions[groupId] ?? const []);
+    final alreadySelected = current.contains(optionId);
 
-    if (isMultiple) {
-      if (_selectedOptions[groupId]!.contains(optionId)) {
-        _selectedOptions[groupId]!.remove(optionId);
+    if (group.effectiveMax <= 1) {
+      if (alreadySelected) {
+        // Optional single choice can be cleared. A required one stays selected.
+        if (group.effectiveMin == 0) {
+          _selectedOptions[groupId] = [];
+        }
       } else {
-        _selectedOptions[groupId]!.add(optionId);
+        _selectedOptions[groupId] = [optionId];
       }
-    } else {
-      _selectedOptions[groupId] = [optionId];
+    } else if (alreadySelected) {
+      current.remove(optionId);
+      _selectedOptions[groupId] = current;
+    } else if (current.length < group.effectiveMax) {
+      current.add(optionId);
+      _selectedOptions[groupId] = current;
     }
 
     _emitUpdatedState();
+  }
+
+  /// Required groups that still need a selection. Empty when the cart can accept the product.
+  List<ProductOptionGroup> missingRequiredGroups() {
+    final product = _product;
+    if (product == null) return const [];
+    return product.options.where((group) {
+      return _selectedCount(group) < group.effectiveMin;
+    }).toList();
+  }
+
+  void revealOptionErrors() {
+    _showOptionErrors = true;
+    _emitUpdatedState();
+  }
+
+  ProductOptionGroup? _groupById(String groupId) {
+    for (final group in _product?.options ?? const <ProductOptionGroup>[]) {
+      if (group.id == groupId) return group;
+    }
+    return null;
+  }
+
+  int _selectedCount(ProductOptionGroup group) {
+    final selectedIds = _selectedOptions[group.id] ?? const <String>[];
+    var count = 0;
+    for (final id in selectedIds) {
+      final value = _findValue(group, id);
+      if (value != null && value.isAvailable) count++;
+    }
+    return count;
   }
 
   void updateNotes(String notes) {
@@ -147,9 +182,29 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
           .toList();
       if (selectedIds.isEmpty) continue;
 
+      final selectedValues = selectedIds
+          .map((id) => _findValue(group, id))
+          .whereType<OptionValueItem>()
+          .toList();
+      final valueIds = selectedValues
+          .map((value) => int.tryParse(value.id) ?? value.id)
+          .toList();
       optionsJson.add({
         'option_id': int.tryParse(group.id) ?? group.id,
-        'values': selectedIds.map((v) => int.tryParse(v) ?? v).toList(),
+        'name': group.title,
+        'values': valueIds,
+        'price_modifier': selectedValues.fold<double>(
+          0,
+          (sum, value) => sum + value.price,
+        ),
+        'selected': [
+          for (final value in selectedValues)
+            {
+              'id': int.tryParse(value.id) ?? value.id,
+              'name': value.name,
+              'price_modifier': value.price,
+            },
+        ],
       });
     }
 
@@ -166,8 +221,11 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
       product: _product!,
       quantity: _quantity,
       totalPrice: calculateTotalPrice(),
-      selectedOptions: Map.from(_selectedOptions),
+      selectedOptions: _selectedOptions.map(
+        (key, value) => MapEntry(key, List<String>.from(value)),
+      ),
       notes: _notes,
+      showOptionErrors: _showOptionErrors,
     ));
   }
 }

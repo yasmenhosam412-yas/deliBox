@@ -94,6 +94,15 @@ class AppNotification {
     );
   }
 
+  Map<String, dynamic> toForwardMap() => {
+        'id': id,
+        'title': title,
+        'body': body,
+        if (orderId != null) 'order_id': orderId,
+        if (storeId != null) 'store_id': storeId,
+        if (status != null && status!.isNotEmpty) 'status': status,
+      };
+
   bool get isDelivered {
     if (status != null &&
         OrderStatus.parse(status).stage == OrderStage.delivered) {
@@ -133,6 +142,19 @@ class NotificationSocketService {
   StreamSubscription? _authErrSub;
   bool _started = false;
   bool _connecting = false;
+
+  /// Set by the background order-watch isolate so the open app can update.
+  void Function(AppNotification notification)? onNotification;
+
+  /// Reconnects when the watch service is up but the socket never started.
+  Future<void> ensureConnected() => initNotificationSocket();
+
+  /// Applies an event that the background isolate already showed.
+  void deliverFromBackground(Map<String, dynamic> data) {
+    final notification = AppNotification.fromPayload(data);
+    if (notification == null) return;
+    _publish(notification, showSystem: false);
+  }
 
   Future<void> initNotificationSocket() async {
     if (_started || _connecting) return;
@@ -272,14 +294,21 @@ class NotificationSocketService {
       return;
     }
 
+    _publish(notification, showSystem: true);
+    onNotification?.call(notification);
+  }
+
+  void _publish(AppNotification notification, {required bool showSystem}) {
     if (!_controller.isClosed) _controller.add(notification);
-    LocalNotificationService().show(
-      id: notification.id.hashCode & 0x7fffffff,
-      title: notification.title,
-      body: notification.body,
-      orderId: notification.orderId,
-      status: notification.status,
-    );
+    if (showSystem) {
+      LocalNotificationService().show(
+        id: notification.id.hashCode & 0x7fffffff,
+        title: notification.title,
+        body: notification.body,
+        orderId: notification.orderId,
+        status: notification.status,
+      );
+    }
 
     // Delivered place order → open rating screen immediately.
     if (notification.orderId != null && notification.isDelivered) {

@@ -25,3 +25,6 @@
 -keepattributes Signature
 -keepattributes *Annotation*
 -keep class * extends com.google.gson.reflect.TypeToken
+-keepclassmembers,allowobfuscation class * {
+  @com.google.gson.annotations.SerializedName <fields>;
+}

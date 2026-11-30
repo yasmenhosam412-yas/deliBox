@@ -157,6 +157,10 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
     }
 
     final showLoader = state.hasMore && _query.trim().isEmpty;
+    // This route is pushed over the floating bar, so MediaQuery padding is
+    // only the system inset. Keep the last row above that bar.
+    final systemBottom =
+        MediaQueryData.fromView(View.of(context)).padding.bottom;
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -171,7 +175,7 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
           16.w,
           8.h,
           16.w,
-          24.h + MediaQuery.of(context).padding.bottom,
+          24.h + 110.h + systemBottom,
         ),
         physics: const BouncingScrollPhysics(),
         itemCount: filtered.length + (showLoader ? 1 : 0),

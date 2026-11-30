@@ -17,6 +17,7 @@ class ProductDetailsUpdatedState extends ProductDetailsState {
   final double totalPrice;
   final Map<String, List<String>> selectedOptions;
   final String notes;
+  final bool showOptionErrors;
 
   ProductDetailsUpdatedState({
     required this.product,
@@ -24,5 +25,6 @@ class ProductDetailsUpdatedState extends ProductDetailsState {
     required this.totalPrice,
     required this.selectedOptions,
     required this.notes,
+    this.showOptionErrors = false,
   });
 }

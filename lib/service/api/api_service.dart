@@ -22,7 +22,10 @@ abstract class ApiService {
   Future<dynamic> fetchServices(); // 👈 تعديل لتجنب إيرور الـ Cast المباشر
 
   @GET('/services/{serviceId}/stores')
-  Future<dynamic> getStoresByService(@Path('serviceId') serviceId);
+  Future<dynamic> getStoresByService(
+    @Path('serviceId') serviceId, {
+    @Query('page') int page = 1,
+  });
 
   @GET('/services/{serviceId}/stores/{storeId}')
   Future<StoreResponseModel> getStoresCategory(
