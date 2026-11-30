@@ -22,7 +22,7 @@ class HomeScreen extends StatelessWidget {
     if (cubit.selectedAddress != null) return cubit.selectedAddress;
     if (cubit.savedAddresses.isEmpty) return null;
     return cubit.savedAddresses.firstWhere(
-      (a) => a.isDefault,
+          (a) => a.isDefault,
       orElse: () => cubit.savedAddresses.first,
     );
   }
@@ -34,7 +34,7 @@ class HomeScreen extends StatelessWidget {
       body: SafeArea(
         child: BlocBuilder<HomeCubit, HomeState>(
           buildWhen: (previous, current) =>
-              current is HomeServicesLoading ||
+          current is HomeServicesLoading ||
               current is HomeServicesSuccess ||
               current is HomeServicesError,
           builder: (context, state) {
@@ -50,7 +50,9 @@ class HomeScreen extends StatelessWidget {
                 16.w,
                 12.h,
                 16.w,
-                MediaQuery.paddingOf(context).bottom,
+                MediaQuery
+                    .paddingOf(context)
+                    .bottom,
               ),
               itemCount: 1 + (showStatus ? 1 : services.length),
               itemBuilder: (context, index) {
@@ -73,129 +75,127 @@ class HomeScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-              children: [
-                Expanded(
-                  child: BlocBuilder<AddressCubit, AddressState>(
-                    builder: (context, state) {
-                      final cubit = context.read<AddressCubit>();
-                      final active = _displayAddress(cubit);
-                      final displayText = active != null
-                          ? '${active.addressLabel}: ${active.streetDetails}'
-                          : 'اختر عنوان التوصيل';
+          children: [
+            Expanded(
+              child: BlocBuilder<AddressCubit, AddressState>(
+                builder: (context, state) {
+                  final cubit = context.read<AddressCubit>();
+                  final active = _displayAddress(cubit);
+                  final displayText = active != null
+                      ? '${active.addressLabel}: ${active.streetDetails}'
+                      : 'اختر عنوان التوصيل';
 
-                      return Material(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14.r),
-                        child: InkWell(
-                          onTap: () async {
-                            await Navigator.pushNamed(
-                              context,
-                              Routes.address,
-                            );
-                            if (!context.mounted) return;
-                            context.read<AddressCubit>().fetchAddresses();
-                          },
+                  return Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14.r),
+                    child: InkWell(
+                      onTap: () async {
+                        await Navigator.pushNamed(
+                          context,
+                          Routes.address,
+                        );
+                        if (!context.mounted) return;
+                        context.read<AddressCubit>().fetchAddresses();
+                      },
+                      borderRadius: BorderRadius.circular(14.r),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12.w,
+                          vertical: 12.h,
+                        ),
+                        decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(14.r),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 12.w,
-                              vertical: 12.h,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14.r),
-                              border: Border.all(
-                                color: const Color(0xFFE8EEEE),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.location_on_rounded,
-                                  color: Colors.redAccent,
-                                  size: 22,
-                                ),
-                                SizedBox(width: 8.w),
-                                Text(
-                                  'توصيل إلى: ',
-                                  style: getBoldStyle(
-                                    fontSize: 13,
-                                    color: ColorManager.gradientDark,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    displayText,
-                                    style: getRegularStyle(
-                                      fontSize: 12,
-                                      color: ColorManager.subtitleColor,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                _directionalIcon(
-                                  context,
-                                  Icons.chevron_right_rounded,
-                                  size: 22.sp,
-                                  color: Colors.grey,
-                                ),
-                              ],
-                            ),
+                          border: Border.all(
+                            color: const Color(0xFFE8EEEE),
                           ),
                         ),
-                      );
-                    },
-                  ),
-                ),
-                SizedBox(width: 10.w),
-                // Physical top-left in RTL (row end).
-                Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14.r),
-                  child: InkWell(
-                    onTap: () =>
-                        Navigator.pushNamed(context, Routes.notifications),
-                    borderRadius: BorderRadius.circular(14.r),
-                    child: Container(
-                      width: 48.w,
-                      height: 48.w,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14.r),
-                        border: Border.all(color: const Color(0xFFE8EEEE)),
-                      ),
-                      child: Icon(
-                        Icons.notifications_none_rounded,
-                        color: ColorManager.gradientDark,
-                        size: 24.sp,
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on_rounded,
+                              color: Colors.redAccent,
+                              size: 22,
+                            ),
+                            SizedBox(width: 8.w),
+                            Text(
+                              'توصيل إلى: ',
+                              style: getBoldStyle(
+                                fontSize: 13,
+                                color: ColorManager.gradientDark,
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                displayText,
+                                style: getRegularStyle(
+                                  fontSize: 12,
+                                  color: ColorManager.subtitleColor,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            _directionalIcon(
+                              context,
+                              Icons.chevron_right_rounded,
+                              size: 22.sp,
+                              color: Colors.grey,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
+                  );
+                },
+              ),
+            ),
+            SizedBox(width: 10.w),
+            Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14.r),
+              child: InkWell(
+                onTap: () =>
+                    Navigator.pushNamed(context, Routes.notifications),
+                borderRadius: BorderRadius.circular(14.r),
+                child: Container(
+                  width: 48.w,
+                  height: 48.w,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14.r),
+                    border: Border.all(color: const Color(0xFFE8EEEE)),
+                  ),
+                  child: Icon(
+                    Icons.notifications_none_rounded,
+                    color: ColorManager.gradientDark,
+                    size: 24.sp,
                   ),
                 ),
-              ],
-            ),
-            SizedBox(height: 16.h),
-            HomePromoBanner(
-              onOrderTap: () =>
-                  Navigator.pushNamed(context, Routes.hatlyServices),
-            ),
-            SizedBox(height: 22.h),
-            Text(
-              'الخدمات',
-              style: getBoldStyle(
-                fontSize: 18,
-                color: ColorManager.gradientDark,
               ),
             ),
-            SizedBox(height: 4.h),
-            Text(
-              'اختر الخدمة للطلب',
-              style: getRegularStyle(
-                fontSize: 13,
-                color: ColorManager.subtitleColor,
-              ),
-            ),
-            SizedBox(height: 14.h),
+          ],
+        ),
+        SizedBox(height: 16.h),
+        HomePromoBanner(
+          onOrderTap: () => Navigator.pushNamed(context, Routes.customOrder),
+        ),
+        SizedBox(height: 22.h),
+        Text(
+          'الخدمات',
+          style: getBoldStyle(
+            fontSize: 18,
+            color: ColorManager.gradientDark,
+          ),
+        ),
+        SizedBox(height: 4.h),
+        Text(
+          'اختر الخدمة للطلب',
+          style: getRegularStyle(
+            fontSize: 13,
+            color: ColorManager.subtitleColor,
+          ),
+        ),
+        SizedBox(height: 14.h),
       ],
     );
   }
@@ -236,28 +236,31 @@ class HomeScreen extends StatelessWidget {
       badgeText: service.badgeText,
       tagText: service.tagText,
       onTap: () {
+        // إذا كانت الخدمة من نوع "هاتلي"، نفتح صفحة الطلب الخاص
         if (_isHatlyService(service)) {
-          Navigator.pushNamed(context, Routes.hatlyServices);
+          Navigator.pushNamed(context, Routes.customOrder);
           return;
         }
+
+        // توجيه باقي الخدمات إلى شاشة المنتجات الموحدة (UnifiedProductsScreen)
         Navigator.pushNamed(
           context,
-          Routes.restaurantDetails,
+          Routes.categoryProducts,
           arguments: {
-            'categoryTitle': service.title,
-            'serviceId': service.id,
+            'title': service.title,
+            'serviceId': service.id.toString(),
+            'storeId': '0', // قيمة افتراضية لجلب الأقسام التابعة للخدمة أولاً
           },
         );
       },
     );
   }
 
-  Widget _directionalIcon(
-    BuildContext context,
-    IconData icon, {
-    required double size,
-    required Color color,
-  }) {
+  Widget _directionalIcon(BuildContext context,
+      IconData icon, {
+        required double size,
+        required Color color,
+      }) {
     final glyph = Icon(icon, size: size, color: color);
     if (Directionality.of(context) != TextDirection.rtl) return glyph;
     return Transform.flip(flipX: true, child: glyph);

@@ -23,12 +23,12 @@ class HomeAdBanner {
   });
 }
 
-/// Auto-playing ads carousel for the home screen.
+/// البانر الترويجي في الصفحة الرئيسية الذي يدعم التشغيل التلقائي.
 class HomePromoBanner extends StatefulWidget {
   final VoidCallback onOrderTap;
   final List<HomeAdBanner>? ads;
 
-  /// How long each slide stays before advancing.
+  /// المدة الزمنية بين كل إعلان والآخر.
   final Duration autoPlayInterval;
 
   const HomePromoBanner({
@@ -51,18 +51,22 @@ class _HomePromoBannerState extends State<HomePromoBanner> {
     final custom = widget.ads;
     if (custom != null && custom.isNotEmpty) return custom;
     return [
+      // تم ربط هذا الإعلان بـ Custom Order (هاتلي)
       HomeAdBanner(
         title: 'أي حاجة في بالك؟ صورها وجيبهالك',
         subtitle: 'مشوار مستعجل أو طلب من أي مكان — مناديبنا جاهزون.',
-        onTap: widget.onOrderTap,
+        ctaLabel: 'اطلب الآن',
+        onTap: widget.onOrderTap, // الربط المباشر مع صفحة الطلب الخاص
       ),
       const HomeAdBanner(
         title: 'توصيل سريع لباب بيتك',
         subtitle: 'اطلب من مطاعمك ومتاجرك المفضلة في دقائق.',
+        ctaLabel: 'اطلب الآن',
       ),
       const HomeAdBanner(
         title: 'عروض يومية على طلبك',
         subtitle: 'تابع الخصومات الحصرية داخل التطبيق.',
+        ctaLabel: 'اطلب الآن',
       ),
     ];
   }
@@ -121,10 +125,11 @@ class _HomePromoBannerState extends State<HomePromoBanner> {
             controller: _pageController,
             itemCount: ads.length,
             onPageChanged: (i) => setState(() => _index = i),
-            itemBuilder: (context, i) => _AdSlide(
-              ad: ads[i],
-              fallbackTap: widget.onOrderTap,
-            ),
+            itemBuilder: (context, i) =>
+                _AdSlide(
+                  ad: ads[i],
+                  fallbackTap: widget.onOrderTap,
+                ),
           ),
         ),
         if (ads.length > 1) ...[
@@ -174,14 +179,14 @@ class _AdSlide extends StatelessWidget {
             gradient: hasImage
                 ? null
                 : const LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [
-                      ColorManager.gradientDark,
-                      ColorManager.primaryGreen,
-                      ColorManager.gradientLight,
-                    ],
-                  ),
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [
+                ColorManager.gradientDark,
+                ColorManager.primaryGreen,
+                ColorManager.gradientLight,
+              ],
+            ),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20.r),
@@ -193,30 +198,32 @@ class _AdSlide extends StatelessWidget {
                     imageUrl: ad.imageUrl!,
                     fit: BoxFit.cover,
                     memCacheWidth: 900,
-                    placeholder: (_, _) => Container(
-                      color: ColorManager.gradientDark,
-                      alignment: Alignment.center,
-                      child: const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+                    placeholder: (_, _) =>
+                        Container(
+                          color: ColorManager.gradientDark,
+                          alignment: Alignment.center,
+                          child: const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    errorWidget: (_, _, _) => Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topRight,
-                          end: Alignment.bottomLeft,
-                          colors: [
-                            ColorManager.gradientDark,
-                            ColorManager.primaryGreen,
-                          ],
+                    errorWidget: (_, _, _) =>
+                        Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topRight,
+                              end: Alignment.bottomLeft,
+                              colors: [
+                                ColorManager.gradientDark,
+                                ColorManager.primaryGreen,
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
                   ),
                 if (hasImage)
                   DecoratedBox(
@@ -225,8 +232,8 @@ class _AdSlide extends StatelessWidget {
                         begin: Alignment.centerRight,
                         end: Alignment.centerLeft,
                         colors: [
-                          Colors.black.withValues(alpha: 0.65),
-                          Colors.black.withValues(alpha: 0.15),
+                          Colors.black.withOpacity(0.65),
+                          Colors.black.withOpacity(0.15),
                         ],
                       ),
                     ),
@@ -252,7 +259,7 @@ class _AdSlide extends StatelessWidget {
                         ad.subtitle,
                         style: getRegularStyle(
                           fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.9),
+                          color: Colors.white.withOpacity(0.9),
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
