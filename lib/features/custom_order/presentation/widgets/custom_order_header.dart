@@ -5,7 +5,9 @@ import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
 
 class CustomOrderHeader extends StatelessWidget {
-  const CustomOrderHeader({super.key});
+  final String? title;
+
+  const CustomOrderHeader({super.key, this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +40,13 @@ class CustomOrderHeader extends StatelessWidget {
               child: Text("DeliBox", style: getBoldStyle(fontSize: 12, color: ColorManager.primaryGreen)),
             ),
             SizedBox(height: 4.h),
-            Text("طلب خاص (هاتلي)", style: getBoldStyle(fontSize: 22, color: ColorManager.gradientDark)),
+            Text(
+              (title == null || title!.trim().isEmpty)
+                  ? "طلب خاص (هاتلي)"
+                  : title!.trim(),
+              style: getBoldStyle(fontSize: 22, color: ColorManager.gradientDark),
+              textAlign: TextAlign.center,
+            ),
             Text("اطلب أي شيء من أي مكان نوصله لبابك", style: getRegularStyle(fontSize: 13, color: Colors.grey)),
           ],
         ),

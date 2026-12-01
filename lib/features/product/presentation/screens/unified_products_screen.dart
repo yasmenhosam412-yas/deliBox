@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/network/api_handler.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/error_widget.dart';
@@ -72,13 +73,17 @@ class _ProductsViewState extends State<_ProductsView> {
   /// دالة البحث التي تتصل بالسيرفر مباشرة
   void _onSearchChanged(String query) {
     if (_debounce?.isActive ?? false) _debounce?.cancel();
+    setState(() {});
+    if (query.trim().isEmpty) {
+      context.read<ProductCubit>().searchProducts(query: '');
+      return;
+    }
 
     _debounce = Timer(const Duration(milliseconds: 600), () {
       if (mounted) {
-        context.read<ProductCubit>().searchProducts(query : query);
+        context.read<ProductCubit>().searchProducts(query: query);
       }
     });
-    setState(() {});
   }
 
   Future<void> _onAddTap(BuildContext context, ProductItemModel item) async {
@@ -128,12 +133,12 @@ class _ProductsViewState extends State<_ProductsView> {
             behavior: SnackBarBehavior.floating,
           ),
         );
-    } catch (_) {
+    } catch (error) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('عذراً، تعذر إضافة المنتج للسلة'),
+          SnackBar(
+            content: Text(ApiExceptionHandler.getErrorMessage(error)),
             backgroundColor: ColorManager.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -261,12 +266,19 @@ class _ProductsViewState extends State<_ProductsView> {
           serviceId: widget.serviceId,
           storeId: widget.storeId,
           onFavoriteTap: () {
-            context.read<FavoriteCubit>().toggleFavorite(
-              item,
-              serviceId: widget.serviceId,
-              storeId: widget.storeId,
-            );
-            setState(() {}); // لتحديث لون القلب في البطاقة فوراً
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(
+                    item.isFavorite
+                        ? 'تمت الإضافة للمفضلة'
+                        : 'تم الحذف من المفضلة',
+                  ),
+                  duration: const Duration(milliseconds: 600),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
           },
           onAddTap: () => _onAddTap(context, item),
         );

@@ -1,7 +1,6 @@
 import 'package:delibox/core/network/api_handler.dart';
 import 'package:delibox/core/network/dio_client.dart';
 import 'package:delibox/features/product/logic/product_state.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../service/api/api_service.dart';
@@ -17,6 +16,7 @@ class ProductCubit extends Cubit<ProductState> {
   String? _serviceId;
   String? _storeId;
   int? _categoryId; // لتتبع القسم الحالي عند التمرير
+  String? _categoryName;
   List<StoreCategoryModel> _categories = [];
 
   // متغيرات الترقيم (Pagination)
@@ -75,6 +75,7 @@ class ProductCubit extends Cubit<ProductState> {
     _serviceId = serviceId;
     _storeId = storeId;
     _categoryId = categoryId;
+    _categoryName = categoryName;
     _currentPage = 1; // إعادة التعيين للصفحة الأولى
 
     emit(ProductLoadingState());
@@ -160,7 +161,17 @@ class ProductCubit extends Cubit<ProductState> {
     if (serviceId == null || storeId == null) return;
 
     if (query.trim().isEmpty) {
-      fetchProducts(serviceId: serviceId, storeId: storeId);
+      final categoryId = _categoryId;
+      if (categoryId != null) {
+        await fetchProductsByCategory(
+          serviceId: serviceId,
+          storeId: storeId,
+          categoryId: categoryId,
+          categoryName: _categoryName,
+        );
+        return;
+      }
+      await _showAllProducts(serviceId, storeId);
       return;
     }
 
@@ -170,11 +181,9 @@ class ProductCubit extends Cubit<ProductState> {
       final response = await _apiService.searchProducts(
         serviceId,
         storeId,
-        {
-          "query": query,
-          "page": page,
-          "per_page": perPage,
-        },
+        query: query,
+        page: page,
+        perPage: perPage,
       );
 
       final products = parseProductList(response);
@@ -202,6 +211,22 @@ class ProductCubit extends Cubit<ProductState> {
       categoryId: category.id,
       categoryName: category.name,
     );
+  }
+
+  Future<void> _showAllProducts(String serviceId, String storeId) async {
+    emit(ProductLoadingState());
+    try {
+      final products = await _loadAllProducts(serviceId, storeId);
+      emit(ProductsLoadedState(
+        allProducts: List.unmodifiable(products),
+        products: products,
+        categories: List.unmodifiable(_categories),
+        selectedCategoryId: null,
+        selectedCategoryName: null,
+      ));
+    } catch (e) {
+      emit(ProductErrorState(message: ApiExceptionHandler.getErrorMessage(e)));
+    }
   }
 
   Future<List<ProductItemModel>> _loadAllProducts(String serviceId, String storeId) async {

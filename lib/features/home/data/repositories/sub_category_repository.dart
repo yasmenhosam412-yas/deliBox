@@ -26,7 +26,10 @@ class SubCategoryRepository {
     int page = 1,
   }) async {
     final response = await _apiService.getStoresByService(serviceId, page: page);
+    return _parseStoresPage(response, page);
+  }
 
+  StoresPage _parseStoresPage(dynamic response, int page) {
     dynamic storesData = response;
     Map<String, dynamic>? root;
     if (response is Map) {

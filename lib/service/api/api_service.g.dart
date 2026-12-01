@@ -658,16 +658,21 @@ class _ApiService implements ApiService {
   @override
   Future<dynamic> searchProducts(
     String serviceId,
-    String storeId,
-    Map<String, dynamic> body,
-  ) async {
+    String storeId, {
+    required String query,
+    int page = 1,
+    int perPage = 15,
+  }) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'query': query,
+      r'page': page,
+      r'per_page': perPage,
+    };
     final _headers = <String, dynamic>{};
-    final _data = <String, dynamic>{};
-    _data.addAll(body);
+    const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<dynamic>(
-      Options(method: 'POST', headers: _headers, extra: _extra)
+      Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
             '/services/${serviceId}/stores/${storeId}/products/search',

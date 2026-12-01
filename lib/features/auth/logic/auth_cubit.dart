@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../service/order_alerts_service.dart';
 import '../../../service/socket_service.dart';
 import 'auth_state.dart';
 
@@ -89,6 +90,7 @@ class AuthCubit extends Cubit<AuthState> {
         // Fresh token → drop any old socket and subscribe again.
         await NotificationSocketService().disconnect();
         await NotificationSocketService().initNotificationSocket();
+        await OrderAlerts.start();
 
         emit(OtpVerified());
       } else {
@@ -109,6 +111,7 @@ class AuthCubit extends Cubit<AuthState> {
     userToken = null;
     phoneController.clear();
     await NotificationSocketService().disconnect();
+    await OrderAlerts.stop();
     if (!isClosed) emit(AuthInitial());
   }
 

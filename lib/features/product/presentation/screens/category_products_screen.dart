@@ -7,7 +7,6 @@ import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../favorite/logic/favorite_cubit.dart'; // استيراد المفضلة
-import '../../data/models/product_item_model.dart';
 import '../../logic/product_cubit.dart';
 import '../../logic/product_state.dart';
 import '../widgets/product_grid_card.dart';
@@ -78,13 +77,16 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
   // دالة البحث عبر السيرفر مع تأخير (Debounce)
   void _onSearchChanged(String query) {
     if (_debounce?.isActive ?? false) _debounce?.cancel();
+    setState(() {});
+    if (query.trim().isEmpty) {
+      context.read<ProductCubit>().searchProducts(query: '');
+      return;
+    }
     _debounce = Timer(const Duration(milliseconds: 600), () {
       if (mounted) {
-        // استدعاء دالة البحث من السيرفر (تأكد من تمرير query بالاسم)
         context.read<ProductCubit>().searchProducts(query: query);
       }
     });
-    setState(() {}); // لتحديث أيقونة الـ X
   }
 
   @override
@@ -161,7 +163,8 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
       );
     }
 
-    final showLoader = state.hasMore && _query.trim().isEmpty;
+    final showLoader =
+        state.hasMore && _searchController.text.trim().isEmpty;
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -176,7 +179,9 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
           16.w,
           8.h,
           16.w,
-          24.h + MediaQuery.of(context).padding.bottom,
+          // This screen is pushed over the floating nav, which does not
+          // resize the route, so the last row needs the bar's height.
+          24.h + 110.h + MediaQuery.paddingOf(context).bottom,
         ),
         physics: const BouncingScrollPhysics(),
         itemCount: products.length + (showLoader ? 1 : 0),
@@ -206,14 +211,6 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
             showAddButton: true,
             // تفعيل زر الإضافة إذا كنت تريد ذلك
             onFavoriteTap: () {
-              // تنفيذ عملية الإضافة/الحذف فعلياً في الكيوبيت
-              favoriteCubit.toggleFavorite(
-                item,
-                serviceId: widget.serviceId,
-                storeId: widget.storeId,
-              );
-              setState(() {}); // تحديث محلي لتغيير لون القلب فوراً
-
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
                 ..showSnackBar(
@@ -258,17 +255,7 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
               color: Colors.grey.shade500,
               size: 20.sp,
             ),
-            onPressed: () {
-              _searchController.clear();
-              // العودة لمنتجات القسم الأصلية عند مسح البحث
-              context.read<ProductCubit>().fetchProductsByCategory(
-                serviceId: widget.serviceId,
-                storeId: widget.storeId,
-                categoryId: widget.categoryId,
-                categoryName: widget.categoryName,
-              );
-              setState(() {});
-            },
+            onPressed: _searchController.clear,
           ),
           filled: true,
           fillColor: const Color(0xFFF4F7F5),

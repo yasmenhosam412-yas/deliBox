@@ -22,7 +22,7 @@ class HomeScreen extends StatelessWidget {
     if (cubit.selectedAddress != null) return cubit.selectedAddress;
     if (cubit.savedAddresses.isEmpty) return null;
     return cubit.savedAddresses.firstWhere(
-          (a) => a.isDefault,
+      (a) => a.isDefault,
       orElse: () => cubit.savedAddresses.first,
     );
   }
@@ -34,7 +34,7 @@ class HomeScreen extends StatelessWidget {
       body: SafeArea(
         child: BlocBuilder<HomeCubit, HomeState>(
           buildWhen: (previous, current) =>
-          current is HomeServicesLoading ||
+              current is HomeServicesLoading ||
               current is HomeServicesSuccess ||
               current is HomeServicesError,
           builder: (context, state) {
@@ -50,9 +50,7 @@ class HomeScreen extends StatelessWidget {
                 16.w,
                 12.h,
                 16.w,
-                MediaQuery
-                    .paddingOf(context)
-                    .bottom,
+                MediaQuery.paddingOf(context).bottom,
               ),
               itemCount: 1 + (showStatus ? 1 : services.length),
               itemBuilder: (context, index) {
@@ -90,10 +88,7 @@ class HomeScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(14.r),
                     child: InkWell(
                       onTap: () async {
-                        await Navigator.pushNamed(
-                          context,
-                          Routes.address,
-                        );
+                        await Navigator.pushNamed(context, Routes.address);
                         if (!context.mounted) return;
                         context.read<AddressCubit>().fetchAddresses();
                       },
@@ -105,9 +100,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(14.r),
-                          border: Border.all(
-                            color: const Color(0xFFE8EEEE),
-                          ),
+                          border: Border.all(color: const Color(0xFFE8EEEE)),
                         ),
                         child: Row(
                           children: [
@@ -154,8 +147,7 @@ class HomeScreen extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(14.r),
               child: InkWell(
-                onTap: () =>
-                    Navigator.pushNamed(context, Routes.notifications),
+                onTap: () => Navigator.pushNamed(context, Routes.notifications),
                 borderRadius: BorderRadius.circular(14.r),
                 child: Container(
                   width: 48.w,
@@ -176,16 +168,11 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         SizedBox(height: 16.h),
-        HomePromoBanner(
-          onOrderTap: () => Navigator.pushNamed(context, Routes.customOrder),
-        ),
+        const HomePromoBanner(),
         SizedBox(height: 22.h),
         Text(
           'الخدمات',
-          style: getBoldStyle(
-            fontSize: 18,
-            color: ColorManager.gradientDark,
-          ),
+          style: getBoldStyle(fontSize: 18, color: ColorManager.gradientDark),
         ),
         SizedBox(height: 4.h),
         Text(
@@ -236,31 +223,29 @@ class HomeScreen extends StatelessWidget {
       badgeText: service.badgeText,
       tagText: service.tagText,
       onTap: () {
-        // إذا كانت الخدمة من نوع "هاتلي"، نفتح صفحة الطلب الخاص
         if (_isHatlyService(service)) {
-          Navigator.pushNamed(context, Routes.customOrder);
+          Navigator.pushNamed(context, Routes.hatlyServices);
           return;
         }
 
-        // توجيه باقي الخدمات إلى شاشة المنتجات الموحدة (UnifiedProductsScreen)
         Navigator.pushNamed(
           context,
-          Routes.categoryProducts,
+          Routes.restaurantDetails,
           arguments: {
-            'title': service.title,
+            'categoryTitle': service.title,
             'serviceId': service.id.toString(),
-            'storeId': '0', // قيمة افتراضية لجلب الأقسام التابعة للخدمة أولاً
           },
         );
       },
     );
   }
 
-  Widget _directionalIcon(BuildContext context,
-      IconData icon, {
-        required double size,
-        required Color color,
-      }) {
+  Widget _directionalIcon(
+    BuildContext context,
+    IconData icon, {
+    required double size,
+    required Color color,
+  }) {
     final glyph = Icon(icon, size: size, color: color);
     if (Directionality.of(context) != TextDirection.rtl) return glyph;
     return Transform.flip(flipX: true, child: glyph);
@@ -271,9 +256,11 @@ class HomeScreen extends StatelessWidget {
     final title = service.title.trim().toLowerCase();
     return type.contains('hatly') ||
         type.contains('hatley') ||
+        type.contains('custom_order') ||
         type.contains('custom') ||
         title.contains('هاتلي') ||
         title.contains('hatly') ||
+        title.contains('custom_order') ||
         title.contains('hatley');
   }
 }

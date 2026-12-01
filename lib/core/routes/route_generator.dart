@@ -66,7 +66,7 @@ class RouteGenerator {
 
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) =>
+          builder: (context) =>
               MultiBlocProvider(
                 providers: [
                   BlocProvider(
@@ -79,7 +79,9 @@ class RouteGenerator {
                     ProfileCubit(ProfileRepository(ApiService(DioClient().dio)))
                       ..getProfileData(),
               ),
-              BlocProvider(create: (context) => FavoriteCubit()),
+              BlocProvider<FavoriteCubit>.value(
+                value: context.read<FavoriteCubit>(),
+              ),
               BlocProvider<AddressCubit>.value(
                 value: passedAddressCubit ?? (AddressCubit()..fetchAddresses()),
               ),
@@ -315,12 +317,17 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => const WalletScreen());
 
       case Routes.customOrder:
+        final customArgs = settings.arguments;
+        final serviceTitle = customArgs is Map
+            ? (customArgs['title'] ?? customArgs['serviceTitle'])?.toString()
+            : customArgs is String
+                ? customArgs
+                : null;
         return MaterialPageRoute(
-          builder: (_) =>
-              BlocProvider(
-                create: (context) => CustomOrderCubit(),
-                child: const CustomOrderScreen(),
-              ),
+          builder: (_) => BlocProvider(
+            create: (context) => CustomOrderCubit(serviceTitle: serviceTitle),
+            child: const CustomOrderScreen(),
+          ),
         );
 
       case Routes.rate:

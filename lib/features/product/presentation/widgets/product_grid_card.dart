@@ -40,16 +40,12 @@ class ProductGridCard extends StatelessWidget {
     final available = product.isAvailable;
     final hasDiscount =
         product.discountPrice != null && product.discountPrice! > 0;
-    final basePrice =
-        hasDiscount ? product.discountPrice! : product.basePrice;
-    final defaultExtra = product.defaultOptionsPrice;
+    final basePrice = hasDiscount ? product.discountPrice! : product.basePrice;
+    final displayPrice = product.unitPriceFor(product.defaultRequiredSelection);
     final pricedFromOptions =
-        defaultExtra <= 0 && basePrice <= 0 && product.lowestOptionPrice > 0;
-    final displayPrice = basePrice +
-        (defaultExtra > 0
-            ? defaultExtra
-            : (pricedFromOptions ? product.lowestOptionPrice : 0));
-    final radius = compact ? 12.r : 16.r;
+        displayPrice <= 0 && basePrice <= 0 && product.lowestOptionPrice > 0;
+    final radius = compact ? 14.r : 18.r;
+    final showAdd = showAddButton && onAddTap != null;
 
     return Material(
       color: Colors.transparent,
@@ -71,12 +67,12 @@ class ProductGridCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: const Color(0xFFE8EEEE)),
+            border: Border.all(color: const Color(0xFFE6EEEA)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
+                color: const Color(0xFF1B4332).withValues(alpha: 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
@@ -84,7 +80,6 @@ class ProductGridCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                flex: 6,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -92,66 +87,25 @@ class ProductGridCard extends StatelessWidget {
                       borderRadius: BorderRadius.vertical(
                         top: Radius.circular(radius),
                       ),
-                      child: ColorFiltered(
-                        colorFilter: available
-                            ? const ColorFilter.mode(
-                                Colors.transparent,
-                                BlendMode.dst,
-                              )
-                            : const ColorFilter.mode(
-                                Colors.grey,
-                                BlendMode.saturation,
-                              ),
-                        child: _ProductImage(url: product.imageUrl),
+                      child: ColoredBox(
+                        color: const Color(0xFFF3F6F4),
+                        child: ColorFiltered(
+                          colorFilter: available
+                              ? const ColorFilter.mode(
+                                  Colors.transparent,
+                                  BlendMode.dst,
+                                )
+                              : const ColorFilter.mode(
+                                  Colors.grey,
+                                  BlendMode.saturation,
+                                ),
+                          child: _ProductImage(url: product.imageUrl),
+                        ),
                       ),
                     ),
-                    if (product.isBestSeller)
-                      Positioned(
-                        top: 8.h,
-                        left: 8.w,
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 8.w,
-                            vertical: 4.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFEBE3),
-                            borderRadius: BorderRadius.circular(8.r),
-                          ),
-                          child: Text(
-                            'الأكثر مبيعاً',
-                            style: getBoldStyle(
-                              fontSize: 10,
-                              color: const Color(0xFFE65100),
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (!available)
-                      Positioned(
-                        top: 8.h,
-                        left: 8.w,
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 8.w,
-                            vertical: 4.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: ColorManager.error,
-                            borderRadius: BorderRadius.circular(8.r),
-                          ),
-                          child: Text(
-                            'غير متاح',
-                            style: getBoldStyle(
-                              fontSize: 10,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    Positioned(
-                      top: compact ? 6.h : 8.h,
-                      right: compact ? 6.w : 8.w,
+                    PositionedDirectional(
+                      top: compact ? 8.h : 10.h,
+                      start: compact ? 8.w : 10.w,
                       child: _FavoriteButton(
                         product: product,
                         serviceId: serviceId,
@@ -160,84 +114,153 @@ class ProductGridCard extends StatelessWidget {
                         compact: compact,
                       ),
                     ),
-                    if (showAddButton && onAddTap != null)
-                      Positioned(
-                        bottom: 8.h,
-                        right: 8.w,
-                        child: _AddButton(
-                          enabled: available,
-                          onTap: onAddTap!,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 4,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    compact ? 8.w : 10.w,
-                    compact ? 6.h : 8.h,
-                    compact ? 8.w : 10.w,
-                    compact ? 8.h : 10.h,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        product.name,
-                        style: getBoldStyle(
-                          fontSize: compact ? 12 : 13,
-                          color: ColorManager.titleColor,
-                        ),
-                        maxLines: compact ? 1 : 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (!compact && product.quantity.isNotEmpty) ...[
-                        SizedBox(height: 2.h),
-                        Text(
-                          product.quantity,
-                          style: getRegularStyle(
-                            fontSize: 11,
-                            color: ColorManager.subtitleColor,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                      const Spacer(),
-                      Row(
+                    PositionedDirectional(
+                      top: compact ? 8.h : 10.h,
+                      end: compact ? 8.w : 10.w,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(
-                            pricedFromOptions
-                                ? 'من ${_formatPrice(displayPrice)} ج.م'
-                                : '${_formatPrice(displayPrice)} ج.م',
-                            style: getBoldStyle(
-                              fontSize: compact ? 12 : 14,
-                              color: ColorManager.gradientDark,
+                          if (product.isBestSeller)
+                            const _Badge(
+                              label: 'الأكثر مبيعاً',
+                              background: Color(0xFFFFF4EC),
+                              foreground: Color(0xFFC2410C),
                             ),
-                          ),
-                          if (hasDiscount) ...[
-                            SizedBox(width: 6.w),
-                            Text(
-                              '${_formatPrice(product.basePrice)} ج.م',
-                              style: getRegularStyle(
-                                fontSize: 11,
-                                color: Colors.grey,
-                              ).copyWith(
-                                decoration: TextDecoration.lineThrough,
-                              ),
+                          if (!available) ...[
+                            if (product.isBestSeller) SizedBox(height: 6.h),
+                            const _Badge(
+                              label: 'غير متاح',
+                              background: ColorManager.error,
+                              foreground: Colors.white,
                             ),
                           ],
                         ],
                       ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  compact ? 8.w : 12.w,
+                  compact ? 8.h : 10.h,
+                  compact ? 8.w : 12.w,
+                  compact ? 8.h : 12.h,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      product.name,
+                      style: getBoldStyle(
+                        fontSize: compact ? 12 : 14,
+                        color: ColorManager.titleColor,
+                      ),
+                      maxLines: compact ? 1 : 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (!compact && product.quantity.isNotEmpty) ...[
+                      SizedBox(height: 3.h),
+                      Text(
+                        product.quantity,
+                        style: getRegularStyle(
+                          fontSize: 11,
+                          color: ColorManager.subtitleColor,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ],
-                  ),
+                    SizedBox(height: compact ? 6.h : 8.h),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: product.priceDependsOnChoice
+                              ? Text(
+                                  ProductItemModel.choicePriceLabel,
+                                  style: getMediumStyle(
+                                    fontSize: compact ? 11 : 12,
+                                    color: ColorManager.primaryGreen,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      pricedFromOptions
+                                          ? 'من ${_formatPrice(displayPrice)} ج.م'
+                                          : '${_formatPrice(displayPrice)} ج.م',
+                                      style: getBoldStyle(
+                                        fontSize: compact ? 13 : 15,
+                                        color: ColorManager.gradientDark,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    if (hasDiscount)
+                                      Text(
+                                        '${_formatPrice(product.basePrice)} ج.م',
+                                        style: getRegularStyle(
+                                          fontSize: 11,
+                                          color: ColorManager.subtitleColor,
+                                        ).copyWith(
+                                          decoration:
+                                              TextDecoration.lineThrough,
+                                          decorationColor:
+                                              ColorManager.subtitleColor,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                  ],
+                                ),
+                        ),
+                        if (showAdd) ...[
+                          SizedBox(width: 8.w),
+                          _AddButton(
+                            enabled: available,
+                            compact: compact,
+                            onTap: onAddTap!,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  final String label;
+  final Color background;
+  final Color foreground;
+
+  const _Badge({
+    required this.label,
+    required this.background,
+    required this.foreground,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(20.r),
+      ),
+      child: Text(
+        label,
+        style: getBoldStyle(fontSize: 10, color: foreground),
       ),
     );
   }
@@ -257,14 +280,12 @@ class _ProductImage extends StatelessWidget {
     return CachedNetworkImage(
       imageUrl: url,
       fit: BoxFit.cover,
-      memCacheWidth: 400,
-      fadeInDuration: const Duration(milliseconds: 200),
-      placeholder: (_, _) => Container(
-        color: const Color(0xFFF4F7F5),
-        alignment: Alignment.center,
-        child: const SizedBox(
-          width: 20,
-          height: 20,
+      memCacheWidth: 480,
+      fadeInDuration: const Duration(milliseconds: 180),
+      placeholder: (_, _) => const Center(
+        child: SizedBox(
+          width: 18,
+          height: 18,
           child: CircularProgressIndicator(
             strokeWidth: 2,
             color: ColorManager.gradientLight,
@@ -298,27 +319,40 @@ class _FavoriteButton extends StatelessWidget {
       builder: (context, state) {
         final isFav =
             context.read<FavoriteCubit>().isProductFavorite(product.id);
+        final size = compact ? 28.w : 32.w;
 
-        return Material(
-          color: Colors.white.withValues(alpha: 0.95),
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () {
-              context.read<FavoriteCubit>().toggleFavorite(
-                    product,
-                    serviceId: serviceId,
-                    storeId: storeId,
-                  );
-              onFavoriteTap();
-            },
-            child: SizedBox(
-              width: compact ? 26.w : 32.w,
-              height: compact ? 26.w : 32.w,
-              child: Icon(
-                isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                color: isFav ? Colors.redAccent : Colors.grey,
-                size: compact ? 14.sp : 16.sp,
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.white,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () {
+                context.read<FavoriteCubit>().toggleFavorite(
+                      product,
+                      serviceId: serviceId,
+                      storeId: storeId,
+                    );
+                onFavoriteTap();
+              },
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: Icon(
+                  isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  color: isFav ? const Color(0xFFE11D48) : const Color(0xFF8A9690),
+                  size: compact ? 15.sp : 17.sp,
+                ),
               ),
             ),
           ),
@@ -330,27 +364,32 @@ class _FavoriteButton extends StatelessWidget {
 
 class _AddButton extends StatelessWidget {
   final bool enabled;
+  final bool compact;
   final VoidCallback onTap;
 
-  const _AddButton({required this.enabled, required this.onTap});
+  const _AddButton({
+    required this.enabled,
+    required this.compact,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final size = compact ? 28.w : 32.w;
+
     return Material(
-      color: enabled
-          ? ColorManager.gradientDark
-          : Colors.grey.shade300,
+      color: enabled ? ColorManager.gradientDark : const Color(0xFFE6ECE9),
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: enabled ? onTap : null,
         child: SizedBox(
-          width: 32.w,
-          height: 32.w,
+          width: size,
+          height: size,
           child: Icon(
             Icons.add_rounded,
-            color: enabled ? Colors.white : Colors.grey.shade600,
-            size: 18.sp,
+            color: enabled ? Colors.white : const Color(0xFF8A9690),
+            size: compact ? 16.sp : 18.sp,
           ),
         ),
       ),

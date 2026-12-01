@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -16,9 +15,10 @@ class LocalNotificationService {
   factory LocalNotificationService() => _instance;
   LocalNotificationService._internal();
 
-  /// White status-bar icon. The adaptive launcher mipmap is dropped by
-  /// release resource shrinking and is not a valid notification icon.
-  static const String _icon = '@drawable/ic_stat_notify';
+  /// Drawable entry name. The plugin looks this up as a drawable resource.
+  /// A `@drawable/` prefix makes that lookup miss, and release shrinking
+  /// then drops the icon so the notification never appears.
+  static const String _icon = 'ic_stat_notify';
 
   static const String _channelId = 'order_updates';
   static const String _channelName = 'تحديثات الطلبات';
@@ -120,8 +120,8 @@ class LocalNotificationService {
             priority: Priority.high,
             visibility: NotificationVisibility.public,
             category: AndroidNotificationCategory.status,
-            color: const Color(0xFF1B4332),
-            styleInformation: BigTextStyleInformation(body),
+            playSound: true,
+            enableVibration: true,
           ),
           iOS: const DarwinNotificationDetails(
             presentAlert: true,

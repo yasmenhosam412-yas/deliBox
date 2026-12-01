@@ -29,19 +29,21 @@ abstract class ApiService {
 
   @GET('/services/{serviceId}/stores/{storeId}')
   Future<StoreResponseModel> getStoresCategory(
-      @Path('serviceId') String serviceId,
-      @Path('storeId') String storeId,
-      );
+    @Path('serviceId') String serviceId,
+    @Path('storeId') String storeId,
+  );
 
   @GET('/services/{serviceId}/stores/{storeId}/products')
   Future<dynamic> getProductsByServiceAndStore(
-      @Path('serviceId') String serviceId,
-      @Path('storeId') String storeId,
-      );
+    @Path('serviceId') String serviceId,
+    @Path('storeId') String storeId,
+  );
 
   /// Products of one store category:
   /// GET /services/{serviceId}/stores/{storeId}/categories/{categoryId}/products
-  @GET('/services/{serviceId}/stores/{storeId}/categories/{categoryId}/products')
+  @GET(
+    '/services/{serviceId}/stores/{storeId}/categories/{categoryId}/products',
+  )
   Future<dynamic> getProductsByStoreCategory(
     @Path('serviceId') String serviceId,
     @Path('storeId') String storeId,
@@ -51,10 +53,10 @@ abstract class ApiService {
 
   @GET('/services/{serviceId}/stores/{storeId}/products/{productId}')
   Future<ProductItemModel> getProductDetails(
-      @Path('serviceId') String serviceId,
-      @Path('storeId') String storeId,
-      @Path('productId') String productId,
-      );
+    @Path('serviceId') String serviceId,
+    @Path('storeId') String storeId,
+    @Path('productId') String productId,
+  );
   // --- العناوين ---
   @POST('/addresses')
   Future<dynamic> addAddress(@Body() Map<String, dynamic> body);
@@ -67,9 +69,9 @@ abstract class ApiService {
 
   @PUT('/addresses/{addressId}')
   Future<dynamic> updateAddress(
-      @Path('addressId') int addressId,
-      @Body() Map<String, dynamic> body,
-      );
+    @Path('addressId') int addressId,
+    @Body() Map<String, dynamic> body,
+  );
 
   @DELETE('/addresses/{addressId}')
   Future<dynamic> deleteAddress(@Path('addressId') int addressId);
@@ -86,8 +88,8 @@ abstract class ApiService {
 
   @PATCH('/notifications/{notificationId}/read')
   Future<dynamic> markNotificationAsRead(
-      @Path('notificationId') int notificationId,
-      );
+    @Path('notificationId') int notificationId,
+  );
 
   // --- السلة (Cart) ---
   @GET('/cart')
@@ -116,23 +118,29 @@ abstract class ApiService {
   Future<dynamic> createUploadUrl();
 
   @POST('/custom-orders')
-  Future<dynamic> createCustomOrder({@Body() required Map<String, dynamic> body});
+  Future<dynamic> createCustomOrder({
+    @Body() required Map<String, dynamic> body,
+  });
 
   // --- التقييمات (Ratings) ---
   @POST('/orders/{orderId}/ratings/store')
   Future<dynamic> rateStore(
-      @Path('orderId') int orderId,
-      @Body() Map<String, dynamic> body,
-      );
+    @Path('orderId') int orderId,
+    @Body() Map<String, dynamic> body,
+  );
 
   @POST('/orders/{orderId}/ratings/driver')
   Future<dynamic> rateDriver(
-      @Path('orderId') int orderId,
-      @Body() Map<String, dynamic> body,
-      );
+    @Path('orderId') int orderId,
+    @Body() Map<String, dynamic> body,
+  );
 
-  @POST('/services/{serviceId}/stores/{storeId}/products/search')
-  Future<dynamic> searchProducts(@Path('serviceId') String serviceId,
-      @Path('storeId') String storeId,
-      @Body() Map<String, dynamic> body,);
+  @GET('/services/{serviceId}/stores/{storeId}/products/search')
+  Future<dynamic> searchProducts(
+    @Path('serviceId') String serviceId,
+    @Path('storeId') String storeId, {
+    @Query('query') required String query,
+    @Query('page') int page = 1,
+    @Query('per_page') int perPage = 15,
+  });
 }

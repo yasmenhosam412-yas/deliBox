@@ -121,19 +121,18 @@ class CartCubit extends Cubit<CartState> {
       );
       emit(CartSuccess(cartModel: _withLocalQuantities(response)));
     } catch (e) {
+      final message = ApiExceptionHandler.getErrorMessage(e);
       if (state is CartSuccess) {
         emit(
           (state as CartSuccess).copyWith(
             isUpdating: false,
-            errorMessage: "عذراً، تعذر إضافة المنتج",
+            errorMessage: message,
           ),
         );
       } else {
         emit(
           CartError(
-            e is DioException
-                ? ApiExceptionHandler.getErrorMessage(e)
-                : "تعذر الإضافة للسلة، حاول مرة أخرى",
+            message,
             isNetworkError: _isNetworkError(e),
           ),
         );
@@ -195,16 +194,23 @@ class CartCubit extends Cubit<CartState> {
     return parts.join(',');
   }
 
+  /// Matches a line by option id and selected value ids, ignoring labels and prices.
   String _optionToken(dynamic option) {
-    if (option is Map) {
-      final entries = option.entries.map((entry) {
-        final value = entry.value;
-        return '${entry.key}:${value is Map || value is List ? value.toString() : value}';
-      }).toList()
-        ..sort();
-      return entries.join('&');
+    if (option is! Map) return option.toString();
+    final id = option['option_id'] ?? option['id'] ?? '';
+    final values = option['selected'] ?? option['values'] ?? option['value_ids'];
+    final ids = <String>[];
+    if (values is List) {
+      for (final value in values) {
+        if (value is Map) {
+          ids.add('${value['id'] ?? value['value_id'] ?? ''}');
+        } else {
+          ids.add('$value');
+        }
+      }
     }
-    return option.toString();
+    ids.sort();
+    return '$id:${ids.join('+')}';
   }
 
   /// 3. تحديث الكمية محلياً فقط (بدون أي طلب للسيرفر)
@@ -331,6 +337,9 @@ class CartCubit extends Cubit<CartState> {
     emit(CartSuccess(cartModel: current.cartModel, isUpdating: true));
 
     try {
+      // The stored cart line is what the server prices. Rewrite it as
+      // option_id + value ids before creating the order.
+      await _replaceCartItems(cartItems);
       final result = await _cartRepository.checkoutOrder(
         body: {
           'address_id': addressId,
@@ -356,12 +365,38 @@ class CartCubit extends Cubit<CartState> {
       await fetchCart(silent: true, keepCartOnError: false);
     } catch (e) {
       if (isClosed) return;
-      emit(
-        CartSuccess(
-          cartModel: current.cartModel,
-          isUpdating: false,
-          errorMessage: _checkoutErrorMessage(e),
-        ),
+      _localQuantities.clear();
+      await fetchCart(silent: true);
+      if (isClosed) return;
+      final latest = state;
+      final message = _checkoutErrorMessage(e);
+      if (latest is CartSuccess) {
+        emit(latest.copyWith(isUpdating: false, errorMessage: message));
+      } else {
+        emit(
+          CartSuccess(
+            cartModel: current.cartModel,
+            isUpdating: false,
+            errorMessage: message,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Saves each line again so the server stores `{option_id, values}` and
+  /// can read the option price.
+  Future<void> _replaceCartItems(List<CartItemModel> items) async {
+    for (final item in items) {
+      final options = _checkoutOptions(item.optionsJson);
+      if (item.id > 0) {
+        await _cartRepository.removeItem(item.id.toString());
+      }
+      await _cartRepository.addToCart(
+        productId: item.product.id,
+        quantity: item.quantity,
+        notes: item.notes ?? '',
+        options: options.isEmpty ? null : options,
       );
     }
   }
@@ -400,13 +435,61 @@ class CartCubit extends Cubit<CartState> {
   }
 
   Map<String, dynamic> _orderItemJson(CartItemModel item) {
-    final notes = item.notes;
+    final options = _checkoutOptions(item.optionsJson);
     return {
       'product_id': item.product.id,
       'quantity': item.quantity,
-      if (notes != null && notes.isNotEmpty) 'notes': notes,
-      if (item.optionsJson.isNotEmpty) 'options_json': item.optionsJson,
+      'notes': item.notes ?? '',
+      if (options.isNotEmpty) 'options_json': options,
     };
+  }
+
+  /// Server prices the line from option and value ids only.
+  List<Map<String, dynamic>> _checkoutOptions(List<dynamic> raw) {
+    final options = <Map<String, dynamic>>[];
+    for (final entry in raw) {
+      if (entry is! Map) continue;
+      final map = Map<String, dynamic>.from(entry);
+      final hasValues = map.containsKey('values') || map.containsKey('selected');
+      final optionId = _asInt(
+        map['option_id'] ?? (hasValues ? map['id'] : null),
+      );
+      if (optionId == null) continue;
+      final values = _valueIds(map['values'] ?? map['selected'] ?? map['value']);
+      if (values.isEmpty) continue;
+      options.add({
+        'option_id': optionId,
+        'values': values,
+      });
+    }
+    return options;
+  }
+
+  List<int> _valueIds(dynamic raw) {
+    final ids = <int>[];
+    void add(dynamic value) {
+      if (value is List) {
+        for (final item in value) {
+          add(item);
+        }
+        return;
+      }
+      if (value is Map) {
+        add(value['id'] ?? value['value_id'] ?? value['option_value_id']);
+        return;
+      }
+      final id = _asInt(value);
+      if (id != null && !ids.contains(id)) ids.add(id);
+    }
+
+    add(raw);
+    return ids;
+  }
+
+  int? _asInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '');
   }
 
   String _checkoutErrorMessage(Object e) {

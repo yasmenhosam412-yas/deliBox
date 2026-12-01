@@ -7,6 +7,9 @@ class ProductItemModel {
   final String imageUrl;
   final double basePrice;
   final double? discountPrice;
+
+  /// False when the API sent `base_price: null` (or omitted it).
+  final bool listedPriceProvided;
   final bool isAvailable;
   final bool isActive;
   final bool isBestSeller;
@@ -21,6 +24,10 @@ class ProductItemModel {
   final int? categoryId;
   final String? categoryName;
 
+  /// True when the product must be opened so the buyer can pick options.
+  /// Null on older saved favorites that did not record this.
+  final bool? needsOptions;
+
   ProductItemModel({
     required this.id,
     required this.name,
@@ -28,6 +35,7 @@ class ProductItemModel {
     required this.imageUrl,
     required this.basePrice,
     this.discountPrice,
+    this.listedPriceProvided = true,
     required this.isAvailable,
     required this.isActive,
     this.isBestSeller = false,
@@ -37,9 +45,70 @@ class ProductItemModel {
     this.storeId,
     this.categoryId,
     this.categoryName,
+    this.needsOptions,
   });
 
   double get price => basePrice;
+
+  static const String choicePriceLabel = 'يعتمد علي اختيارك';
+
+  int get selectableOptionCount {
+    var count = 0;
+    for (final group in options) {
+      final available =
+          group.values.where((value) => value.isAvailable).length;
+      count += available > 0 ? available : 1;
+    }
+    return count;
+  }
+
+  bool get priceDependsOnChoice =>
+      !listedPriceProvided || selectableOptionCount > 1;
+
+  /// First available values in each required group.
+  Map<String, List<String>> get defaultRequiredSelection {
+    final selected = <String, List<String>>{};
+    for (final group in options) {
+      if (group.effectiveMin <= 0) continue;
+      final ids = <String>[];
+      for (final value in group.values) {
+        if (!value.isAvailable) continue;
+        ids.add(value.id);
+        if (ids.length >= group.effectiveMin) break;
+      }
+      if (ids.isNotEmpty) selected[group.id] = ids;
+    }
+    return selected;
+  }
+
+  /// A required option's price is the product price. It is not added to the
+  /// listed price or to another required option. Optional options still add.
+  double unitPriceFor(Map<String, List<String>> selectedByGroup) {
+    double? requiredPrice;
+    var optional = 0.0;
+
+    for (final group in options) {
+      final ids = selectedByGroup[group.id] ?? const <String>[];
+      if (ids.isEmpty) continue;
+      final requiredGroup = group.effectiveMin > 0;
+      for (final value in group.values) {
+        if (!ids.contains(value.id)) continue;
+        if (requiredGroup) {
+          if (requiredPrice == null ||
+              (requiredPrice == 0 && value.price > 0)) {
+            requiredPrice = value.price;
+          }
+        } else {
+          optional += value.price;
+        }
+      }
+    }
+
+    final listed = (discountPrice != null && discountPrice! > 0)
+        ? discountPrice!
+        : (listedPriceProvided ? basePrice : 0);
+    return (requiredPrice ?? listed) + optional;
+  }
 
   /// Price of the options selected by default: the first available values
   /// in each required group.
@@ -83,6 +152,7 @@ class ProductItemModel {
       imageUrl: imageUrl,
       basePrice: basePrice,
       discountPrice: discountPrice,
+      listedPriceProvided: listedPriceProvided,
       isAvailable: isAvailable,
       isActive: isActive,
       isBestSeller: isBestSeller,
@@ -92,6 +162,7 @@ class ProductItemModel {
       storeId: storeId ?? this.storeId,
       categoryId: categoryId,
       categoryName: categoryName,
+      needsOptions: options.isNotEmpty || needsOptions == true,
     )..isFavorite = true;
   }
 
@@ -103,7 +174,7 @@ class ProductItemModel {
       'description': description,
       'image_url': imageUrl,
       'image': imageUrl,
-      'base_price': basePrice,
+      'base_price': listedPriceProvided ? basePrice : null,
       'discount_price': discountPrice,
       'is_available': isAvailable,
       'is_active': isActive,
@@ -114,6 +185,7 @@ class ProductItemModel {
       if (storeId != null) 'store_id': storeId,
       if (categoryId != null) 'category_id': categoryId,
       if (categoryName != null) 'category_name': categoryName,
+      'needs_options': needsOptions == true || options.isNotEmpty,
     };
   }
 
@@ -134,13 +206,40 @@ class ProductItemModel {
             ? json['data']
             : json;
 
-    final basePriceVal =
-        double.tryParse(data['base_price']?.toString() ?? '0') ?? 0.0;
+    final rawBase = data['base_price'];
+    final listedPriceProvided = rawBase != null &&
+        rawBase.toString().trim().isNotEmpty &&
+        rawBase.toString().trim().toLowerCase() != 'null';
+    final basePriceVal = listedPriceProvided
+        ? (double.tryParse(rawBase.toString()) ?? 0.0)
+        : 0.0;
 
     final category = data['category'];
     final categoryMap = category is Map
         ? Map<String, dynamic>.from(category)
         : null;
+
+    final rawOptions = data['options'];
+    final parsedOptions = rawOptions is List
+        ? (rawOptions
+            .whereType<Map>()
+            .map((group) => ProductOptionGroup.fromJson(
+                  Map<String, dynamic>.from(group),
+                ))
+            .toList()
+          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)))
+        : <ProductOptionGroup>[];
+
+    final bool? needsOptions;
+    if (data.containsKey('needs_options')) {
+      needsOptions = data['needs_options'] == true;
+    } else if (parsedOptions.isNotEmpty) {
+      needsOptions = true;
+    } else if (rawOptions is List) {
+      needsOptions = false;
+    } else {
+      needsOptions = null;
+    }
 
     final categoryIdRaw =
         data['category_id'] ?? categoryMap?['id'] ?? data['categoryId'];
@@ -155,6 +254,7 @@ class ProductItemModel {
       description: data['description']?.toString() ?? '',
       imageUrl: _readImageUrl(data),
       basePrice: basePriceVal,
+      listedPriceProvided: listedPriceProvided,
       discountPrice: data['discount_price'] != null
           ? double.tryParse(data['discount_price'].toString())
           : null,
@@ -169,15 +269,8 @@ class ProductItemModel {
           ? categoryIdRaw
           : int.tryParse(categoryIdRaw?.toString() ?? ''),
       categoryName: categoryNameRaw?.toString(),
-      options: data['options'] is List
-          ? ((data['options'] as List)
-              .whereType<Map>()
-              .map((group) => ProductOptionGroup.fromJson(
-                    Map<String, dynamic>.from(group),
-                  ))
-              .toList()
-            ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)))
-          : [],
+      needsOptions: needsOptions,
+      options: parsedOptions,
     );
   }
 

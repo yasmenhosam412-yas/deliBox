@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/network/api_handler.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
@@ -127,26 +128,6 @@ class _ProductDetailsBody extends StatelessWidget {
         .trim();
   }
 
-  double _selectedOptionsPrice() {
-    var total = 0.0;
-    for (final group in product.options) {
-      final ids = selectedOptions[group.id] ?? const <String>[];
-      for (final value in group.values) {
-        if (ids.contains(value.id)) total += value.price;
-      }
-    }
-    return total;
-  }
-
-  double _startingOptionPrice() {
-    final prices = product.options
-        .expand((group) => group.values)
-        .where((value) => value.isAvailable && value.price > 0)
-        .map((value) => value.price);
-    if (prices.isEmpty) return 0;
-    return prices.reduce((a, b) => a < b ? a : b);
-  }
-
   Future<void> _addToCart(BuildContext context) async {
     final missing = cubit.missingRequiredGroups();
     if (missing.isNotEmpty) {
@@ -188,12 +169,12 @@ class _ProductDetailsBody extends StatelessWidget {
           ),
         );
       navigator.pop();
-    } catch (_) {
+    } catch (error) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذر إضافة المنتج إلى السلة، يرجى المحاولة لاحقاً'),
+          SnackBar(
+            content: Text(ApiExceptionHandler.getErrorMessage(error)),
             backgroundColor: ColorManager.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -205,15 +186,7 @@ class _ProductDetailsBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasDiscount =
         product.discountPrice != null && product.discountPrice! > 0;
-    final base = hasDiscount ? product.discountPrice! : product.basePrice;
-    final selectedExtra = _selectedOptionsPrice();
-    final hasSelection = product.options.any(
-      (group) => (selectedOptions[group.id] ?? const <String>[]).isNotEmpty,
-    );
-    final displayPrice = hasSelection || base > 0
-        ? base + selectedExtra
-        : _startingOptionPrice();
-    final showStartsFrom = !hasSelection && base <= 0 && displayPrice > 0;
+    final listedPrice = hasDiscount ? product.discountPrice! : product.basePrice;
     final description = _plainText(product.description);
     final discountPercent = hasDiscount && product.basePrice > 0
         ? (((product.basePrice - product.discountPrice!) / product.basePrice) *
@@ -301,26 +274,28 @@ class _ProductDetailsBody extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                showStartsFrom
-                                    ? 'يبدأ من ${_formatPrice(displayPrice)}'
-                                    : _formatPrice(displayPrice),
+                                product.listedPriceProvided
+                                    ? _formatPrice(listedPrice)
+                                    : ProductItemModel.choicePriceLabel,
                                 style: getBoldStyle(
-                                  fontSize: showStartsFrom ? 20 : 26,
+                                  fontSize: product.listedPriceProvided ? 26 : 18,
                                   color: ColorManager.gradientDark,
                                 ),
                               ),
-                              SizedBox(width: 4.w),
-                              Padding(
-                                padding: EdgeInsets.only(bottom: 3.h),
-                                child: Text(
-                                  'ج.م',
-                                  style: getSemiBoldStyle(
-                                    fontSize: 14,
-                                    color: ColorManager.gradientDark,
+                              if (product.listedPriceProvided) ...[
+                                SizedBox(width: 4.w),
+                                Padding(
+                                  padding: EdgeInsets.only(bottom: 3.h),
+                                  child: Text(
+                                    'ج.م',
+                                    style: getSemiBoldStyle(
+                                      fontSize: 14,
+                                      color: ColorManager.gradientDark,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              if (hasDiscount) ...[
+                              ],
+                              if (hasDiscount && product.listedPriceProvided) ...[
                                 SizedBox(width: 10.w),
                                 Padding(
                                   padding: EdgeInsets.only(bottom: 4.h),
@@ -733,6 +708,7 @@ class _OptionGroupSection extends StatelessWidget {
               final canTap = value.isAvailable && (selected || !atMax);
               return _OptionChip(
                 value: value,
+                priceIsFinal: requiredGroup,
                 selected: selected,
                 multiple: group.allowsMultiple,
                 onTap: canTap ? () => onToggle(value.id) : null,
@@ -749,12 +725,14 @@ class _OptionChip extends StatelessWidget {
   final OptionValueItem value;
   final bool selected;
   final bool multiple;
+  final bool priceIsFinal;
   final VoidCallback? onTap;
 
   const _OptionChip({
     required this.value,
     required this.selected,
     required this.multiple,
+    required this.priceIsFinal,
     required this.onTap,
   });
 
@@ -763,7 +741,7 @@ class _OptionChip extends StatelessWidget {
     final price = value.price == value.price.roundToDouble()
         ? value.price.toInt().toString()
         : value.price.toStringAsFixed(2);
-    return ' +$price ج.م';
+    return priceIsFinal ? ' $price ج.م' : ' +$price ج.م';
   }
 
   @override

@@ -75,7 +75,7 @@ class HatlyServicesScreen extends StatelessWidget {
                 title: option.title,
                 subtitle: option.subtitle,
                 icon: option.icon,
-                onTap: () => _navigateToCustomOrder(context),
+                onTap: () => _navigateToCustomOrder(context, option.title),
               ),
             );
           },
@@ -153,7 +153,11 @@ class HatlyServicesScreen extends StatelessWidget {
     );
   }
 
-  void _navigateToCustomOrder(BuildContext context) {
-    Navigator.pushNamed(context, Routes.customOrder);
+  void _navigateToCustomOrder(BuildContext context, String title) {
+    Navigator.pushNamed(
+      context,
+      Routes.customOrder,
+      arguments: {'title': title},
+    );
   }
 }

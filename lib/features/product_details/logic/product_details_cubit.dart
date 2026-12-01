@@ -152,21 +152,11 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
     _notes = notes;
   }
 
+  /// Price shown on the add button. Quantity is chosen beside it and does not
+  /// change this number; only the selected options do.
   double calculateTotalPrice() {
     if (_product == null) return 0.0;
-    double base = _product!.discountPrice ?? _product!.basePrice;
-    double optionsTotal = 0.0;
-
-    for (var group in _product!.options) {
-      final selectedIds = _selectedOptions[group.id] ?? [];
-      for (var val in group.values) {
-        if (selectedIds.contains(val.id)) {
-          optionsTotal += val.price;
-        }
-      }
-    }
-
-    return (base + optionsTotal) * _quantity;
+    return _product!.unitPriceFor(_selectedOptions);
   }
 
   Map<String, dynamic> getCartPayload() {
@@ -182,29 +172,17 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
           .toList();
       if (selectedIds.isEmpty) continue;
 
-      final selectedValues = selectedIds
-          .map((id) => _findValue(group, id))
-          .whereType<OptionValueItem>()
-          .toList();
-      final valueIds = selectedValues
-          .map((value) => int.tryParse(value.id) ?? value.id)
-          .toList();
+      final optionId = int.tryParse(group.id);
+      if (optionId == null) continue;
+      final valueIds = <int>[];
+      for (final id in selectedIds) {
+        final valueId = int.tryParse(id);
+        if (valueId != null) valueIds.add(valueId);
+      }
+      if (valueIds.isEmpty) continue;
       optionsJson.add({
-        'option_id': int.tryParse(group.id) ?? group.id,
-        'name': group.title,
+        'option_id': optionId,
         'values': valueIds,
-        'price_modifier': selectedValues.fold<double>(
-          0,
-          (sum, value) => sum + value.price,
-        ),
-        'selected': [
-          for (final value in selectedValues)
-            {
-              'id': int.tryParse(value.id) ?? value.id,
-              'name': value.name,
-              'price_modifier': value.price,
-            },
-        ],
       });
     }
 

@@ -211,6 +211,7 @@ List<CartOptionLine> _optionLines(List<dynamic> options) {
     final values = detailed ?? map['values'] ?? map['value'];
     if (values is List && values.isNotEmpty) {
       var pricedValue = false;
+      final before = lines.length;
       for (final value in values) {
         if (value is Map) {
           final item = Map<String, dynamic>.from(value);
@@ -233,9 +234,9 @@ List<CartOptionLine> _optionLines(List<dynamic> options) {
           }
         }
       }
-      if (!pricedValue) {
+      if (!pricedValue && lines.length > before) {
         final groupPrice = _toMoney(map['price_modifier'] ?? map['price']);
-        if (groupPrice > 0 && lines.isNotEmpty) {
+        if (groupPrice > 0) {
           final last = lines.removeLast();
           lines.add(CartOptionLine(label: last.label, price: groupPrice));
         }
@@ -267,12 +268,9 @@ double _lineUnitPrice(
     'final_price',
   ]);
   final optionSum = options.fold<double>(0, (sum, line) => sum + line.price);
-  if (direct != null && direct > 0) return direct;
-  if (product.unitPriceValue > 0 && optionSum > 0) {
-    return product.unitPriceValue + optionSum;
-  }
-  if (product.unitPriceValue > 0) return product.unitPriceValue;
   if (optionSum > 0) return optionSum;
+  if (direct != null && direct > 0) return direct;
+  if (product.unitPriceValue > 0) return product.unitPriceValue;
 
   final total = _firstMoney(json, const ['total', 'total_price', 'line_total']);
   final quantity = _toInt(json['quantity'], 1);

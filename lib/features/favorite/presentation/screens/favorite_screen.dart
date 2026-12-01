@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/network/api_handler.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../service/api/api_service.dart';
 import '../../../cart/logic/cart_cubit.dart';
 import '../../../product/data/models/product_item_model.dart';
 import '../../../product_details/screens/product_details_screen.dart';
@@ -95,10 +98,19 @@ class FavoriteScreen extends StatelessWidget {
   }
 }
 
-class _FavoriteItemCard extends StatelessWidget {
+class _FavoriteItemCard extends StatefulWidget {
   final ProductItemModel product;
 
   const _FavoriteItemCard({required this.product});
+
+  @override
+  State<_FavoriteItemCard> createState() => _FavoriteItemCardState();
+}
+
+class _FavoriteItemCardState extends State<_FavoriteItemCard> {
+  var _busy = false;
+
+  ProductItemModel get product => widget.product;
 
   String _formatPrice(double value) {
     return value == value.roundToDouble()
@@ -106,7 +118,42 @@ class _FavoriteItemCard extends StatelessWidget {
         : value.toStringAsFixed(2);
   }
 
-  Future<void> _addToCart(BuildContext context) async {
+  bool get _canOpenDetails {
+    final serviceId = product.serviceId?.trim() ?? '';
+    final storeId = product.storeId?.trim() ?? '';
+    return serviceId.isNotEmpty && storeId.isNotEmpty;
+  }
+
+  void _openDetails() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductDetailsScreen(
+          serviceId: product.serviceId!.trim(),
+          storeId: product.storeId!.trim(),
+          productId: product.id,
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _productHasOptions() async {
+    if (product.options.isNotEmpty || product.needsOptions == true) {
+      return true;
+    }
+    if (product.needsOptions == false) return false;
+    if (!_canOpenDetails) return !product.listedPriceProvided;
+
+    final details = await ApiService(DioClient().dio).getProductDetails(
+      product.serviceId!.trim(),
+      product.storeId!.trim(),
+      product.id,
+    );
+    return details.options.isNotEmpty;
+  }
+
+  Future<void> _addToCart() async {
+    if (_busy) return;
     final messenger = ScaffoldMessenger.of(context);
 
     if (!product.isAvailable) {
@@ -122,25 +169,43 @@ class _FavoriteItemCard extends StatelessWidget {
       return;
     }
 
-    // Products that need options should open details when we have route context.
-    if (product.options.isNotEmpty &&
-        product.serviceId != null &&
-        product.storeId != null &&
-        product.serviceId!.isNotEmpty &&
-        product.storeId!.isNotEmpty) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ProductDetailsScreen(
-            serviceId: product.serviceId!,
-            storeId: product.storeId!,
-            productId: product.id,
+    setState(() => _busy = true);
+    try {
+      final hasOptions = await _productHasOptions();
+      if (!mounted) return;
+      if (hasOptions) {
+        if (_canOpenDetails) {
+          _openDetails();
+        } else {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text('افتح المنتج لاختيار الخيارات قبل إضافته للسلة'),
+                backgroundColor: ColorManager.error,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+        }
+        return;
+      }
+    } catch (_) {
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('تعذر التحقق من خيارات المنتج'),
+            backgroundColor: ColorManager.error,
+            behavior: SnackBarBehavior.floating,
           ),
-        ),
-      );
+        );
       return;
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
 
+    if (!mounted) return;
     final productId = int.tryParse(product.id);
     if (productId == null) {
       messenger
@@ -169,12 +234,12 @@ class _FavoriteItemCard extends StatelessWidget {
             behavior: SnackBarBehavior.floating,
           ),
         );
-    } catch (_) {
+    } catch (error) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذر إضافة المنتج للسلة'),
+          SnackBar(
+            content: Text(ApiExceptionHandler.getErrorMessage(error)),
             backgroundColor: ColorManager.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -280,7 +345,9 @@ class _FavoriteItemCard extends StatelessWidget {
                     ],
                     SizedBox(height: 6.h),
                     Text(
-                      '${_formatPrice(product.price)} ج.م',
+                      product.priceDependsOnChoice
+                          ? ProductItemModel.choicePriceLabel
+                          : '${_formatPrice(product.price)} ج.م',
                       style: getBoldStyle(
                         fontSize: 14,
                         color: ColorManager.gradientDark,
@@ -298,10 +365,19 @@ class _FavoriteItemCard extends StatelessWidget {
                 child: SizedBox(
                   height: 42.h,
                   child: ElevatedButton.icon(
-                    onPressed: product.isAvailable
-                        ? () => _addToCart(context)
+                    onPressed: product.isAvailable && !_busy
+                        ? _addToCart
                         : null,
-                    icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                    icon: _busy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.add_shopping_cart_rounded, size: 18),
                     label: Text(
                       'أضف للسلة',
                       style: getBoldStyle(fontSize: 13, color: Colors.white),
