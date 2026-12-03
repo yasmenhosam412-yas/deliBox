@@ -159,7 +159,15 @@ class PaymentMethodSection extends StatelessWidget {
                   textDirection: TextDirection.rtl,
                   children: [
                     Text("رقم محفظة كاش للتوصيل:", style: getBoldStyle(fontSize: 13, color: ColorManager.gradientDark)),
-                    SelectableText(PaymentConfig.walletNumber, style: getBoldStyle(fontSize: 14, color: ColorManager.primaryGreen)),
+                    SelectableText(
+                      PaymentConfig.walletNumber,
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.left,
+                      style: getBoldStyle(
+                        fontSize: 14,
+                        color: ColorManager.primaryGreen,
+                      ),
+                    ),
                   ],
                 ),
                 Divider(height: 16.h, color: Colors.grey.withValues(alpha: 0.15)),

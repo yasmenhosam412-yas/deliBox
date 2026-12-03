@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/network/dio_client.dart';
 import '../../../service/api/api_service.dart';
+import '../../orders/models/created_order_response.dart';
 import '../../orders/models/order_model.dart';
 import '../models/cart_response_model.dart';
 
@@ -59,16 +60,15 @@ class CartRepository {
     return _apiService.clearCart();
   }
 
-  /// إتمام الطلب (POST /orders)
-  /// createOrder يُرجع dynamic لذلك نقرأ الـ JSON يدوياً.
+  /// إتمام الطلب (POST /orders).
   ///
   /// عند وجود [transferReceipt] (دفع بالتحويل) يُرسل الطلب كـ multipart
-  /// ويُرفق الإيصال في الحقل `transfer_receipt`.
+  /// ويُرفق الإيصال في الحقل `payment_image`.
   Future<CheckoutResult> checkoutOrder({
     required Map<String, dynamic> body,
     File? transferReceipt,
   }) async {
-    final dynamic response;
+    final CreatedOrderResponse response;
     if (transferReceipt != null) {
       final form = FormData.fromMap({
         ...body,
@@ -78,39 +78,20 @@ class CartRepository {
         ),
       });
       final raw = await DioClient().dio.post('/orders', data: form);
-      response = raw.data;
+      response = CreatedOrderResponse.fromJson(raw.data);
     } else {
       response = await _apiService.createOrder(body: body);
     }
 
-    final json = response as Map<String, dynamic>;
-
-    if (json['success'] == false) {
-      throw CheckoutException(json['message']?.toString() ?? '');
-    }
-
-    final data = json['data'];
-    final parsed = OrderModel.fromResponse(json);
-    var orderId = parsed != null && parsed.id > 0 ? parsed.id : null;
-    if (orderId == null && data is Map) {
-      orderId = _toInt(data['id'] ?? data['order_id']);
-      final nested = data['order'];
-      if (orderId == null && nested is Map) {
-        orderId = _toInt(nested['id']);
-      }
+    if (!response.success) {
+      throw CheckoutException(response.message);
     }
 
     return CheckoutResult(
-      message: json['message']?.toString() ?? '',
-      orderId: orderId,
-      order: parsed != null && parsed.id > 0 ? parsed : null,
+      message: response.message,
+      orderId: response.orderId,
+      order: response.order,
     );
-  }
-
-  int? _toInt(dynamic value) {
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    return int.tryParse(value?.toString() ?? '');
   }
 }
 

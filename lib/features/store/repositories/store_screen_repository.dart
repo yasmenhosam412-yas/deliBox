@@ -1,7 +1,6 @@
 import 'package:delibox/features/store/models/store_response_model.dart';
 import '../../../service/api/api_service.dart';
 import '../../product/data/models/product_item_model.dart';
-import '../../product/data/product_list_parser.dart';
 
 class StoreScreenRepository {
   final ApiService _apiService;
@@ -21,7 +20,7 @@ class StoreScreenRepository {
   ) async {
     final response =
         await _apiService.getProductsByServiceAndStore(serviceId, storeId);
-    return parseProductList(response);
+    return response.products;
   }
 
   Future<List<ProductItemModel>> getProductsByCategory({
@@ -34,6 +33,6 @@ class StoreScreenRepository {
       storeId,
       categoryId.toString(),
     );
-    return parseProductList(response);
+    return response.products;
   }
 }

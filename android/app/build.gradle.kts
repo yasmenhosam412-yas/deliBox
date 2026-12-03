@@ -73,3 +73,19 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
+
+// Windows leaves intermediary-bundle.aab in place, and the bundle task
+// then fails with FileAlreadyExistsException instead of replacing it.
+tasks.configureEach {
+    if (name == "packageReleaseBundle" || name == "packageDebugBundle") {
+        doFirst {
+            val bundleDir = layout.buildDirectory
+                .dir("intermediates/intermediary_bundle")
+                .get()
+                .asFile
+            if (bundleDir.exists()) {
+                bundleDir.deleteRecursively()
+            }
+        }
+    }
+}

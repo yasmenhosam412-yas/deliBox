@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
@@ -53,11 +54,61 @@ class _SubCategoryView extends StatefulWidget {
 
 class _SubCategoryViewState extends State<_SubCategoryView> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  int _shortListLoads = 0;
+  int _shortListStoreCount = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (_searchController.text.trim().isNotEmpty) return;
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 240) {
+      context.read<SubCategoryCubit>().loadMore();
+    }
+  }
+
+  /// The first page can be shorter than the screen, so no scroll ever fires.
+  void _loadMoreIfListIsShort(SubCategorySuccess state) {
+    if (!state.hasMore || state.isLoadingMore) return;
+    if (_searchController.text.trim().isNotEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      if (_searchController.text.trim().isNotEmpty) return;
+      final position = _scrollController.position;
+      if (!position.hasContentDimensions || position.maxScrollExtent > 240) {
+        _shortListLoads = 0;
+        return;
+      }
+      final current = context.read<SubCategoryCubit>().state;
+      if (current is! SubCategorySuccess ||
+          !current.hasMore ||
+          current.isLoadingMore) {
+        return;
+      }
+      if (_shortListStoreCount == current.stores.length) {
+        _shortListLoads++;
+      } else {
+        _shortListStoreCount = current.stores.length;
+        _shortListLoads = 1;
+      }
+      // A failed page leaves the list the same length. Don't retry forever.
+      if (_shortListLoads > 1) return;
+      context.read<SubCategoryCubit>().loadMore();
+    });
   }
 
   void _onSearchChanged(String _) {
@@ -101,11 +152,7 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
               child: BlocBuilder<SubCategoryCubit, SubCategoryState>(
                 builder: (context, state) {
                   if (state is SubCategoryLoading) {
-                    return const Center(
-                      child: CircularProgressIndicator(
-                        color: ColorManager.gradientLight,
-                      ),
-                    );
+                    return const StoreListSkeleton();
                   }
 
                   if (state is SubCategoryError) {
@@ -135,36 +182,23 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
                       );
                     }
 
-                    final showLoader = state.hasMore;
+                    final showLoader = state.hasMore && !searching;
+                    if (showLoader) _loadMoreIfListIsShort(state);
 
-                    return NotificationListener<ScrollNotification>(
-                      onNotification: (notification) {
-                        if (notification.metrics.pixels >=
-                            notification.metrics.maxScrollExtent - 200) {
-                          context.read<SubCategoryCubit>().loadMore();
-                        }
-                        return false;
-                      },
-                      child: ListView.separated(
-                        physics: const BouncingScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(
-                          16.w,
-                          4.h,
-                          16.w,
-                          24.h + MediaQuery.of(context).padding.bottom,
-                        ),
-                        itemCount: stores.length + (showLoader ? 1 : 0),
-                        separatorBuilder: (_, _) => SizedBox(height: 12.h),
-                        itemBuilder: (context, i) {
+                    return ListView.separated(
+                      controller: _scrollController,
+                      physics: const BouncingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        16.w,
+                        4.h,
+                        16.w,
+                        24.h + MediaQuery.of(context).padding.bottom,
+                      ),
+                      itemCount: stores.length + (showLoader ? 1 : 0),
+                      separatorBuilder: (_, _) => SizedBox(height: 12.h),
+                      itemBuilder: (context, i) {
                         if (i >= stores.length) {
-                          return Padding(
-                            padding: EdgeInsets.symmetric(vertical: 12.h),
-                            child: const Center(
-                              child: CircularProgressIndicator(
-                                color: ColorManager.gradientLight,
-                              ),
-                            ),
-                          );
+                          return const LoadMoreSkeleton();
                         }
                         final store = stores[i];
                         return StoreCard(
@@ -187,7 +221,6 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
                           },
                         );
                       },
-                      ),
                     );
                   }
 

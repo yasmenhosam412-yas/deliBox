@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
@@ -63,14 +64,7 @@ class OrdersScreen extends StatelessWidget {
                     separatorBuilder: (_, _) => SizedBox(height: 12.h),
                     itemBuilder: (context, index) {
                       if (index >= state.orders.length) {
-                        return Padding(
-                          padding: EdgeInsets.symmetric(vertical: 12.h),
-                          child: const Center(
-                            child: CircularProgressIndicator(
-                              color: ColorManager.gradientDark,
-                            ),
-                          ),
-                        );
+                        return const LoadMoreSkeleton();
                       }
                       final order = state.orders[index];
                       return ValueListenableBuilder<Set<int>>(
@@ -111,9 +105,7 @@ class OrdersScreen extends StatelessWidget {
               );
             }
 
-            return const Center(
-              child: CircularProgressIndicator(color: ColorManager.gradientDark),
-            );
+            return const InfoListSkeleton();
           },
         ),
       ),

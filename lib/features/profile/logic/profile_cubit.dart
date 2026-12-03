@@ -37,7 +37,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     emit(ProfileLoading());
     try {
       final response = await _repository.getProfile();
-      _userData = _extractProfile(response);
+      _userData = Map<String, dynamic>.from(response.user);
       if (!isClosed) emit(ProfileLoaded(Map<String, dynamic>.from(_userData)));
     } catch (e) {
       if (!isClosed) {
@@ -52,7 +52,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       await _repository.updateProfile(body);
 
       final response = await _repository.getProfile();
-      _userData = _extractProfile(response);
+      _userData = Map<String, dynamic>.from(response.user);
 
       if (!isClosed) {
         final snapshot = Map<String, dynamic>.from(_userData);
@@ -69,16 +69,4 @@ class ProfileCubit extends Cubit<ProfileState> {
     }
   }
 
-  /// Supports:
-  /// `{ success, message, data: { id, phone, name, ... } }`
-  /// or a flat profile map.
-  Map<String, dynamic> _extractProfile(dynamic response) {
-    if (response is! Map) return {};
-    final root = Map<String, dynamic>.from(response);
-    final nested = root['data'];
-    if (nested is Map) {
-      return Map<String, dynamic>.from(nested);
-    }
-    return root;
-  }
 }

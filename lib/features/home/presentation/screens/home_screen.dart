@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
@@ -207,12 +208,7 @@ class HomeScreen extends StatelessWidget {
       );
     }
 
-    return SizedBox(
-      height: 200.h,
-      child: const Center(
-        child: CircularProgressIndicator(color: ColorManager.primaryGreen),
-      ),
-    );
+    return const ServiceCardsSkeleton();
   }
 
   Widget _serviceTile(BuildContext context, ServiceModel service) {

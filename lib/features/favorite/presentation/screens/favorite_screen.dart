@@ -138,11 +138,12 @@ class _FavoriteItemCardState extends State<_FavoriteItemCard> {
   }
 
   Future<bool> _productHasOptions() async {
-    if (product.options.isNotEmpty || product.needsOptions == true) {
-      return true;
+    if (product.options.isNotEmpty) return true;
+    // The saved favorite does not keep the option list, so a stored
+    // "no options" flag cannot be trusted. Ask the product itself.
+    if (!_canOpenDetails) {
+      return product.needsOptions == true || !product.listedPriceProvided;
     }
-    if (product.needsOptions == false) return false;
-    if (!_canOpenDetails) return !product.listedPriceProvided;
 
     final details = await ApiService(DioClient().dio).getProductDetails(
       product.serviceId!.trim(),

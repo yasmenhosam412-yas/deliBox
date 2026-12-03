@@ -7,8 +7,7 @@ class OrdersRepository {
   OrdersRepository(this._apiService);
 
   Future<OrdersPage> getOrders({int page = 1}) async {
-    final response = await _apiService.getOrders(page: page);
-    return OrdersPage.fromResponse(response);
+    return _apiService.getOrders(page: page);
   }
 
   /// Finds one order by walking `GET /orders` pages. There is no `/orders/{id}`.

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
@@ -208,11 +209,7 @@ class _CartTabState extends State<CartTab> {
           },
           builder: (context, state) {
             if (state is CartLoading || state is CartInitial) {
-              return const Center(
-                child: CircularProgressIndicator(
-                  color: ColorManager.gradientDark,
-                ),
-              );
+              return const InfoListSkeleton();
             }
 
             if (state is CartError) {

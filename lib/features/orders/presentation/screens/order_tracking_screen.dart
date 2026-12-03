@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/network/api_handler.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
@@ -136,11 +137,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         ),
         body: order == null
             ? _loading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: ColorManager.gradientDark,
-                    ),
-                  )
+                ? const InfoListSkeleton()
                 : CustomErrorWidget(
                     message: _error ?? 'تعذر تحميل الطلب',
                     onRetry: _loadOrder,

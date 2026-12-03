@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/error_widget.dart';
@@ -115,11 +116,7 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
             child: BlocBuilder<ProductCubit, ProductState>(
               builder: (context, state) {
                 if (state is ProductLoadingState) {
-                  return const Center(
-                    child: CircularProgressIndicator(
-                      color: ColorManager.gradientLight,
-                    ),
-                  );
+                  return const ProductGridSkeleton();
                 }
 
                 if (state is ProductErrorState) {
@@ -168,8 +165,10 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
-        if (notification.metrics.pixels >=
-            notification.metrics.maxScrollExtent - 200) {
+        if (_searchController.text.trim().isNotEmpty) return false;
+        final metrics = notification.metrics;
+        if (metrics.axis != Axis.vertical) return false;
+        if (metrics.pixels >= metrics.maxScrollExtent - 280) {
           context.read<ProductCubit>().loadMore();
         }
         return false;
@@ -193,11 +192,7 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
         ),
         itemBuilder: (context, i) {
           if (i >= products.length) {
-            return const Center(
-              child: CircularProgressIndicator(
-                color: ColorManager.gradientLight,
-              ),
-            );
+            return const LoadMoreSkeleton();
           }
           final item = products[i];
 

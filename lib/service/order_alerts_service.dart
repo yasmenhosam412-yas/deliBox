@@ -7,8 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'local_notification_service.dart';
 import 'socket_service.dart';
 
-/// Keeps the order connection up after the app is closed and posts a
-/// normal status-bar notification when an update arrives.
 class OrderAlerts {
   OrderAlerts._();
 
@@ -21,8 +19,8 @@ class OrderAlerts {
         channelId: 'order_connection',
         channelName: 'اتصال الطلبات',
         channelDescription: 'يبقي تحديثات الطلب تصل بعد إغلاق التطبيق',
-        channelImportance: NotificationChannelImportance.MIN,
-        priority: NotificationPriority.MIN,
+        channelImportance: NotificationChannelImportance.LOW,
+        priority: NotificationPriority.LOW,
         onlyAlertOnce: true,
         playSound: false,
         enableVibration: false,

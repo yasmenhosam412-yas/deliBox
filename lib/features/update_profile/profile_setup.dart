@@ -26,14 +26,6 @@ class ProfileSetup {
     return text;
   }
 
-  static Map<String, dynamic> userFromResponse(dynamic response) {
-    if (response is! Map) return {};
-    final root = Map<String, dynamic>.from(response);
-    final nested = root['data'];
-    if (nested is Map) return Map<String, dynamic>.from(nested);
-    return root;
-  }
-
   /// True when the account has no name yet and the user has not skipped.
   static Future<bool> shouldPrompt() async {
     if (await wasSkipped()) return false;
@@ -41,7 +33,7 @@ class ProfileSetup {
       final response = await ProfileRepository(
         ApiService(DioClient().dio),
       ).getProfile();
-      return readName(userFromResponse(response)).isEmpty;
+      return readName(response.user).isEmpty;
     } catch (_) {
       return false;
     }

@@ -57,7 +57,7 @@ class SubCategoryCubit extends Cubit<SubCategoryState> {
       final latest = state;
       if (latest is! SubCategorySuccess) return;
 
-      if (page.currentPage < requested || page.stores.isEmpty) {
+      if (page.stores.isEmpty) {
         _lastPage = _currentPage;
         emit(SubCategorySuccess(latest.stores, hasMore: false));
         return;
@@ -68,8 +68,16 @@ class SubCategoryCubit extends Cubit<SubCategoryState> {
       for (final store in page.stores) {
         if (known.add(store.id)) merged.add(store);
       }
-      _currentPage = page.currentPage;
-      _lastPage = page.lastPage;
+      // The same page came back again. Stop so the list does not request forever.
+      if (merged.length == latest.stores.length) {
+        _lastPage = _currentPage;
+        emit(SubCategorySuccess(latest.stores, hasMore: false));
+        return;
+      }
+      _currentPage = page.currentPage < requested
+          ? requested
+          : page.currentPage;
+      if (page.lastPage > _lastPage) _lastPage = page.lastPage;
       emit(
         SubCategorySuccess(
           merged,

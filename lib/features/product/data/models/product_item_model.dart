@@ -81,25 +81,45 @@ class ProductItemModel {
     return selected;
   }
 
-  /// A required option's price is the product price. It is not added to the
-  /// listed price or to another required option. Optional options still add.
+  /// Required group that carries the product price: the one whose values
+  /// cost the most. Other required groups are extras on top of that price.
+  String? get priceOptionGroupId {
+    String? groupId;
+    var highest = 0.0;
+    for (final group in options) {
+      if (group.effectiveMin <= 0) continue;
+      var maxPrice = 0.0;
+      for (final value in group.values) {
+        if (!value.isAvailable || value.price <= maxPrice) continue;
+        maxPrice = value.price;
+      }
+      if (maxPrice > highest) {
+        highest = maxPrice;
+        groupId = group.id;
+      }
+    }
+    return groupId;
+  }
+
+  /// The price-group selection replaces the listed price. A second required
+  /// choice, such as a roast that costs 10, is added. Optional choices add too.
   double unitPriceFor(Map<String, List<String>> selectedByGroup) {
-    double? requiredPrice;
-    var optional = 0.0;
+    double? productPrice;
+    var extras = 0.0;
+    final priceGroupId = priceOptionGroupId;
 
     for (final group in options) {
       final ids = selectedByGroup[group.id] ?? const <String>[];
       if (ids.isEmpty) continue;
-      final requiredGroup = group.effectiveMin > 0;
+      final isPriceGroup = group.id == priceGroupId;
       for (final value in group.values) {
         if (!ids.contains(value.id)) continue;
-        if (requiredGroup) {
-          if (requiredPrice == null ||
-              (requiredPrice == 0 && value.price > 0)) {
-            requiredPrice = value.price;
+        if (isPriceGroup) {
+          if (productPrice == null || value.price > productPrice) {
+            productPrice = value.price;
           }
         } else {
-          optional += value.price;
+          extras += value.price;
         }
       }
     }
@@ -107,7 +127,7 @@ class ProductItemModel {
     final listed = (discountPrice != null && discountPrice! > 0)
         ? discountPrice!
         : (listedPriceProvided ? basePrice : 0);
-    return (requiredPrice ?? listed) + optional;
+    return (productPrice ?? listed) + extras;
   }
 
   /// Price of the options selected by default: the first available values
@@ -162,7 +182,9 @@ class ProductItemModel {
       storeId: storeId ?? this.storeId,
       categoryId: categoryId,
       categoryName: categoryName,
-      needsOptions: options.isNotEmpty || needsOptions == true,
+      needsOptions: options.isNotEmpty
+          ? true
+          : (needsOptions == true ? true : null),
     )..isFavorite = true;
   }
 
@@ -185,7 +207,7 @@ class ProductItemModel {
       if (storeId != null) 'store_id': storeId,
       if (categoryId != null) 'category_id': categoryId,
       if (categoryName != null) 'category_name': categoryName,
-      'needs_options': needsOptions == true || options.isNotEmpty,
+      if (needsOptions != null) 'needs_options': needsOptions,
     };
   }
 

@@ -48,19 +48,38 @@ class ProductsPage {
 
   bool get hasMore => currentPage < lastPage;
 
+  factory ProductsPage.fromJson(dynamic json) =>
+      ProductsPage.fromResponse(json);
+
   factory ProductsPage.fromResponse(dynamic response) {
     final products = parseProductList(response);
     final root = response is Map ? Map<String, dynamic>.from(response) : null;
     final data = root?['data'] is Map
         ? Map<String, dynamic>.from(root!['data'] as Map)
         : root;
-    final metaSource = data?['meta'] ?? root?['meta'];
+    final metaSource = data?['meta'] ??
+        data?['pagination'] ??
+        root?['meta'] ??
+        root?['pagination'];
     final meta = metaSource is Map
         ? Map<String, dynamic>.from(metaSource)
         : const <String, dynamic>{};
 
-    final current = _toInt(meta['current_page']) ?? 1;
-    final last = _toInt(meta['last_page']) ?? current;
+    final current = _toInt(meta['current_page']) ??
+        _toInt(data?['current_page']) ??
+        _toInt(root?['current_page']) ??
+        1;
+    var last = _toInt(meta['last_page']) ??
+        _toInt(data?['last_page']) ??
+        _toInt(root?['last_page']);
+
+    final linksSource = data?['links'] ?? root?['links'];
+    final links = linksSource is Map
+        ? Map<String, dynamic>.from(linksSource)
+        : null;
+    final next = links?['next']?.toString().trim() ?? '';
+    final hasNext = next.isNotEmpty && next.toLowerCase() != 'null';
+    last ??= hasNext ? current + 1 : current;
 
     return ProductsPage(
       products: products,

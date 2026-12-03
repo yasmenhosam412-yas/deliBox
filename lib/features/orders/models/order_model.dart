@@ -167,6 +167,8 @@ class OrdersPage {
 
   bool get hasMore => currentPage < lastPage;
 
+  factory OrdersPage.fromJson(dynamic json) => OrdersPage.fromResponse(json);
+
   factory OrdersPage.fromResponse(dynamic response) {
     final root = response is Map ? Map<String, dynamic>.from(response) : null;
     final data = root?['data'] is Map

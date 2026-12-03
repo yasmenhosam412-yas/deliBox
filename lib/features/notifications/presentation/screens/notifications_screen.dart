@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/network/api_handler.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/error_widget.dart';
@@ -66,31 +67,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     try {
       final response = await _api.getNotifications();
-      var data = response;
-      for (var i = 0; i < 3 && data is Map; i++) {
-        data = data['data'] ?? data['notifications'] ?? data;
-        if (data is List) break;
-      }
-
-      final items = <_NotificationItem>[];
-      if (data is List) {
-        for (final raw in data.whereType<Map>()) {
-          final map = Map<String, dynamic>.from(raw);
-          final parsed = AppNotification.fromPayload(map);
-          if (parsed == null) continue;
-          items.add(
-            _NotificationItem(
-              id: parsed.id,
-              title: parsed.title,
-              body: parsed.body,
-              isRead: map['read_at'] != null || map['is_read'] == true,
-              createdAt: DateTime.tryParse(
-                (map['created_at'] ?? map['createdAt'] ?? '').toString(),
-              ),
-            ),
-          );
-        }
-      }
+      final items = [
+        for (final item in response.notifications)
+          _NotificationItem(
+            id: item.id,
+            title: item.title,
+            body: item.body,
+            isRead: item.isRead,
+            createdAt: item.createdAt,
+          ),
+      ];
 
       if (!mounted) return;
       setState(() {
@@ -131,9 +117,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Widget _buildBody() {
     if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: ColorManager.gradientLight),
-      );
+      return const InfoListSkeleton();
     }
 
     if (_error != null) {

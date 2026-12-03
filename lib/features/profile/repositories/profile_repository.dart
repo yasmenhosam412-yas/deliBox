@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../service/api/api_service.dart';
+import '../../../../service/api/models/profile_response.dart';
 
 class ProfileRepository {
   final ApiService _apiService;
@@ -8,28 +9,20 @@ class ProfileRepository {
 
   ProfileRepository(this._apiService);
 
-  Future<dynamic> getProfile() async {
+  Future<ProfileResponse> getProfile() async {
     final response = await _apiService.getProfile();
-    if (response != null) {
-      // Persist only the user object inside `data` when present.
-      await saveProfileLocally(response);
-    }
+    await saveProfileLocally(response.user);
     return response;
   }
 
-  Future<dynamic> updateProfile(Map<String, dynamic> body) async {
+  Future<ProfileResponse> updateProfile(Map<String, dynamic> body) async {
     final response = await _apiService.updateProfile(body);
-    await saveProfileLocally(body);
+    await saveProfileLocally(response.user.isEmpty ? body : response.user);
     return response;
   }
 
-  Future<void> saveProfileLocally(dynamic data) async {
+  Future<void> saveProfileLocally(Map<String, dynamic> userData) async {
     final prefs = await SharedPreferences.getInstance();
-    final Map<String, dynamic> userData = data is Map &&
-        data.containsKey('data')
-        ? Map<String, dynamic>.from(data['data'])
-        : Map<String, dynamic>.from(data);
-
     await prefs.setString(_profileKey, jsonEncode(userData));
   }
 

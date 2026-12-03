@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../service/api/api_service.dart';
 import '../../store/models/store_response_model.dart';
 import '../data/models/product_item_model.dart';
-import '../data/product_list_parser.dart';
 
 class ProductCubit extends Cubit<ProductState> {
   final ApiService _apiService = ApiService(DioClient().dio);
@@ -23,6 +22,7 @@ class ProductCubit extends Cubit<ProductState> {
   int _currentPage = 1;
   int _lastPage = 1;
   bool _isLoadingMore = false;
+  String _searchQuery = '';
 
   Future<void> fetchProducts({
     required String serviceId,
@@ -76,31 +76,28 @@ class ProductCubit extends Cubit<ProductState> {
     _storeId = storeId;
     _categoryId = categoryId;
     _categoryName = categoryName;
-    _currentPage = 1; // إعادة التعيين للصفحة الأولى
+    _searchQuery = '';
+    _currentPage = 1;
+    _lastPage = 1;
 
     emit(ProductLoadingState());
     try {
-      final response = await _apiService.getProductsByStoreCategory(
+      final page = await _apiService.getProductsByStoreCategory(
         serviceId,
         storeId,
         categoryId.toString(),
         page: 1,
       );
-
-      final products = parseProductList(response);
-
-      // استخراج معلومات الصفحات من الرد إذا كان يدعم pagination
-      if (response is Map<String, dynamic> && response.containsKey('meta')) {
-        _lastPage = response['meta']['last_page'] ?? 1;
-      }
+      _currentPage = page.currentPage;
+      _lastPage = page.lastPage;
 
       emit(ProductsLoadedState(
-        allProducts: List.unmodifiable(products),
-        products: products,
+        allProducts: List.unmodifiable(page.products),
+        products: page.products,
         categories: _categories,
         selectedCategoryId: categoryId,
         selectedCategoryName: categoryName,
-        hasMore: _currentPage < _lastPage,
+        hasMore: page.hasMore,
       ));
     } catch (e) {
       emit(ProductErrorState(message: ApiExceptionHandler.getErrorMessage(e)));
@@ -113,7 +110,12 @@ class ProductCubit extends Cubit<ProductState> {
     final storeId = _storeId;
     final categoryId = _categoryId;
 
-    if (_isLoadingMore || _currentPage >= _lastPage || serviceId == null || storeId == null || categoryId == null) {
+    if (_searchQuery.isNotEmpty ||
+        _isLoadingMore ||
+        _currentPage >= _lastPage ||
+        serviceId == null ||
+        storeId == null ||
+        categoryId == null) {
       return;
     }
 
@@ -125,22 +127,28 @@ class ProductCubit extends Cubit<ProductState> {
 
     try {
       final nextPage = _currentPage + 1;
-      final response = await _apiService.getProductsByStoreCategory(
+      final page = await _apiService.getProductsByStoreCategory(
         serviceId,
         storeId,
         categoryId.toString(),
         page: nextPage,
       );
+      _currentPage = page.currentPage < nextPage ? nextPage : page.currentPage;
+      if (page.lastPage > _lastPage) _lastPage = page.lastPage;
 
-      final newProducts = parseProductList(response);
-      _currentPage = nextPage;
-
-      final mergedProducts = List<ProductItemModel>.from(currentState.products)..addAll(newProducts);
+      final seen = currentState.products.map((item) => item.id).toSet();
+      final extra =
+          page.products.where((item) => seen.add(item.id)).toList();
+      final mergedProducts = [
+        ...currentState.products,
+        ...extra,
+      ];
+      final hasMore = extra.isNotEmpty && _currentPage < _lastPage;
 
       emit(currentState.copyWith(
         products: mergedProducts,
         allProducts: List.unmodifiable(mergedProducts),
-        hasMore: _currentPage < _lastPage,
+        hasMore: hasMore,
         isLoadingMore: false,
       ));
     } catch (e) {
@@ -160,7 +168,8 @@ class ProductCubit extends Cubit<ProductState> {
 
     if (serviceId == null || storeId == null) return;
 
-    if (query.trim().isEmpty) {
+    _searchQuery = query.trim();
+    if (_searchQuery.isEmpty) {
       final categoryId = _categoryId;
       if (categoryId != null) {
         await fetchProductsByCategory(
@@ -186,7 +195,7 @@ class ProductCubit extends Cubit<ProductState> {
         perPage: perPage,
       );
 
-      final products = parseProductList(response);
+      final products = response.products;
 
       emit(
         ProductsLoadedState(
@@ -230,7 +239,10 @@ class ProductCubit extends Cubit<ProductState> {
   }
 
   Future<List<ProductItemModel>> _loadAllProducts(String serviceId, String storeId) async {
-    final response = await _apiService.getProductsByServiceAndStore(serviceId, storeId);
-    return parseProductList(response);
+    final response = await _apiService.getProductsByServiceAndStore(
+      serviceId,
+      storeId,
+    );
+    return response.products;
   }
 }

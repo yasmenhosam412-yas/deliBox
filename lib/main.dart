@@ -54,11 +54,7 @@ class _DeliBoxState extends State<DeliBox> with WidgetsBindingObserver {
     languageCode: 'ar',
     messages: UpgraderMessages(code: 'ar'),
     debugLogging: kDebugMode,
-    // Force the dialog in debug so it can be tested without a newer store build.
-    debugDisplayAlways: kDebugMode,
-    durationUntilAlertAgain: kDebugMode
-        ? Duration.zero
-        : const Duration(days: 1),
+    durationUntilAlertAgain: const Duration(days: 3),
   );
 
   static String _storeCountry() {
@@ -86,9 +82,15 @@ class _DeliBoxState extends State<DeliBox> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && token != null) {
+    if (token == null) return;
+    if (state == AppLifecycleState.resumed) {
       LocalNotificationService().requestPermission();
       NotificationSocketService().ensureConnected();
+      OrderAlerts.start();
+      return;
+    }
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
       OrderAlerts.start();
     }
   }

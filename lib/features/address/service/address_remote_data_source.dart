@@ -9,14 +9,12 @@ class AddressRemoteDataSource {
 
   Future<List<CityModel>> getCities() async {
     final response = await _apiService.getClientCity();
-    final List data = response is Map ? (response['data'] ?? []) : response;
-    return data.map((e) => CityModel.fromJson(e)).toList();
+    return response.cities;
   }
 
   Future<List<RegionModel>> getRegions(int cityId) async {
     final response = await _apiService.getRegionsByCity(cityId);
-    final List data = response is Map ? (response['data'] ?? response) : response;
-    return data.map((e) => RegionModel.fromJson(e)).toList();
+    return response.regions;
   }
 
   Future<void> addAddress(AddressModel model) async {
@@ -29,27 +27,10 @@ class AddressRemoteDataSource {
 
   Future<List<AddressModel>> getAddresses() async {
     final response = await _apiService.getAddresses();
-    return _extractList(response)
-        .whereType()
-        .map((item) => AddressModel.fromJson(Map<String, dynamic>.from(item)))
-        .toList();
+    return response.addresses;
   }
 
   Future<void> deleteAddress(int addressId) async {
     await _apiService.deleteAddress(addressId);
-  }
-
-  List<dynamic> _extractList(dynamic response) {
-    if (response is List) return response;
-    if (response is! Map) return [];
-    final data = response['data'];
-    if (data is List) return data;
-    if (data is Map) {
-      for (final key in ['addresses', 'items', 'data']) {
-        if (data[key] is List) return data[key] as List;
-      }
-    }
-    if (response['addresses'] is List) return response['addresses'] as List;
-    return [];
   }
 }

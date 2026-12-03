@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/network/api_handler.dart';
+import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/error_widget.dart';
@@ -173,11 +174,7 @@ class _ProductsViewState extends State<_ProductsView> {
             child: BlocBuilder<ProductCubit, ProductState>(
               builder: (context, state) {
                 if (state is ProductLoadingState) {
-                  return const Center(
-                    child: CircularProgressIndicator(
-                      color: ColorManager.gradientLight,
-                    ),
-                  );
+                  return const ProductGridSkeleton();
                 }
 
                 if (state is ProductErrorState) {

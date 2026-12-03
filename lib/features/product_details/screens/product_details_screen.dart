@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/network/api_handler.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/error_widget.dart';
@@ -45,11 +46,7 @@ class ProductDetailsScreen extends StatelessWidget {
 
             if (state is ProductDetailsLoadingState ||
                 state is ProductDetailsInitial) {
-              return const Center(
-                child: CircularProgressIndicator(
-                  color: ColorManager.gradientLight,
-                ),
-              );
+              return const ProductDetailsSkeleton();
             }
 
             if (state is ProductDetailsErrorState) {
@@ -372,6 +369,8 @@ class _ProductDetailsBody extends StatelessWidget {
                                 return _OptionGroupSection(
                                   group: group,
                                   selectedIds: selectedIds,
+                                  priceIsFinal:
+                                      group.id == product.priceOptionGroupId,
                                   invalid: showOptionErrors &&
                                       selectedIds.length < group.effectiveMin,
                                   onToggle: (valueId) {
@@ -637,12 +636,14 @@ class _HeroBadge extends StatelessWidget {
 class _OptionGroupSection extends StatelessWidget {
   final ProductOptionGroup group;
   final List<String> selectedIds;
+  final bool priceIsFinal;
   final bool invalid;
   final ValueChanged<String> onToggle;
 
   const _OptionGroupSection({
     required this.group,
     required this.selectedIds,
+    required this.priceIsFinal,
     required this.invalid,
     required this.onToggle,
   });
@@ -708,7 +709,7 @@ class _OptionGroupSection extends StatelessWidget {
               final canTap = value.isAvailable && (selected || !atMax);
               return _OptionChip(
                 value: value,
-                priceIsFinal: requiredGroup,
+                priceIsFinal: priceIsFinal,
                 selected: selected,
                 multiple: group.allowsMultiple,
                 onTap: canTap ? () => onToggle(value.id) : null,

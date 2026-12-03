@@ -24,6 +24,21 @@ class DeliboxUpgradeAlert extends UpgradeAlert {
 
 class _DeliboxUpgradeAlertState extends UpgradeAlertState {
   @override
+  void onUserLater(BuildContext context, bool shouldPop) {
+    // "Later" dismisses this store version, same as ignore, so the prompt
+    // does not return on the next build, resume, or launch.
+    widget.upgrader.saveIgnored();
+    super.onUserLater(context, shouldPop);
+    displayed = true;
+  }
+
+  @override
+  void onUserIgnored(BuildContext context, bool shouldPop) {
+    super.onUserIgnored(context, shouldPop);
+    displayed = true;
+  }
+
+  @override
   void showTheDialog({
     Key? key,
     required BuildContext context,

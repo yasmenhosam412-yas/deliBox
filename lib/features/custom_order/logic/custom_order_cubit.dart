@@ -11,20 +11,10 @@ import '../../../core/network/dio_client.dart';
 import '../../../core/utils/payment_config.dart';
 import '../../../service/api/api_service.dart';
 import '../../address/data/models/address_model.dart';
+import '../../orders/models/created_order_response.dart';
+import '../models/upload_url_response.dart';
 import '../../address/service/address_remote_data_source.dart';
 import 'custom_order_state.dart';
-
-class _UploadSlot {
-  const _UploadSlot({
-    required this.uploadUrl,
-    required this.headers,
-    this.fileUrl,
-  });
-
-  final String uploadUrl;
-  final String? fileUrl;
-  final Map<String, dynamic> headers;
-}
 
 class CustomOrderCubit extends Cubit<CustomOrderState> {
   final ApiService _apiService = ApiService(DioClient().dio);
@@ -67,8 +57,8 @@ class CustomOrderCubit extends Cubit<CustomOrderState> {
 
     try {
       final response = await _apiService.getProfile();
-      final fresh = _profileMap(response);
-      if (fresh == null || isClosed) return;
+      final fresh = response.user;
+      if (isClosed) return;
       final phone = _readPhone(fresh);
       if (phone != null) await prefs.setString('user_phone', phone);
       _applyProfile(fresh);
@@ -193,7 +183,7 @@ class CustomOrderCubit extends Cubit<CustomOrderState> {
         if (addressId != null && dropoff == addressLabel) 'address_id': addressId,
       };
 
-      final dynamic response;
+      final CreatedOrderResponse response;
       if (transferReceiptImage != null ||
           (selectedImage != null && images.isEmpty)) {
         final form = FormData.fromMap({
@@ -204,16 +194,16 @@ class CustomOrderCubit extends Cubit<CustomOrderState> {
             'payment_image': await _filePart(transferReceiptImage!),
         });
         final raw = await DioClient().dio.post('/custom-orders', data: form);
-        response = raw.data;
+        response = CreatedOrderResponse.fromJson(raw.data);
       } else {
         response = await _apiService.createCustomOrder(body: body);
       }
 
-      if (response is Map && response['success'] == false) {
+      if (!response.success) {
         emit(
           CustomOrderError(
-            response['message']?.toString().trim().isNotEmpty == true
-                ? response['message'].toString()
+            response.message.trim().isNotEmpty
+                ? response.message
                 : 'حدث خطأ أثناء إرسال طلبك، حاول مجدداً',
           ),
         );
@@ -221,29 +211,11 @@ class CustomOrderCubit extends Cubit<CustomOrderState> {
       }
 
       if (!isClosed) {
-        emit(CustomOrderSuccess(orderId: _orderIdFrom(response)));
+        emit(CustomOrderSuccess(orderId: response.orderId));
       }
     } catch (e) {
       if (!isClosed) emit(CustomOrderError(_errorMessage(e)));
     }
-  }
-
-  int? _orderIdFrom(dynamic response) {
-    if (response is! Map) return null;
-    final data = response['data'];
-    final nested = data is Map ? data['order'] : null;
-    final candidates = <dynamic>[
-      response['id'],
-      response['order_id'],
-      if (data is Map) data['id'],
-      if (data is Map) data['order_id'],
-      if (nested is Map) nested['id'],
-    ];
-    for (final value in candidates) {
-      final id = value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
-      if (id != null && id > 0) return id;
-    }
-    return null;
   }
 
   Future<MultipartFile> _filePart(File file) {
@@ -261,88 +233,35 @@ class CustomOrderCubit extends Cubit<CustomOrderState> {
         '/custom-orders/uploads',
         data: FormData.fromMap({'image': await _filePart(file)}),
       );
-      final slot = _readUploadSlot(raw.data);
-      if (slot != null) {
-        await _putUploadedFile(slot, file);
+      final slot = UploadUrlResponse.fromJson(raw.data);
+      final uploadUrl = slot.uploadUrl;
+      if (uploadUrl != null && uploadUrl.isNotEmpty) {
+        await _putUploadedFile(uploadUrl, slot.headers, file);
         final fileUrl = slot.fileUrl;
         if (fileUrl != null) return [fileUrl];
       }
-      return _storedImageUrls(raw.data);
+      if (slot.imageUrls.isNotEmpty) return slot.imageUrls;
+      return const [];
     } catch (_) {
       return const [];
     }
   }
 
-  Future<void> _putUploadedFile(_UploadSlot slot, File file) {
+  Future<void> _putUploadedFile(
+    String uploadUrl,
+    Map<String, dynamic> headers,
+    File file,
+  ) {
     return Dio().put(
-      slot.uploadUrl,
+      uploadUrl,
       data: file.openRead(),
       options: Options(
         headers: {
           'Content-Type': _contentType(file),
-          ...slot.headers,
+          ...headers,
         },
       ),
     );
-  }
-
-  _UploadSlot? _readUploadSlot(dynamic response) {
-    final maps = <Map>[
-      if (response is Map) response,
-      if (response is Map && response['data'] is Map) response['data'] as Map,
-    ];
-    for (final map in maps) {
-      final upload = map['upload_url'] ?? map['signed_url'] ?? map['presigned_url'];
-      final uploadUrl = upload?.toString().trim() ?? '';
-      if (uploadUrl.isEmpty) continue;
-      final file = map['file_url'] ?? map['public_url'] ?? map['url'] ?? map['path'];
-      final fileUrl = file?.toString().trim() ?? '';
-      final headers = map['headers'];
-      return _UploadSlot(
-        uploadUrl: uploadUrl,
-        fileUrl: fileUrl.isEmpty || fileUrl == uploadUrl ? null : fileUrl,
-        headers: headers is Map
-            ? headers.map((key, value) => MapEntry('$key', value))
-            : const {},
-      );
-    }
-    return null;
-  }
-
-  List<String> _storedImageUrls(dynamic response) {
-    if (response is! Map) return const [];
-    return _collectImageUrls(response['data'] ?? response);
-  }
-
-  List<String> _collectImageUrls(dynamic node) {
-    if (node is String) {
-      final text = node.trim();
-      return text.isEmpty ? const [] : [text];
-    }
-    if (node is List) {
-      return [for (final item in node) ..._collectImageUrls(item)];
-    }
-    if (node is! Map) return const [];
-
-    const keys = [
-      'url',
-      'path',
-      'image',
-      'image_url',
-      'file_url',
-      'public_url',
-      'full_url',
-      'original_url',
-      'location',
-      'images',
-      'urls',
-      'paths',
-      'files',
-    ];
-    return [
-      for (final key in keys)
-        if (node[key] != null) ..._collectImageUrls(node[key]),
-    ];
   }
 
   String _contentType(File file) {
@@ -360,13 +279,6 @@ class CustomOrderCubit extends Cubit<CustomOrderState> {
       if (decoded is Map) return decoded;
     } catch (_) {}
     return null;
-  }
-
-  Map<dynamic, dynamic>? _profileMap(dynamic response) {
-    if (response is! Map) return null;
-    final data = response['data'];
-    if (data is Map) return data;
-    return response;
   }
 
   String? _readName(Map<dynamic, dynamic> map) {
