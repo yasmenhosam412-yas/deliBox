@@ -131,5 +131,11 @@ abstract class ApiService {
   @POST('/services/{serviceId}/stores/{storeId}/products/search')
   Future<dynamic> searchProducts(@Path('serviceId') String serviceId,
       @Path('storeId') String storeId,
-      @Body() Map<String, dynamic> body,);
+      @Body() Map<String, dynamic> body,
+      );
+
+
+  @GET('payment-destinations')
+  Future<dynamic> getPaymentDestinations();
+
 }
