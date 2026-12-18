@@ -53,7 +53,6 @@ class _SubCategoryView extends StatefulWidget {
 
 class _SubCategoryViewState extends State<_SubCategoryView> {
   final TextEditingController _searchController = TextEditingController();
-  String _query = '';
 
   @override
   void dispose() {
@@ -61,10 +60,16 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
     super.dispose();
   }
 
-  List<StoreItemModel> _filter(List<StoreItemModel> stores) {
-    final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return stores;
-    return stores.where((s) => s.name.toLowerCase().contains(q)).toList();
+  void _onSearchChanged(String _) {
+    setState(() {});
+  }
+
+  List<StoreItemModel> _visibleStores(List<StoreItemModel> stores) {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return stores;
+    return stores
+        .where((store) => store.name.toLowerCase().contains(query))
+        .toList();
   }
 
   @override
@@ -113,24 +118,15 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
                   }
 
                   if (state is SubCategorySuccess) {
-                    final stores = _filter(state.stores);
-
-                    if (state.stores.isEmpty) {
-                      return Center(
-                        child: Text(
-                          'لا توجد متاجر متاحة حالياً',
-                          style: getMediumStyle(
-                            fontSize: 14,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      );
-                    }
+                    final stores = _visibleStores(state.stores);
+                    final searching = _searchController.text.trim().isNotEmpty;
 
                     if (stores.isEmpty) {
                       return Center(
                         child: Text(
-                          'لا توجد نتائج للبحث',
+                          searching
+                              ? 'لا توجد نتائج للبحث'
+                              : 'لا توجد متاجر متاحة حالياً',
                           style: getMediumStyle(
                             fontSize: 14,
                             color: Colors.grey,
@@ -139,17 +135,37 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
                       );
                     }
 
-                    return ListView.separated(
-                      physics: const BouncingScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(
-                        16.w,
-                        4.h,
-                        16.w,
-                        24.h + MediaQuery.of(context).padding.bottom,
-                      ),
-                      itemCount: stores.length,
-                      separatorBuilder: (_, _) => SizedBox(height: 12.h),
-                      itemBuilder: (context, i) {
+                    final showLoader = state.hasMore;
+
+                    return NotificationListener<ScrollNotification>(
+                      onNotification: (notification) {
+                        if (notification.metrics.pixels >=
+                            notification.metrics.maxScrollExtent - 200) {
+                          context.read<SubCategoryCubit>().loadMore();
+                        }
+                        return false;
+                      },
+                      child: ListView.separated(
+                        physics: const BouncingScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(
+                          16.w,
+                          4.h,
+                          16.w,
+                          24.h + MediaQuery.of(context).padding.bottom,
+                        ),
+                        itemCount: stores.length + (showLoader ? 1 : 0),
+                        separatorBuilder: (_, _) => SizedBox(height: 12.h),
+                        itemBuilder: (context, i) {
+                        if (i >= stores.length) {
+                          return Padding(
+                            padding: EdgeInsets.symmetric(vertical: 12.h),
+                            child: const Center(
+                              child: CircularProgressIndicator(
+                                color: ColorManager.gradientLight,
+                              ),
+                            ),
+                          );
+                        }
                         final store = stores[i];
                         return StoreCard(
                           name: store.name,
@@ -171,6 +187,7 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
                           },
                         );
                       },
+                      ),
                     );
                   }
 
@@ -191,16 +208,26 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
       child: TextField(
         controller: _searchController,
         textDirection: TextDirection.rtl,
-        onChanged: (value) => setState(() => _query = value),
+        onChanged: _onSearchChanged,
         style: getRegularStyle(fontSize: 14, color: ColorManager.titleColor),
         decoration: InputDecoration(
-          hintText: 'بحث',
+          hintText: 'ابحث عن متجر...',
           hintStyle: getRegularStyle(fontSize: 14, color: Colors.grey),
           prefixIcon: Icon(
             Icons.search_rounded,
             color: Colors.grey.shade500,
             size: 22.sp,
           ),
+          suffixIcon: _searchController.text.isEmpty
+              ? null
+              : IconButton(
+                  icon: Icon(
+                    Icons.close_rounded,
+                    color: Colors.grey.shade500,
+                    size: 20.sp,
+                  ),
+                  onPressed: _searchController.clear,
+                ),
           filled: true,
           fillColor: const Color(0xFFF4F7F5),
           contentPadding: EdgeInsets.symmetric(

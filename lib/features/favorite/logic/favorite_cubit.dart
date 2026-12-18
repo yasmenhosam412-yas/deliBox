@@ -26,6 +26,7 @@ class FavoriteCubit extends Cubit<FavoriteState> {
 
   final List<ProductItemModel> _favorites = [];
   bool _loaded = false;
+  int _revision = 0;
 
   List<ProductItemModel> get favorites => List.unmodifiable(_favorites);
 
@@ -36,12 +37,15 @@ class FavoriteCubit extends Cubit<FavoriteState> {
   bool get isLoaded => _loaded;
 
   bool isProductFavorite(String productId) {
-    return _favorites.any((item) => item.id == productId);
+    final id = productId.trim();
+    return _favorites.any((item) => item.id.trim() == id);
   }
 
   Future<void> loadFavorites() async {
+    final revision = _revision;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (revision != _revision || isClosed) return;
       final raw = prefs.getString(_prefsKey);
       _favorites.clear();
 
@@ -53,20 +57,21 @@ class FavoriteCubit extends Cubit<FavoriteState> {
             final product = ProductItemModel.fromJson(
               Map<String, dynamic>.from(item),
             );
+            if (product.id.trim().isEmpty) continue;
             product.isFavorite = true;
             _favorites.add(product);
           }
         }
       }
     } catch (e) {
+      if (revision != _revision || isClosed) return;
       if (kDebugMode) print('❌ Failed to load favorites: $e');
       _favorites.clear();
     }
 
+    if (revision != _revision || isClosed) return;
     _loaded = true;
-    if (!isClosed) {
-      emit(FavoriteUpdatedState(List<ProductItemModel>.from(_favorites)));
-    }
+    emit(FavoriteUpdatedState(List<ProductItemModel>.from(_favorites)));
   }
 
   Future<void> _persist() async {
@@ -84,7 +89,11 @@ class FavoriteCubit extends Cubit<FavoriteState> {
     String? serviceId,
     String? storeId,
   }) async {
-    final index = _favorites.indexWhere((item) => item.id == product.id);
+    _revision++;
+    final id = product.id.trim();
+    if (id.isEmpty) return;
+
+    final index = _favorites.indexWhere((item) => item.id.trim() == id);
 
     if (index >= 0) {
       _favorites.removeAt(index);
@@ -102,15 +111,18 @@ class FavoriteCubit extends Cubit<FavoriteState> {
   }
 
   Future<void> removeById(String productId) async {
-    final removed = _favorites.any((item) => item.id == productId);
+    _revision++;
+    final id = productId.trim();
+    final removed = _favorites.any((item) => item.id.trim() == id);
     if (!removed) return;
 
-    _favorites.removeWhere((item) => item.id == productId);
+    _favorites.removeWhere((item) => item.id.trim() == id);
     emit(FavoriteUpdatedState(List<ProductItemModel>.from(_favorites)));
     await _persist();
   }
 
   Future<void> clear() async {
+    _revision++;
     if (_favorites.isEmpty) return;
     for (final product in _favorites) {
       product.isFavorite = false;

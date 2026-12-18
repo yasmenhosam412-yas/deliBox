@@ -77,7 +77,7 @@ class _CartItemTile extends StatelessWidget {
     final imageUrl = product.imageUrl;
 
     // حساب الإجمالي والأسعار لأنها أصبحت String في الموديل
-    final double unitPrice = product.unitPriceValue;
+    final double unitPrice = item.unitPriceValue;
     final double lineTotal = item.lineTotal;
 
     return Column(
@@ -193,14 +193,13 @@ class _CartItemTile extends StatelessWidget {
             ),
           ),
         ],
-        // عرض الخيارات (options_json) إذا كانت موجودة
-        if (item.optionsJson.isNotEmpty) ...[
+        if (item.optionLabels.isNotEmpty) ...[
           SizedBox(height: 6.h),
-          Padding(
-            padding: EdgeInsets.only(top: 4.h),
-            child: Text(
-              "إضافات مختارة (${item.optionsJson.length})",
-              style: getRegularStyle(fontSize: 11, color: Colors.blueGrey),
+          Text(
+            item.optionLabels.join(' · '),
+            style: getRegularStyle(
+              fontSize: 12,
+              color: ColorManager.subtitleColor,
             ),
           ),
         ],

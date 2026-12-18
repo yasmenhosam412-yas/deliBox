@@ -160,6 +160,10 @@ class AddressCubit extends Cubit<AddressState> {
     try {
       await dataSource.deleteAddress(addressId);
       savedAddresses.removeWhere((address) => address.id == addressId);
+      if (selectedAddress?.id == addressId) {
+        selectedAddress = null;
+      }
+      _selectPrimaryAddress();
       emit(AddressesLoadedState(List<AddressModel>.from(savedAddresses)));
     } catch (e) {
       emit(AddressErrorState(_errorMessage(e)));

@@ -15,6 +15,11 @@ class LocalNotificationService {
   factory LocalNotificationService() => _instance;
   LocalNotificationService._internal();
 
+  /// Drawable entry name. The plugin looks this up as a drawable resource.
+  /// A `@drawable/` prefix makes that lookup miss, and release shrinking
+  /// then drops the icon so the notification never appears.
+  static const String _icon = 'ic_stat_notify';
+
   static const String _channelId = 'order_updates';
   static const String _channelName = 'تحديثات الطلبات';
   static const String _channelDescription =
@@ -36,7 +41,7 @@ class LocalNotificationService {
     try {
       await _plugin.initialize(
         const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings(_icon),
           iOS: DarwinInitializationSettings(
             requestAlertPermission: false,
             requestBadgePermission: false,
@@ -105,16 +110,20 @@ class LocalNotificationService {
         id,
         title,
         body,
-        const NotificationDetails(
+        NotificationDetails(
           android: AndroidNotificationDetails(
             _channelId,
             _channelName,
             channelDescription: _channelDescription,
+            icon: _icon,
             importance: Importance.max,
             priority: Priority.high,
-            styleInformation: BigTextStyleInformation(''),
+            visibility: NotificationVisibility.public,
+            category: AndroidNotificationCategory.status,
+            playSound: true,
+            enableVibration: true,
           ),
-          iOS: DarwinNotificationDetails(
+          iOS: const DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: true,
             presentSound: true,

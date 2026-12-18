@@ -70,18 +70,18 @@ class PaymentMethodSection extends StatelessWidget {
             // 1. Electronic Wallet Card Selector
             Expanded(
               child: GestureDetector(
-                onTap: () => onMethodChanged('wallet'),
+                onTap: () => onMethodChanged(PaymentConfig.wallet),
                 child: Container(
                   padding: EdgeInsets.all(10.w),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: selectedMethod == 'wallet' ? ColorManager.primaryGreen : Colors.grey.withValues(alpha: 0.2), width: 1.5),
+                    border: Border.all(color: selectedMethod == PaymentConfig.wallet ? ColorManager.primaryGreen : Colors.grey.withValues(alpha: 0.2), width: 1.5),
                   ),
                   child: Row(
                     textDirection: TextDirection.rtl,
                     children: [
-                      Icon(selectedMethod == 'wallet' ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: ColorManager.primaryGreen, size: 20),
+                      Icon(selectedMethod == PaymentConfig.wallet ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: ColorManager.primaryGreen, size: 20),
                       SizedBox(width: 4.w),
                       Expanded(
                         child: Column(
@@ -104,18 +104,18 @@ class PaymentMethodSection extends StatelessWidget {
 
             Expanded(
               child: GestureDetector(
-                onTap: () => onMethodChanged('cash'),
+                onTap: () => onMethodChanged(PaymentConfig.cash),
                 child: Container(
                   padding: EdgeInsets.all(10.w),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: selectedMethod == 'cash' ? ColorManager.primaryGreen : Colors.grey.withValues(alpha: 0.2), width: 1.5),
+                    border: Border.all(color: selectedMethod == PaymentConfig.cash ? ColorManager.primaryGreen : Colors.grey.withValues(alpha: 0.2), width: 1.5),
                   ),
                   child: Row(
                     textDirection: TextDirection.rtl,
                     children: [
-                      Icon(selectedMethod == 'cash' ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: ColorManager.primaryGreen, size: 20),
+                      Icon(selectedMethod == PaymentConfig.cash ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: ColorManager.primaryGreen, size: 20),
                       SizedBox(width: 4.w),
                       Expanded(
                         child: Column(
@@ -140,7 +140,7 @@ class PaymentMethodSection extends StatelessWidget {
         AnimatedSize(
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeInOut,
-          child: selectedMethod == 'wallet'
+          child: selectedMethod == PaymentConfig.wallet
               ? Container(
             width: double.infinity,
             margin: EdgeInsets.only(top: 12.h),

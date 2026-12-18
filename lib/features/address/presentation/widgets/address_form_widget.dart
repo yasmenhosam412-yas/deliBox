@@ -5,6 +5,7 @@ import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/widgets/custom_text_field.dart';
+import '../../../home/presentation/tabs/home_tab.dart';
 import '../../data/models/city_model.dart';
 import '../../data/models/region_model.dart';
 
@@ -397,13 +398,14 @@ class AddressFormWidget extends StatelessWidget {
   }
 
   Widget _buildBottomBar(BuildContext context) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final underNav = !keyboardOpen && HomeTab.covers(context);
+    final bottom = 12.h +
+        MediaQuery.paddingOf(context).bottom +
+        (underNav ? 110.h : 0);
+
     return Container(
-      padding: EdgeInsets.fromLTRB(
-        16.w,
-        12.h,
-        16.w,
-        12.h + MediaQuery.of(context).padding.bottom,
-      ),
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, bottom),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [

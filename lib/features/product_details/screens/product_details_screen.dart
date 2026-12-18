@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/network/api_handler.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
@@ -81,6 +82,7 @@ class ProductDetailsScreen extends StatelessWidget {
                 quantity: state.quantity,
                 totalPrice: state.totalPrice,
                 selectedOptions: state.selectedOptions,
+                showOptionErrors: state.showOptionErrors,
                 cubit: cubit,
               );
             }
@@ -98,6 +100,7 @@ class _ProductDetailsBody extends StatelessWidget {
   final int quantity;
   final double totalPrice;
   final Map<String, List<String>> selectedOptions;
+  final bool showOptionErrors;
   final ProductDetailsCubit cubit;
 
   const _ProductDetailsBody({
@@ -105,6 +108,7 @@ class _ProductDetailsBody extends StatelessWidget {
     required this.quantity,
     required this.totalPrice,
     required this.selectedOptions,
+    required this.showOptionErrors,
     required this.cubit,
   });
 
@@ -114,7 +118,32 @@ class _ProductDetailsBody extends StatelessWidget {
         : value.toStringAsFixed(2);
   }
 
+  String _plainText(String raw) {
+    return raw
+        .replaceAll(RegExp(r'<[^>]*>'), ' ')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&quot;', '"')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
   Future<void> _addToCart(BuildContext context) async {
+    final missing = cubit.missingRequiredGroups();
+    if (missing.isNotEmpty) {
+      cubit.revealOptionErrors();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('يرجى اختيار ${missing.first.title}'),
+            backgroundColor: ColorManager.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
     final cartPayload = cubit.getCartPayload();
     final cartCubit = context.read<CartCubit>();
     final messenger = ScaffoldMessenger.of(context);
@@ -140,12 +169,12 @@ class _ProductDetailsBody extends StatelessWidget {
           ),
         );
       navigator.pop();
-    } catch (_) {
+    } catch (error) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذر إضافة المنتج إلى السلة، يرجى المحاولة لاحقاً'),
+          SnackBar(
+            content: Text(ApiExceptionHandler.getErrorMessage(error)),
             backgroundColor: ColorManager.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -157,9 +186,8 @@ class _ProductDetailsBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasDiscount =
         product.discountPrice != null && product.discountPrice! > 0;
-    final displayPrice = hasDiscount
-        ? product.discountPrice!
-        : product.basePrice;
+    final listedPrice = hasDiscount ? product.discountPrice! : product.basePrice;
+    final description = _plainText(product.description);
     final discountPercent = hasDiscount && product.basePrice > 0
         ? (((product.basePrice - product.discountPrice!) / product.basePrice) *
                   100)
@@ -246,24 +274,28 @@ class _ProductDetailsBody extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                _formatPrice(displayPrice),
+                                product.listedPriceProvided
+                                    ? _formatPrice(listedPrice)
+                                    : ProductItemModel.choicePriceLabel,
                                 style: getBoldStyle(
-                                  fontSize: 26,
+                                  fontSize: product.listedPriceProvided ? 26 : 18,
                                   color: ColorManager.gradientDark,
                                 ),
                               ),
-                              SizedBox(width: 4.w),
-                              Padding(
-                                padding: EdgeInsets.only(bottom: 3.h),
-                                child: Text(
-                                  'ج.م',
-                                  style: getSemiBoldStyle(
-                                    fontSize: 14,
-                                    color: ColorManager.gradientDark,
+                              if (product.listedPriceProvided) ...[
+                                SizedBox(width: 4.w),
+                                Padding(
+                                  padding: EdgeInsets.only(bottom: 3.h),
+                                  child: Text(
+                                    'ج.م',
+                                    style: getSemiBoldStyle(
+                                      fontSize: 14,
+                                      color: ColorManager.gradientDark,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              if (hasDiscount) ...[
+                              ],
+                              if (hasDiscount && product.listedPriceProvided) ...[
                                 SizedBox(width: 10.w),
                                 Padding(
                                   padding: EdgeInsets.only(bottom: 4.h),
@@ -304,10 +336,10 @@ class _ProductDetailsBody extends StatelessWidget {
                             ],
                           ),
 
-                          if (product.description.isNotEmpty) ...[
+                          if (description.isNotEmpty) ...[
                             SizedBox(height: 16.h),
                             Text(
-                              product.description,
+                              description,
                               style: getRegularStyle(
                                 fontSize: 14,
                                 color: ColorManager.subtitleColor,
@@ -334,18 +366,22 @@ class _ProductDetailsBody extends StatelessWidget {
                             ),
                             SizedBox(height: 14.h),
                             ...product.options.map(
-                              (group) => _OptionGroupSection(
-                                group: group,
-                                selectedIds:
-                                    selectedOptions[group.id] ?? const [],
-                                onToggle: (valueId) {
-                                  cubit.toggleOption(
-                                    groupId: group.id,
-                                    optionId: valueId,
-                                    isMultiple: group.type == 'multiple',
-                                  );
-                                },
-                              ),
+                              (group) {
+                                final selectedIds =
+                                    selectedOptions[group.id] ?? const [];
+                                return _OptionGroupSection(
+                                  group: group,
+                                  selectedIds: selectedIds,
+                                  invalid: showOptionErrors &&
+                                      selectedIds.length < group.effectiveMin,
+                                  onToggle: (valueId) {
+                                    cubit.toggleOption(
+                                      groupId: group.id,
+                                      optionId: valueId,
+                                    );
+                                  },
+                                );
+                              },
                             ),
                           ],
 
@@ -601,16 +637,22 @@ class _HeroBadge extends StatelessWidget {
 class _OptionGroupSection extends StatelessWidget {
   final ProductOptionGroup group;
   final List<String> selectedIds;
+  final bool invalid;
   final ValueChanged<String> onToggle;
 
   const _OptionGroupSection({
     required this.group,
     required this.selectedIds,
+    required this.invalid,
     required this.onToggle,
   });
 
   @override
   Widget build(BuildContext context) {
+    final requiredGroup = group.effectiveMin > 0;
+    final atMax = group.effectiveMax > 1 &&
+        selectedIds.length >= group.effectiveMax;
+
     return Padding(
       padding: EdgeInsets.only(bottom: 22.h),
       child: Column(
@@ -623,23 +665,25 @@ class _OptionGroupSection extends StatelessWidget {
                   group.title,
                   style: getSemiBoldStyle(
                     fontSize: 15,
-                    color: ColorManager.gradientDark,
+                    color: invalid
+                        ? ColorManager.error
+                        : ColorManager.gradientDark,
                   ),
                 ),
               ),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: group.isRequired
+                  color: requiredGroup
                       ? ColorManager.error.withValues(alpha: 0.1)
                       : ColorManager.gradientLight.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8.r),
                 ),
                 child: Text(
-                  group.isRequired ? 'إجباري' : 'اختياري',
+                  requiredGroup ? 'إجباري' : 'اختياري',
                   style: getBoldStyle(
                     fontSize: 10,
-                    color: group.isRequired
+                    color: requiredGroup
                         ? ColorManager.error
                         : ColorManager.primaryGreen,
                   ),
@@ -647,16 +691,27 @@ class _OptionGroupSection extends StatelessWidget {
               ),
             ],
           ),
+          SizedBox(height: 4.h),
+          Text(
+            invalid ? 'هذا الاختيار مطلوب' : group.selectionHint,
+            style: getRegularStyle(
+              fontSize: 12,
+              color: invalid ? ColorManager.error : ColorManager.subtitleColor,
+            ),
+          ),
           SizedBox(height: 12.h),
           Wrap(
             spacing: 8.w,
             runSpacing: 8.h,
             children: group.values.map((value) {
               final selected = selectedIds.contains(value.id);
+              final canTap = value.isAvailable && (selected || !atMax);
               return _OptionChip(
                 value: value,
+                priceIsFinal: requiredGroup,
                 selected: selected,
-                onTap: value.isAvailable ? () => onToggle(value.id) : null,
+                multiple: group.allowsMultiple,
+                onTap: canTap ? () => onToggle(value.id) : null,
               );
             }).toList(),
           ),
@@ -669,11 +724,15 @@ class _OptionGroupSection extends StatelessWidget {
 class _OptionChip extends StatelessWidget {
   final OptionValueItem value;
   final bool selected;
+  final bool multiple;
+  final bool priceIsFinal;
   final VoidCallback? onTap;
 
   const _OptionChip({
     required this.value,
     required this.selected,
+    required this.multiple,
+    required this.priceIsFinal,
     required this.onTap,
   });
 
@@ -682,12 +741,13 @@ class _OptionChip extends StatelessWidget {
     final price = value.price == value.price.roundToDouble()
         ? value.price.toInt().toString()
         : value.price.toStringAsFixed(2);
-    return ' +$price ج.م';
+    return priceIsFinal ? ' $price ج.م' : ' +$price ج.م';
   }
 
   @override
   Widget build(BuildContext context) {
     final available = value.isAvailable;
+    final locked = available && !selected && onTap == null;
     final label = '${value.name}${_priceLabel()}';
 
     return AnimatedScale(
@@ -703,7 +763,7 @@ class _OptionChip extends StatelessWidget {
             curve: Curves.easeOut,
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
             decoration: BoxDecoration(
-              color: !available
+              color: !available || locked
                   ? const Color(0xFFF2F4F3)
                   : selected
                   ? ColorManager.gradientDark
@@ -720,15 +780,29 @@ class _OptionChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (selected && available) ...[
-                  Icon(Icons.check_rounded, size: 16.sp, color: Colors.white),
+                if (available) ...[
+                  Icon(
+                    selected
+                        ? (multiple
+                            ? Icons.check_box_rounded
+                            : Icons.radio_button_checked_rounded)
+                        : (multiple
+                            ? Icons.check_box_outline_blank_rounded
+                            : Icons.radio_button_off_rounded),
+                    size: 16.sp,
+                    color: !available || locked
+                        ? Colors.grey
+                        : selected
+                        ? Colors.white
+                        : ColorManager.subtitleColor,
+                  ),
                   SizedBox(width: 6.w),
                 ],
                 Text(
                   !available ? '${value.name} (غير متاح)' : label,
                   style: getMediumStyle(
                     fontSize: 13,
-                    color: !available
+                    color: !available || locked
                         ? Colors.grey
                         : selected
                         ? Colors.white

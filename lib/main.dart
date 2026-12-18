@@ -1,6 +1,9 @@
+import 'dart:ui';
 import 'package:delibox/service/local_notification_service.dart';
+import 'package:delibox/service/order_alerts_service.dart';
 import 'package:delibox/service/socket_service.dart';
 import 'core/routes/app_navigator.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -10,6 +13,7 @@ import 'package:upgrader/upgrader.dart';
 import 'core/app_bloc_observer.dart';
 import 'core/routes/route_generator.dart';
 import 'core/routes/routes.dart';
+import 'core/widgets/store_upgrade_dialog.dart';
 import 'features/auth/logic/auth_cubit.dart';
 import 'core/network/dio_client.dart';
 import 'features/cart/logic/cart_cubit.dart';
@@ -42,20 +46,51 @@ class DeliBox extends StatefulWidget {
   State<DeliBox> createState() => _DeliBoxState();
 }
 
-class _DeliBoxState extends State<DeliBox> {
+class _DeliBoxState extends State<DeliBox> with WidgetsBindingObserver {
   String? get token => widget.token;
 
-  final Upgrader _upgrader = Upgrader(
+  late final Upgrader _upgrader = Upgrader(
+    countryCode: _storeCountry(),
     languageCode: 'ar',
     messages: UpgraderMessages(code: 'ar'),
+    debugLogging: kDebugMode,
+    // Force the dialog in debug so it can be tested without a newer store build.
+    debugDisplayAlways: kDebugMode,
+    durationUntilAlertAgain: kDebugMode
+        ? Duration.zero
+        : const Duration(days: 1),
   );
+
+  static String _storeCountry() {
+    final code = PlatformDispatcher.instance.locale.countryCode;
+    if (code != null && code.isNotEmpty) return code;
+    return 'EG';
+  }
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await LocalNotificationService().requestPermission();
       LocalNotificationService().handleLaunchNotification();
+      if (token != null) await OrderAlerts.start();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && token != null) {
+      LocalNotificationService().requestPermission();
+      NotificationSocketService().ensureConnected();
+      OrderAlerts.start();
+    }
   }
 
   @override
@@ -88,8 +123,7 @@ class _DeliBoxState extends State<DeliBox> {
             builder: (context, child) {
               return Directionality(
                 textDirection: TextDirection.rtl,
-                child: UpgradeAlert(
-                  navigatorKey: AppNavigator.key,
+                child: _StoreUpgradeHost(
                   upgrader: _upgrader,
                   child:
                       child ??
@@ -110,6 +144,49 @@ class _DeliBoxState extends State<DeliBox> {
           ),
         );
       },
+    );
+  }
+}
+
+class _StoreUpgradeHost extends StatefulWidget {
+  final Upgrader upgrader;
+  final Widget child;
+
+  const _StoreUpgradeHost({required this.upgrader, required this.child});
+
+  @override
+  State<_StoreUpgradeHost> createState() => _StoreUpgradeHostState();
+}
+
+class _StoreUpgradeHostState extends State<_StoreUpgradeHost> {
+  var _navigatorReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _waitForNavigator();
+  }
+
+  void _waitForNavigator([int attempt = 0]) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (AppNavigator.state != null) {
+        setState(() => _navigatorReady = true);
+        return;
+      }
+      if (attempt < 60) {
+        _waitForNavigator(attempt + 1);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_navigatorReady) return widget.child;
+    return DeliboxUpgradeAlert(
+      navigatorKey: AppNavigator.key,
+      upgrader: widget.upgrader,
+      child: widget.child,
     );
   }
 }

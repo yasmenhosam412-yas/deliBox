@@ -70,9 +70,9 @@ class RatingCubit extends Cubit<RatingState> {
       final services = await HomeRepository(_api).getServices();
       for (final service in services) {
         if (resolvedPlaceName != null) break;
-        final stores =
-            await SubCategoryRepository(_api).getStoresByService(service.id);
-        for (final store in stores) {
+        final page = await SubCategoryRepository(_api)
+            .getStoresByService(service.id);
+        for (final store in page.stores) {
           final name = store.name.trim();
           if (store.id == storeId && name.isNotEmpty) {
             resolvedPlaceName = name;

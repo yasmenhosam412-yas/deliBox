@@ -8,7 +8,14 @@ class SubCategoryLoading extends SubCategoryState {}
 
 class SubCategorySuccess extends SubCategoryState {
   final List<StoreItemModel> stores;
-  SubCategorySuccess(this.stores);
+  final bool hasMore;
+  final bool isLoadingMore;
+
+  SubCategorySuccess(
+    this.stores, {
+    this.hasMore = false,
+    this.isLoadingMore = false,
+  });
 }
 
 class SubCategoryError extends SubCategoryState {

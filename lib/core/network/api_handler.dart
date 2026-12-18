@@ -29,7 +29,8 @@ class ApiExceptionHandler {
           return 'لا يوجد اتصال بالإنترنت، تأكد من اتصالك';
 
         case DioExceptionType.badResponse:
-          return _handleStatusCode(error.response);
+          return _serverMessage(error.response?.data) ??
+              _handleStatusCode(error.response);
 
         case DioExceptionType.cancel:
           return 'تم إلغاء الطلب';
@@ -43,6 +44,31 @@ class ApiExceptionHandler {
     }
 
     return 'حدث خطأ غير متوقع';
+  }
+
+  /// The API message, when the body includes one.
+  static String? _serverMessage(dynamic data) {
+    if (data is Map) {
+      final message = data['message']?.toString().trim() ?? '';
+      if (message.isNotEmpty && message.toLowerCase() != 'null') {
+        return message;
+      }
+
+      final errors = data['errors'];
+      if (errors is Map) {
+        for (final value in errors.values) {
+          if (value is List && value.isNotEmpty) {
+            final text = value.first.toString().trim();
+            if (text.isNotEmpty && text.toLowerCase() != 'null') return text;
+          } else if (value is String && value.trim().isNotEmpty) {
+            return value.trim();
+          }
+        }
+      }
+    }
+
+    if (data is String && data.trim().isNotEmpty) return data.trim();
+    return null;
   }
 
   static String _handleStatusCode(Response? response) {

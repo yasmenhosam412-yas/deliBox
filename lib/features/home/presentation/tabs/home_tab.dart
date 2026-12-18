@@ -55,6 +55,12 @@ class HomeTab extends StatefulWidget {
   static double navBarClearance(BuildContext context) =>
       110.h + MediaQuery.of(context).padding.bottom;
 
+  /// True when [context] is a route on the home tab, under the floating bar.
+  static bool covers(BuildContext context) {
+    final nav = _activeKey?.currentState;
+    return nav != null && Navigator.maybeOf(context) == nav;
+  }
+
   static bool get canPop => _activeKey?.currentState?.canPop() ?? false;
 
   static void popToRoot() {

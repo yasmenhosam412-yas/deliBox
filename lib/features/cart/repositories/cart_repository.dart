@@ -24,11 +24,29 @@ class CartRepository {
     final Map<String, dynamic> body = {
       "product_id": productId,
       "quantity": quantity,
-      if (notes != null && notes.isNotEmpty) "notes": notes,
-      if (options != null) "options_json": options,
+      "notes": notes ?? '',
+      if (options != null && options.isNotEmpty) "options_json": options,
     };
 
-    return _apiService.addToCart(body: body);
+    final response = await _apiService.addToCart(body: body);
+    if (!response.success) {
+      final message = response.message.trim();
+      throw DioException(
+        requestOptions: RequestOptions(path: '/cart/items'),
+        type: DioExceptionType.badResponse,
+        response: Response(
+          requestOptions: RequestOptions(path: '/cart/items'),
+          statusCode: 422,
+          data: {
+            'success': false,
+            'message': message.isEmpty
+                ? 'تعذر إضافة المنتج للسلة'
+                : message,
+          },
+        ),
+      );
+    }
+    return response;
   }
 
   /// حذف عنصر معين من السلة

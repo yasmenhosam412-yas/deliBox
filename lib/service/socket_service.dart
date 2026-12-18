@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dart_pusher_channels/dart_pusher_channels.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/network/dio_client.dart';
 import '../core/network/socket_config.dart';
@@ -94,6 +95,15 @@ class AppNotification {
     );
   }
 
+  Map<String, dynamic> toForwardMap() => {
+    'id': id,
+    'title': title,
+    'body': body,
+    if (orderId != null) 'order_id': orderId,
+    if (storeId != null) 'store_id': storeId,
+    if (status != null && status!.isNotEmpty) 'status': status,
+  };
+
   bool get isDelivered {
     if (status != null &&
         OrderStatus.parse(status).stage == OrderStage.delivered) {
@@ -107,13 +117,6 @@ class AppNotification {
   }
 }
 
-/// Realtime order notifications via Reverb private channel.
-///
-/// Checklist:
-/// 1. Bearer + Accept → POST /broadcasting/auth
-/// 2. Subscribe `private-user-orders.{userId}` (auth only)
-/// 3. Listen `App\Events\OrderStatusUpdateEvent`
-/// 4. Host reachable from phone (not localhost)
 class NotificationSocketService {
   static final NotificationSocketService _instance =
       NotificationSocketService._();
@@ -133,6 +136,27 @@ class NotificationSocketService {
   StreamSubscription? _authErrSub;
   bool _started = false;
   bool _connecting = false;
+
+  bool backgroundAlertsOnly = false;
+
+  void Function(AppNotification notification)? onNotification;
+  Future<void> ensureConnected() async {
+    if (!_started) {
+      await initNotificationSocket();
+      return;
+    }
+    try {
+      await _client?.connect();
+    } catch (e) {
+      if (kDebugMode) print('❌ Socket resume failed: $e');
+    }
+  }
+
+  void deliverFromBackground(Map<String, dynamic> data) {
+    final notification = AppNotification.fromPayload(data);
+    if (notification == null) return;
+    _publish(notification, showSystem: false);
+  }
 
   Future<void> initNotificationSocket() async {
     if (_started || _connecting) return;
@@ -174,41 +198,35 @@ class NotificationSocketService {
         minimumReconnectDelayDuration: const Duration(seconds: 2),
       );
 
-      // Full name — the package does not add the private- prefix.
       final channelName = SocketConfig.channelNameForUser(userId);
 
       _channel = _client!.privateChannel(
         channelName,
         authorizationDelegate:
-            EndpointAuthorizableChannelTokenAuthorizationDelegate
-                .forPrivateChannel(
-          authorizationEndpoint: Uri.parse(SocketConfig.authUrl),
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Accept': 'application/json',
-          },
-        ),
+            EndpointAuthorizableChannelTokenAuthorizationDelegate.forPrivateChannel(
+              authorizationEndpoint: Uri.parse(SocketConfig.authUrl),
+              headers: {
+                'Authorization': 'Bearer $token',
+                'Accept': 'application/json',
+              },
+            ),
       );
 
-      // Primary: OrderStatusUpdateEvent (Eng. Zeyad).
       _orderEventSub = _channel!
           .bind(SocketConfig.orderStatusEvent)
           .listen(_onChannelEvent);
 
-      // Fallback: catch renamed broadcastAs() / other events in debug.
-      if (kDebugMode) {
-        _allEventsSub = _channel!.bindToAll().listen((event) {
-          if (event.name.startsWith('pusher:') ||
-              event.name.startsWith('pusher_internal:')) {
-            return;
-          }
-          if (event.name == SocketConfig.orderStatusEvent) return;
-          if (kDebugMode) {
-            print('📥 (other) ${event.name}: ${event.data}');
-          }
-          _onChannelEvent(event);
-        });
-      }
+      _allEventsSub = _channel!.bindToAll().listen((event) {
+        if (event.name.startsWith('pusher:') ||
+            event.name.startsWith('pusher_internal:')) {
+          return;
+        }
+        if (event.name == SocketConfig.orderStatusEvent) return;
+        if (kDebugMode) {
+          print('📥 (other) ${event.name}: ${event.data}');
+        }
+        _onChannelEvent(event);
+      });
 
       _connectionSub = _client!.onConnectionEstablished.listen((_) {
         if (kDebugMode) {
@@ -221,7 +239,9 @@ class NotificationSocketService {
       _subOkSub = _channel!.whenSubscriptionSucceeded().listen((_) {
         if (kDebugMode) {
           print('✅ Subscribed to $channelName');
-          print('⏳ waiting for order status change (connection alone sends nothing)');
+          print(
+            '⏳ waiting for order status change (connection alone sends nothing)',
+          );
         }
       });
       _subErrSub = _channel!.onSubscriptionError().listen((e) {
@@ -229,9 +249,7 @@ class NotificationSocketService {
       });
       _authErrSub = _channel!.onAuthenticationSubscriptionFailed().listen((e) {
         if (kDebugMode) {
-          print(
-            '❌ Channel auth failed (Bearer token /auth): ${e.data}',
-          );
+          print('❌ Channel auth failed (Bearer token /auth): ${e.data}');
         }
       });
 
@@ -267,19 +285,24 @@ class NotificationSocketService {
     );
     if (notification == null) {
       if (kDebugMode) {
-        print('⚠️ event received but payload could not be parsed as notification');
+        print(
+          '⚠️ event received but payload could not be parsed as notification',
+        );
       }
       return;
     }
 
+    _publish(notification, showSystem: true);
+    onNotification?.call(notification);
+  }
+
+  void _publish(AppNotification notification, {required bool showSystem}) {
+    if (backgroundAlertsOnly) {
+      if (showSystem) unawaited(_showAlert(notification));
+      return;
+    }
     if (!_controller.isClosed) _controller.add(notification);
-    LocalNotificationService().show(
-      id: notification.id.hashCode & 0x7fffffff,
-      title: notification.title,
-      body: notification.body,
-      orderId: notification.orderId,
-      status: notification.status,
-    );
+    if (showSystem) unawaited(_showAlert(notification, skipIfService: true));
 
     // Delivered place order → open rating screen immediately.
     if (notification.orderId != null && notification.isDelivered) {
@@ -288,6 +311,24 @@ class NotificationSocketService {
         storeId: notification.storeId,
       );
     }
+  }
+
+  Future<void> _showAlert(
+    AppNotification notification, {
+    bool skipIfService = false,
+  }) async {
+    if (skipIfService) {
+      try {
+        if (await FlutterForegroundTask.isRunningService) return;
+      } catch (_) {}
+    }
+    await LocalNotificationService().show(
+      id: notification.id.hashCode & 0x7fffffff,
+      title: notification.title,
+      body: notification.body,
+      orderId: notification.orderId,
+      status: notification.status,
+    );
   }
 
   Future<void> disconnect() async {
