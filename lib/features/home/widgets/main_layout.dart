@@ -5,10 +5,13 @@ import 'package:delibox/features/favorite/presentation/tabs/favorite_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/routes/routes.dart';
+import '../../../core/widgets/bottom_bar_inset.dart';
 import '../../../core/widgets/custom_floating_nav_bar.dart';
 import '../../../service/pending_rating_service.dart';
 import '../../../service/socket_service.dart';
+import '../../../service/unread_notifications_service.dart';
 import '../../update_profile/profile_setup.dart';
 import '../../cart/logic/cart_cubit.dart';
 import '../../profile/presentation/tabs/profile_tab.dart';
@@ -33,6 +36,7 @@ class _MainLayoutState extends State<MainLayout> {
   void initState() {
     super.initState();
     context.read<CartCubit>().fetchCart(silent: true);
+    UnreadNotificationsService.instance.start();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _promptProfileSetup();
       if (!mounted) return;
@@ -132,31 +136,34 @@ class _MainLayoutState extends State<MainLayout> {
             }
             SystemNavigator.pop();
           },
-          child: Scaffold(
-            backgroundColor: const Color(0xFFFBFBFB),
-            body: Stack(
-              children: [
-                Positioned.fill(
-                  child: IndexedStack(
-                    index: currentIndex,
-                    children: List.generate(
-                      4,
-                      (index) => _visitedTabs.contains(index)
-                          ? _buildTab(index)
-                          : const SizedBox.shrink(),
+          child: BottomBarInset(
+            height: 110.h,
+            child: Scaffold(
+              backgroundColor: const Color(0xFFFBFBFB),
+              body: Stack(
+                children: [
+                  Positioned.fill(
+                    child: IndexedStack(
+                      index: currentIndex,
+                      children: List.generate(
+                        4,
+                        (index) => _visitedTabs.contains(index)
+                            ? _buildTab(index)
+                            : const SizedBox.shrink(),
+                      ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: CustomFloatingNavBar(
-                    homeCubit: cubit,
-                    currentIndex: currentIndex,
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: CustomFloatingNavBar(
+                      homeCubit: cubit,
+                      currentIndex: currentIndex,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

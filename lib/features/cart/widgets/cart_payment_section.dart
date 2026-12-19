@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/resources/color_manager.dart';
+import '../../../core/utils/ui_utils.dart';
 import '../../../core/resources/styles_manager.dart';
 import '../../../core/utils/payment_config.dart';
 
@@ -44,15 +45,7 @@ class CartPaymentSection extends StatelessWidget {
       if (picked != null) onReceiptChanged(File(picked.path));
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(
-              content: Text("تعذر اختيار الصورة، حاول مرة أخرى"),
-              backgroundColor: ColorManager.error,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
+        UiUtils.showSnackBarError(context, "تعذر اختيار الصورة، حاول مرة أخرى");
       }
     }
   }
@@ -108,15 +101,7 @@ class CartPaymentSection extends StatelessWidget {
     final digits = PaymentConfig.walletNumber.replaceAll(' ', '');
     await Clipboard.setData(ClipboardData(text: digits));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text("تم نسخ الرقم"),
-          duration: Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    UiUtils.showSnackBarSuccess(context, "تم نسخ الرقم");
   }
 
   @override

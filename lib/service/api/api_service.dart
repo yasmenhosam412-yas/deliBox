@@ -10,13 +10,14 @@ import '../../features/orders/models/created_order_response.dart';
 import '../../features/orders/models/order_model.dart';
 import '../../features/product/data/models/product_item_model.dart';
 import '../../features/product/data/product_list_parser.dart';
+import '../../features/store/models/best_seller_model.dart';
 import '../../features/store/models/store_response_model.dart';
 import 'models/message_response.dart';
 import 'models/profile_response.dart';
 
 part 'api_service.g.dart';
 
-@RestApi(baseUrl: "https://api.deilbox.cloud/api/v1/client")
+@RestApi(baseUrl: "")
 abstract class ApiService {
   factory ApiService(Dio dio, {String baseUrl}) = _ApiService;
 
@@ -45,6 +46,12 @@ abstract class ApiService {
 
   @GET('/services/{serviceId}/stores/{storeId}/products')
   Future<ProductsPage> getProductsByServiceAndStore(
+    @Path('serviceId') String serviceId,
+    @Path('storeId') String storeId,
+  );
+
+  @GET('/services/{serviceId}/stores/{storeId}/products/best-sales')
+  Future<BestSalesResponse> getBestSalesProducts(
     @Path('serviceId') String serviceId,
     @Path('storeId') String storeId,
   );
@@ -94,11 +101,13 @@ abstract class ApiService {
   Future<ProfileResponse> updateProfile(@Body() Map<String, dynamic> body);
 
   @GET('/notifications')
-  Future<NotificationsResponse> getNotifications();
+  Future<NotificationsResponse> getNotifications({
+    @Query('page') int page = 1,
+  });
 
   @PATCH('/notifications/{notificationId}/read')
   Future<MessageResponse> markNotificationAsRead(
-    @Path('notificationId') int notificationId,
+    @Path('notificationId') String notificationId,
   );
 
   // --- السلة (Cart) ---

@@ -7,6 +7,8 @@ class NotificationItemModel {
   final String body;
   final bool isRead;
   final DateTime? createdAt;
+  final int? orderId;
+  final String? status;
 
   const NotificationItemModel({
     required this.id,
@@ -14,28 +16,59 @@ class NotificationItemModel {
     required this.body,
     required this.isRead,
     this.createdAt,
+    this.orderId,
+    this.status,
   });
 }
 
-/// `GET /notifications`.
+/// `GET /notifications?page=`.
+///
+/// Expected shape:
+/// ```json
+/// {
+///   "success": true,
+///   "data": {
+///     "notifications": [...],
+///     "unread_count": 7,
+///     "current_page": 1,
+///     "last_page": 1
+///   }
+/// }
+/// ```
 class NotificationsResponse {
   final List<NotificationItemModel> notifications;
+  final int unreadCount;
+  final int currentPage;
+  final int lastPage;
 
-  const NotificationsResponse({required this.notifications});
+  const NotificationsResponse({
+    required this.notifications,
+    this.unreadCount = 0,
+    this.currentPage = 1,
+    this.lastPage = 1,
+  });
+
+  bool get hasMore => currentPage < lastPage;
 
   factory NotificationsResponse.fromJson(dynamic json) {
-    var data = json;
-    for (var i = 0; i < 3 && data is Map; i++) {
-      data = data['data'] ?? data['notifications'] ?? data;
-      if (data is List) break;
+    if (json is! Map) {
+      return const NotificationsResponse(notifications: []);
     }
 
+    final root = Map<String, dynamic>.from(json);
+    final data = root['data'] is Map
+        ? Map<String, dynamic>.from(root['data'] as Map)
+        : root;
+
+    final rawList = data['notifications'] ?? data['data'] ?? root['notifications'];
     final items = <NotificationItemModel>[];
-    if (data is List) {
-      for (final raw in data.whereType<Map>()) {
+
+    if (rawList is List) {
+      for (final raw in rawList.whereType<Map>()) {
         final map = Map<String, dynamic>.from(raw);
         final parsed = AppNotification.fromPayload(map);
         if (parsed == null) continue;
+
         items.add(
           NotificationItemModel(
             id: parsed.id,
@@ -45,10 +78,24 @@ class NotificationsResponse {
             createdAt: DateTime.tryParse(
               (map['created_at'] ?? map['createdAt'] ?? '').toString(),
             ),
+            orderId: parsed.orderId,
+            status: parsed.status,
           ),
         );
       }
     }
-    return NotificationsResponse(notifications: items);
+
+    return NotificationsResponse(
+      notifications: items,
+      unreadCount: _toInt(data['unread_count'] ?? data['unreadCount']) ?? 0,
+      currentPage: _toInt(data['current_page'] ?? data['currentPage']) ?? 1,
+      lastPage: _toInt(data['last_page'] ?? data['lastPage']) ?? 1,
+    );
+  }
+
+  static int? _toInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '');
   }
 }

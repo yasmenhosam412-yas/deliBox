@@ -30,8 +30,6 @@ class LocalNotificationService {
 
   bool _initialized = false;
 
-  /// Launch notification payload from a terminated state.
-  /// Consumed by the app once the navigator is ready.
   int? _launchOrderId;
   String? _launchPayload;
 

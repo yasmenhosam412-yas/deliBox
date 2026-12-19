@@ -7,9 +7,11 @@ import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
+import '../../../../service/unread_notifications_service.dart';
 import '../../../address/data/models/address_model.dart';
 import '../../../address/logic/address_cubit.dart';
 import '../../../address/logic/address_state.dart';
+import '../../../address/presentation/widgets/no_address_prompt.dart';
 import '../../data/models/service_model.dart';
 import '../../logic/home_cubit.dart';
 import '../../logic/home_state.dart';
@@ -74,25 +76,32 @@ class HomeScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: BlocBuilder<AddressCubit, AddressState>(
                 builder: (context, state) {
                   final cubit = context.read<AddressCubit>();
                   final active = _displayAddress(cubit);
+                  if (active == null && state is AddressesLoadedState) {
+                    return NoAddressPrompt(
+                      compact: true,
+                      onAddAddress: () => _openAddresses(context),
+                    );
+                  }
+
                   final displayText = active != null
                       ? '${active.addressLabel}: ${active.streetDetails}'
+                      : state is AddressLoadingState ||
+                            state is AddressInitialState
+                      ? 'جاري تحميل العنوان...'
                       : 'اختر عنوان التوصيل';
 
                   return Material(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(14.r),
                     child: InkWell(
-                      onTap: () async {
-                        await Navigator.pushNamed(context, Routes.address);
-                        if (!context.mounted) return;
-                        context.read<AddressCubit>().fetchAddresses();
-                      },
+                      onTap: () => _openAddresses(context),
                       borderRadius: BorderRadius.circular(14.r),
                       child: Container(
                         padding: EdgeInsets.symmetric(
@@ -131,7 +140,7 @@ class HomeScreen extends StatelessWidget {
                             ),
                             _directionalIcon(
                               context,
-                              Icons.chevron_right_rounded,
+                              Icons.chevron_left_rounded,
                               size: 22.sp,
                               color: Colors.grey,
                             ),
@@ -148,7 +157,10 @@ class HomeScreen extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(14.r),
               child: InkWell(
-                onTap: () => Navigator.pushNamed(context, Routes.notifications),
+                onTap: () async {
+                  await Navigator.pushNamed(context, Routes.notifications);
+                  UnreadNotificationsService.instance.refresh();
+                },
                 borderRadius: BorderRadius.circular(14.r),
                 child: Container(
                   width: 48.w,
@@ -158,10 +170,27 @@ class HomeScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(14.r),
                     border: Border.all(color: const Color(0xFFE8EEEE)),
                   ),
-                  child: Icon(
-                    Icons.notifications_none_rounded,
-                    color: ColorManager.gradientDark,
-                    size: 24.sp,
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: UnreadNotificationsService.instance.count,
+                    builder: (context, unread, _) {
+                      return Badge(
+                        isLabelVisible: unread > 0,
+                        backgroundColor: Colors.redAccent,
+                        label: Text(
+                          unread > 99 ? '99+' : '$unread',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.notifications_none_rounded,
+                          color: ColorManager.gradientDark,
+                          size: 24.sp,
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -170,6 +199,8 @@ class HomeScreen extends StatelessWidget {
         ),
         SizedBox(height: 16.h),
         const HomePromoBanner(),
+        SizedBox(height: 16.h),
+        _budgetFinderCard(context),
         SizedBox(height: 22.h),
         Text(
           'الخدمات',
@@ -186,6 +217,77 @@ class HomeScreen extends StatelessWidget {
         SizedBox(height: 14.h),
       ],
     );
+  }
+
+  Widget _budgetFinderCard(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14.r),
+      child: InkWell(
+        onTap: () => Navigator.pushNamed(context, Routes.budgetFinder),
+        borderRadius: BorderRadius.circular(14.r),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: const Color(0xFFE8EEEE)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40.w,
+                height: 40.w,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: ColorManager.gradientLight.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Icon(
+                  Icons.account_balance_wallet_rounded,
+                  color: ColorManager.gradientDark,
+                  size: 22.sp,
+                ),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'حسب ميزانيتك',
+                      style: getBoldStyle(
+                        fontSize: 14,
+                        color: ColorManager.gradientDark,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      'وجبة، مشروب أو غيرها مع المبلغ الذي يناسبك',
+                      style: getRegularStyle(
+                        fontSize: 12,
+                        color: ColorManager.subtitleColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _directionalIcon(
+                context,
+                Icons.chevron_left_rounded,
+                size: 22.sp,
+                color: Colors.grey,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openAddresses(BuildContext context) async {
+    await Navigator.pushNamed(context, Routes.address);
+    if (!context.mounted) return;
+    context.read<AddressCubit>().fetchAddresses();
   }
 
   Widget _servicesStatus(BuildContext context, HomeState state) {

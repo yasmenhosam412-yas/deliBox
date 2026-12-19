@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/utils/ui_utils.dart';
 import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
@@ -206,19 +207,11 @@ class _CategoryProductsViewState extends State<_CategoryProductsView> {
             showAddButton: true,
             // تفعيل زر الإضافة إذا كنت تريد ذلك
             onFavoriteTap: () {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      item.isFavorite
-                          ? 'تمت الإضافة للمفضلة'
-                          : 'تم الحذف من المفضلة',
-                    ),
-                    duration: const Duration(milliseconds: 600),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
+              UiUtils.showSnackBar(
+                context,
+                item.isFavorite ? 'تمت الإضافة للمفضلة' : 'تم الحذف من المفضلة',
+                kind: item.isFavorite ? SnackKind.success : SnackKind.info,
+              );
             },
           );
         },

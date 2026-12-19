@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/network/api_handler.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/utils/ui_utils.dart';
 import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
@@ -129,21 +130,15 @@ class _ProductDetailsBody extends StatelessWidget {
     final missing = cubit.missingRequiredGroups();
     if (missing.isNotEmpty) {
       cubit.revealOptionErrors();
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('يرجى اختيار ${missing.first.title}'),
-            backgroundColor: ColorManager.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      UiUtils.showSnackBarWarning(
+        context,
+        'يرجى اختيار ${missing.first.title}',
+      );
       return;
     }
 
     final cartPayload = cubit.getCartPayload();
     final cartCubit = context.read<CartCubit>();
-    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
 
     try {
@@ -156,26 +151,15 @@ class _ProductDetailsBody extends StatelessWidget {
             .toList(),
       );
 
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('تم إضافة المنتج إلى السلة بنجاح'),
-            backgroundColor: ColorManager.primaryGreen,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      if (!context.mounted) return;
+      UiUtils.showSnackBarSuccess(context, 'تم إضافة المنتج إلى السلة بنجاح');
       navigator.pop();
     } catch (error) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(ApiExceptionHandler.getErrorMessage(error)),
-            backgroundColor: ColorManager.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      if (!context.mounted) return;
+      UiUtils.showSnackBarError(
+        context,
+        ApiExceptionHandler.getErrorMessage(error),
+      );
     }
   }
 

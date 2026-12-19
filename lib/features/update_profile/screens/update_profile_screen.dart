@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/utils/ui_utils.dart';
 import '../../../../core/routes/routes.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../profile/logic/profile_cubit.dart';
@@ -146,14 +147,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     if (email.isNotEmpty) updateData['email'] = email;
 
     if (updateData.isEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('لا توجد بيانات لتحديثها'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      UiUtils.showSnackBarWarning(context, 'لا توجد بيانات لتحديثها');
       return;
     }
 
@@ -241,26 +235,10 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
 
           if (state is ProfileUpdateSuccess) {
             _applyUserData(state.userData);
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                const SnackBar(
-                  content: Text('تم تحديث الملف الشخصي بنجاح'),
-                  backgroundColor: ColorManager.primaryGreen,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
+            UiUtils.showSnackBarSuccess(context, 'تم تحديث الملف الشخصي بنجاح');
             _leave(skipped: false);
           } else if (state is ProfileError) {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(state.message),
-                  backgroundColor: Colors.red,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
+            UiUtils.showSnackBarError(context, state.message);
           }
         },
         builder: (context, state) {

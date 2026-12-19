@@ -9,6 +9,7 @@ import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/utils/payment_config.dart';
+import '../../../../core/utils/ui_utils.dart';
 import '../../../address/logic/address_cubit.dart';
 import '../../models/cart_response_model.dart';
 import '../../widgets/cart_payment_section.dart';
@@ -44,15 +45,7 @@ class _CartTabState extends State<CartTab> {
   Future<void> _onCheckout(BuildContext context) async {
     // A transfer payment needs the receipt before anything else.
     if (_isWallet && _transferReceipt == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: const Text("من فضلك ارفع صورة التحويل أولاً"),
-            backgroundColor: ColorManager.accentOrange,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      UiUtils.showSnackBarWarning(context, "من فضلك ارفع صورة التحويل أولاً");
       return;
     }
 
@@ -69,15 +62,7 @@ class _CartTabState extends State<CartTab> {
 
     final addressId = address.id;
     if (addressId == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: const Text("تعذر استخدام هذا العنوان"),
-            backgroundColor: ColorManager.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      UiUtils.showSnackBarError(context, "تعذر استخدام هذا العنوان");
       return;
     }
 
@@ -140,7 +125,6 @@ class _CartTabState extends State<CartTab> {
               current is CartCheckoutSuccess ||
               (current is CartSuccess && current.errorMessage != null),
           listener: (context, state) {
-            final messenger = ScaffoldMessenger.of(context);
             if (state is CartCheckoutSuccess) {
               // Order placed: start the next one from a clean payment form.
               setState(() {
@@ -150,61 +134,44 @@ class _CartTabState extends State<CartTab> {
               final orderLabel = state.orderId != null
                   ? " رقم #${state.orderId}"
                   : "";
-              messenger
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      state.message.isNotEmpty
-                          ? state.message
-                          : "تم إرسال طلبك بنجاح$orderLabel",
-                    ),
-                    backgroundColor: ColorManager.primaryGreen,
-                    behavior: SnackBarBehavior.floating,
-                    duration: const Duration(seconds: 6),
-                    action: SnackBarAction(
-                      label: "تتبع الطلب",
-                      textColor: Colors.white,
-                      onPressed: () {
-                        final order = state.order;
-                        final orderId = order?.id ?? state.orderId;
-                        if (order != null && order.id > 0) {
-                          Navigator.pushNamed(
-                            context,
-                            Routes.orderTracking,
-                            arguments: order,
-                          );
-                          return;
-                        }
-                        if (orderId != null && orderId > 0) {
-                          Navigator.pushNamed(
-                            context,
-                            Routes.orderTracking,
-                            arguments: orderId,
-                          );
-                          return;
-                        }
-                        Navigator.pushNamed(context, Routes.orders);
-                      },
-                    ),
-                  ),
-                );
+              UiUtils.showSnackBar(
+                context,
+                state.message.isNotEmpty
+                    ? state.message
+                    : "تم إرسال طلبك بنجاح$orderLabel",
+                kind: SnackKind.success,
+                actionLabel: "تتبع الطلب",
+                onAction: () {
+                  final order = state.order;
+                  final orderId = order?.id ?? state.orderId;
+                  if (order != null && order.id > 0) {
+                    Navigator.pushNamed(
+                      context,
+                      Routes.orderTracking,
+                      arguments: order,
+                    );
+                    return;
+                  }
+                  if (orderId != null && orderId > 0) {
+                    Navigator.pushNamed(
+                      context,
+                      Routes.orderTracking,
+                      arguments: orderId,
+                    );
+                    return;
+                  }
+                  Navigator.pushNamed(context, Routes.orders);
+                },
+              );
             } else if (state is CartSuccess && state.errorMessage != null) {
-              messenger
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    content: Text(state.errorMessage!),
-                    backgroundColor: ColorManager.error,
-                    behavior: SnackBarBehavior.floating,
-                    action: SnackBarAction(
-                      label: "تحديث",
-                      textColor: Colors.white,
-                      onPressed: () =>
-                          context.read<CartCubit>().fetchCart(silent: true),
-                    ),
-                  ),
-                );
+              UiUtils.showSnackBar(
+                context,
+                state.errorMessage!,
+                kind: SnackKind.error,
+                actionLabel: "تحديث",
+                onAction: () =>
+                    context.read<CartCubit>().fetchCart(silent: true),
+              );
             }
           },
           builder: (context, state) {

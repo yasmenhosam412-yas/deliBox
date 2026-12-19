@@ -7,6 +7,7 @@ import '../../../core/widgets/error_widget.dart';
 import '../../address/data/models/address_model.dart';
 import '../../address/logic/address_cubit.dart';
 import '../../address/logic/address_state.dart';
+import '../../address/presentation/widgets/no_address_prompt.dart';
 
 /// Opens a bottom sheet listing the user's saved addresses.
 ///
@@ -62,6 +63,12 @@ class _CheckoutAddressSheet extends StatelessWidget {
                   .firstOrNull;
               final selectedId = primary?.id ?? cubit.selectedAddress?.id;
 
+              final confirmedEmpty =
+                  addresses.isEmpty &&
+                  state is! AddressLoadingState &&
+                  state is! AddressInitialState &&
+                  state is! AddressErrorState;
+
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -78,7 +85,7 @@ class _CheckoutAddressSheet extends StatelessWidget {
                   ),
                   SizedBox(height: 14.h),
                   Text(
-                    "اختر عنوان التوصيل",
+                    confirmedEmpty ? "أضف عنوان التوصيل" : "اختر عنوان التوصيل",
                     textAlign: TextAlign.center,
                     style: getBoldStyle(
                       fontSize: 18,
@@ -95,27 +102,53 @@ class _CheckoutAddressSheet extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: 12.h),
-                  OutlinedButton.icon(
-                    onPressed: onAddAddress,
-                    icon: const Icon(
-                      Icons.add_location_alt_rounded,
-                      color: ColorManager.gradientDark,
-                    ),
-                    label: Text(
-                      "إضافة عنوان جديد",
-                      style: getBoldStyle(
-                        fontSize: 14,
-                        color: ColorManager.gradientDark,
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: Size(double.infinity, 48.h),
-                      side: const BorderSide(color: ColorManager.gradientDark),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                    ),
-                  ),
+                  confirmedEmpty
+                      ? ElevatedButton.icon(
+                          onPressed: onAddAddress,
+                          icon: const Icon(
+                            Icons.add_location_alt_rounded,
+                            color: Colors.white,
+                          ),
+                          label: Text(
+                            "إضافة عنوان",
+                            style: getBoldStyle(
+                              fontSize: 14,
+                              color: Colors.white,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ColorManager.gradientDark,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            minimumSize: Size(double.infinity, 48.h),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                          ),
+                        )
+                      : OutlinedButton.icon(
+                          onPressed: onAddAddress,
+                          icon: const Icon(
+                            Icons.add_location_alt_rounded,
+                            color: ColorManager.gradientDark,
+                          ),
+                          label: Text(
+                            "إضافة عنوان جديد",
+                            style: getBoldStyle(
+                              fontSize: 14,
+                              color: ColorManager.gradientDark,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: Size(double.infinity, 48.h),
+                            side: const BorderSide(
+                              color: ColorManager.gradientDark,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                          ),
+                        ),
                 ],
               );
             },
@@ -152,15 +185,9 @@ class _CheckoutAddressSheet extends StatelessWidget {
         );
       }
 
-      const message = "لا توجد عناوين مسجلة حالياً";
-
       return Padding(
-        padding: EdgeInsets.symmetric(vertical: 24.h),
-        child: Text(
-          message,
-          textAlign: TextAlign.center,
-          style: getRegularStyle(fontSize: 14, color: Colors.grey),
-        ),
+        padding: EdgeInsets.symmetric(vertical: 12.h),
+        child: const NoAddressPrompt(),
       );
     }
 

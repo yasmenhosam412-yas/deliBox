@@ -13,6 +13,7 @@ class Routes {
   static const String store = "/storeScreen";
   static const String categoryProducts = '/categoryProducts';
   static const String hatlyServices = '/hatlyServices';
+  static const String budgetFinder = '/budgetFinder';
   static const String profile = '/profile';
   static const String wallet = '/wallet';
   static const String updateProfile = '/update';

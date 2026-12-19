@@ -208,6 +208,7 @@ class NotificationSocketService {
               headers: {
                 'Authorization': 'Bearer $token',
                 'Accept': 'application/json',
+                if (kDebugMode) 'ngrok-skip-browser-warning': 'true',
               },
             ),
       );

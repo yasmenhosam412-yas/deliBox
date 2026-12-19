@@ -7,6 +7,7 @@ import '../../../../core/network/api_handler.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/utils/ui_utils.dart';
 import '../../../../service/api/api_service.dart';
 import '../../../cart/logic/cart_cubit.dart';
 import '../../../product/data/models/product_item_model.dart';
@@ -155,18 +156,9 @@ class _FavoriteItemCardState extends State<_FavoriteItemCard> {
 
   Future<void> _addToCart() async {
     if (_busy) return;
-    final messenger = ScaffoldMessenger.of(context);
 
     if (!product.isAvailable) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('عذراً، هذا المنتج غير متاح حالياً'),
-            backgroundColor: ColorManager.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      UiUtils.showSnackBarWarning(context, 'عذراً، هذا المنتج غير متاح حالياً');
       return;
     }
 
@@ -178,29 +170,16 @@ class _FavoriteItemCardState extends State<_FavoriteItemCard> {
         if (_canOpenDetails) {
           _openDetails();
         } else {
-          messenger
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              const SnackBar(
-                content: Text('افتح المنتج لاختيار الخيارات قبل إضافته للسلة'),
-                backgroundColor: ColorManager.error,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
+          UiUtils.showSnackBarWarning(
+            context,
+            'افتح المنتج لاختيار الخيارات قبل إضافته للسلة',
+          );
         }
         return;
       }
     } catch (_) {
       if (!mounted) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذر التحقق من خيارات المنتج'),
-            backgroundColor: ColorManager.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      UiUtils.showSnackBarError(context, 'تعذر التحقق من خيارات المنتج');
       return;
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -209,15 +188,7 @@ class _FavoriteItemCardState extends State<_FavoriteItemCard> {
     if (!mounted) return;
     final productId = int.tryParse(product.id);
     if (productId == null) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذر إضافة المنتج للسلة'),
-            backgroundColor: ColorManager.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      UiUtils.showSnackBarError(context, 'تعذر إضافة المنتج للسلة');
       return;
     }
 
@@ -226,39 +197,20 @@ class _FavoriteItemCardState extends State<_FavoriteItemCard> {
             productId: productId,
             quantity: 1,
           );
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('تم إضافة المنتج إلى السلة'),
-            backgroundColor: ColorManager.primaryGreen,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      if (!mounted) return;
+      UiUtils.showSnackBarSuccess(context, 'تم إضافة المنتج إلى السلة');
     } catch (error) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(ApiExceptionHandler.getErrorMessage(error)),
-            backgroundColor: ColorManager.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      if (!mounted) return;
+      UiUtils.showSnackBarError(
+        context,
+        ApiExceptionHandler.getErrorMessage(error),
+      );
     }
   }
 
   void _removeFromFavorites(BuildContext context) {
     context.read<FavoriteCubit>().toggleFavorite(product);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('تم الحذف من المفضلة'),
-          duration: Duration(milliseconds: 800),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    UiUtils.showSnackBar(context, 'تم الحذف من المفضلة');
   }
 
   @override

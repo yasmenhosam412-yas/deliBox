@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../../core/resources/color_manager.dart';
+import '../../../../core/utils/ui_utils.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
 import '../../../../core/widgets/custom_button.dart';
@@ -13,6 +14,7 @@ import '../../logic/address_cubit.dart';
 import '../../logic/address_state.dart';
 import '../widgets/address_item_card.dart';
 import '../widgets/map_picker_screen.dart';
+import '../widgets/no_address_prompt.dart';
 import 'address_details_screen.dart';
 
 class AddressScreen extends StatefulWidget {
@@ -105,6 +107,39 @@ class _AddressScreenState extends State<AddressScreen> {
     }
   }
 
+  Future<void> _addAddress(AddressCubit cubit) async {
+    final String userPhone = context
+        .read<AuthCubit>()
+        .phoneController
+        .text
+        .trim();
+
+    final LatLng? chosenLatLng = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const MapPickerScreen()),
+    );
+
+    if (chosenLatLng != null && mounted) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => BlocProvider.value(
+            value: cubit,
+            child: AddressDetailsScreen(
+              latitude: chosenLatLng.latitude,
+              longitude: chosenLatLng.longitude,
+              phoneNumber: userPhone,
+              fromAuth: widget.fromAuth,
+            ),
+          ),
+        ),
+      );
+      if (!widget.fromAuth) {
+        cubit.fetchAddresses();
+      }
+    }
+  }
+
   void _goHomeWithAddress(AddressCubit cubit) {
     Navigator.pushNamedAndRemoveUntil(
       context,
@@ -138,30 +173,35 @@ class _AddressScreenState extends State<AddressScreen> {
                 context.read<AddressCubit>().savedAddresses.isNotEmpty,
             listener: (context, state) {
               if (state is! AddressErrorState) return;
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    content: Text(state.message),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
+              UiUtils.showSnackBarError(context, state.message);
             },
             builder: (context, state) {
               final cubit = BlocProvider.of<AddressCubit>(context);
+              final loadFailed =
+                  cubit.savedAddresses.isEmpty && state is AddressErrorState;
+              final noAddressYet =
+                  cubit.savedAddresses.isEmpty &&
+                  state is! AddressLoadingState &&
+                  state is! AddressInitialState &&
+                  state is! AddressErrorState;
               return Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
                 child: Column(
                   children: [
-                    Text(
-                      widget.fromAuth
-                          ? "اختر عنوان التوصيل للمتابعة إلى التطبيق"
-                          : "اختر عنواناً وانطلق في تجربة تسوق تجمع بين السهولة والمتعة وكل اللي تحتاجه في مكان واحد",
-                      style: getMediumStyle(fontSize: 14, color: Colors.black54),
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.rtl,
-                    ),
-                    SizedBox(height: 20.h),
+                    if (!noAddressYet && !loadFailed) ...[
+                      Text(
+                        widget.fromAuth
+                            ? "اختر عنوان التوصيل للمتابعة إلى التطبيق"
+                            : "اختر عنواناً وانطلق في تجربة تسوق تجمع بين السهولة والمتعة وكل اللي تحتاجه في مكان واحد",
+                        style: getMediumStyle(
+                          fontSize: 14,
+                          color: Colors.black54,
+                        ),
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.rtl,
+                      ),
+                      SizedBox(height: 20.h),
+                    ],
                     Expanded(
                       child: cubit.savedAddresses.isEmpty &&
                               state is AddressErrorState
@@ -170,14 +210,18 @@ class _AddressScreenState extends State<AddressScreen> {
                               message: state.message,
                               onRetry: cubit.fetchAddresses,
                             )
+                          : cubit.savedAddresses.isEmpty &&
+                                (state is AddressLoadingState ||
+                                    state is AddressInitialState)
+                          ? const Center(
+                              child: CircularProgressIndicator(
+                                color: ColorManager.gradientDark,
+                              ),
+                            )
                           : cubit.savedAddresses.isEmpty
                               ? Center(
-                                  child: Text(
-                                    "لا توجد عناوين مسجلة حالياً",
-                                    style: getRegularStyle(
-                                      fontSize: 14,
-                                      color: Colors.grey,
-                                    ),
+                                  child: NoAddressPrompt(
+                                    onAddAddress: () => _addAddress(cubit),
                                   ),
                                 )
                               : ListView.separated(
@@ -225,46 +269,18 @@ ${address.streetDetails}
                                   },
                                 ),
                     ),
-                    SizedBox(height: 16.h),
-                    CustomButton(
-                      text: "إضافة عنوان جديد",
-                      backgroundColor: ColorManager.gradientDark,
-                      textColor: Colors.white,
-                      onPressed: () async {
-                        final String userPhone = context
-                            .read<AuthCubit>()
-                            .phoneController
-                            .text
-                            .trim();
-
-                        final LatLng? chosenLatLng = await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const MapPickerScreen(),
-                          ),
-                        );
-
-                        if (chosenLatLng != null && context.mounted) {
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => BlocProvider.value(
-                                value: cubit,
-                                child: AddressDetailsScreen(
-                                  latitude: chosenLatLng.latitude,
-                                  longitude: chosenLatLng.longitude,
-                                  phoneNumber: userPhone,
-                                  fromAuth: widget.fromAuth,
-                                ),
-                              ),
-                            ),
-                          );
-                          if (!widget.fromAuth) {
-                            cubit.fetchAddresses();
-                          }
-                        }
-                      },
-                    ),
+                    if (state is! AddressErrorState &&
+                        (cubit.savedAddresses.isNotEmpty ||
+                            state is AddressLoadingState ||
+                            state is AddressInitialState)) ...[
+                      SizedBox(height: 16.h),
+                      CustomButton(
+                        text: "إضافة عنوان جديد",
+                        backgroundColor: ColorManager.gradientDark,
+                        textColor: Colors.white,
+                        onPressed: () => _addAddress(cubit),
+                      ),
+                    ],
                   ],
                 ),
               );

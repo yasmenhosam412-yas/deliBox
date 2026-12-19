@@ -13,6 +13,7 @@ import '../../features/favorite/presentation/screens/favorite_screen.dart';
 import '../../features/home/data/repositories/sub_category_repository.dart';
 import '../../features/home/logic/home_cubit.dart';
 import '../../features/home/manager/sub_category_cubit.dart';
+import '../../features/budget_finder/presentation/screens/budget_finder_screen.dart';
 import '../../features/home/presentation/screens/hatly_services_screen.dart';
 import '../../features/home/presentation/screens/sub_category_screen.dart';
 import '../../features/home/widgets/main_layout.dart';
@@ -185,6 +186,12 @@ class RouteGenerator {
       case Routes.hatlyServices:
         return MaterialPageRoute(
           builder: (_) => const HatlyServicesScreen(),
+          settings: settings,
+        );
+
+      case Routes.budgetFinder:
+        return MaterialPageRoute(
+          builder: (_) => const BudgetFinderScreen(),
           settings: settings,
         );
 

@@ -2,11 +2,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api_config.dart';
+
 class DioClient {
   late final Dio dio;
 
-  static const String baseUrl =
-      "https://api.deilbox.cloud/api/v1/client";
+  static String get baseUrl => ApiConfig.clientBaseUrl;
 
   // Single shared client: one connection pool and one interceptor chain for
   // the whole app, instead of a new Dio on every `DioClient()` call.
@@ -22,6 +23,8 @@ class DioClient {
         receiveTimeout: const Duration(seconds: 30),
         headers: {
           'Accept': 'application/json',
+          // Skip ngrok's browser-warning interstitial in debug.
+          if (kDebugMode) 'ngrok-skip-browser-warning': 'true',
         },
       ),
     );
@@ -36,25 +39,17 @@ class DioClient {
                   ?.trim();
           if (kDebugMode) {
             print("----------------------------------------");
-          }
-          if (kDebugMode) {
             print("🌐 API Request URL: ${options.uri}");
-          }
-          if (kDebugMode) {
             print("🔑 Retrieved Token: $token");
-          }
-          if (kDebugMode) {
             print("----------------------------------------");
           }
 
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
-          } else {
-            if (kDebugMode) {
-              print(
-                "⚠️ تحذير: يتم إرسال الطلب بدون توكن (Token is null or empty)",
-              );
-            }
+          } else if (kDebugMode) {
+            print(
+              "⚠️ تحذير: يتم إرسال الطلب بدون توكن (Token is null or empty)",
+            );
           }
 
           return handler.next(options);
@@ -74,8 +69,6 @@ class DioClient {
             print(
               "❌ Dio Error [${e.response?.statusCode}]: ${e.requestOptions.path}",
             );
-          }
-          if (kDebugMode) {
             print("Response Data: ${e.response?.data}");
           }
           return handler.next(e);

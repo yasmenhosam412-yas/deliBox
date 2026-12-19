@@ -8,6 +8,8 @@ import '../../core/resources/color_manager.dart';
 import '../../core/resources/styles_manager.dart';
 import '../../core/widgets/error_widget.dart';
 import '../product/presentation/screens/category_products_screen.dart';
+import '../product_details/screens/product_details_screen.dart';
+import 'models/best_seller_model.dart';
 import 'logic/store_screen_cubit.dart';
 import 'logic/store_screen_state.dart';
 import 'models/store_response_model.dart';
@@ -167,6 +169,14 @@ class StoreScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (state.bestSellers.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: _BestSellersSection(
+                        items: state.bestSellers,
+                        serviceId: serviceId,
+                        storeId: storeId,
+                      ),
+                    ),
                   if (hasCategories) ...[
                     SliverToBoxAdapter(
                       child: Padding(
@@ -245,6 +255,204 @@ class StoreScreen extends StatelessWidget {
 
             return const SizedBox.shrink();
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _BestSellersSection extends StatelessWidget {
+  final List<BestSellerModel> items;
+  final String serviceId;
+  final String storeId;
+
+  const _BestSellersSection({
+    required this.items,
+    required this.serviceId,
+    required this.storeId,
+  });
+
+  void _open(BuildContext context, BestSellerModel item) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductDetailsScreen(
+          serviceId: serviceId,
+          storeId: storeId,
+          productId: item.productId,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
+          child: Row(
+            children: [
+              Icon(
+                Icons.local_fire_department_rounded,
+                color: const Color(0xFFC2410C),
+                size: 20.sp,
+              ),
+              SizedBox(width: 6.w),
+              Text(
+                'الأكثر مبيعاً',
+                style: getBoldStyle(
+                  fontSize: 16,
+                  color: ColorManager.gradientDark,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 190.h,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 4.h),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => SizedBox(width: 12.w),
+            itemBuilder: (context, index) => _BestSellerCard(
+              rank: index + 1,
+              item: items[index],
+              onTap: () => _open(context, items[index]),
+            ),
+          ),
+        ),
+        SizedBox(height: 12.h),
+      ],
+    );
+  }
+}
+
+class _BestSellerCard extends StatelessWidget {
+  final int rank;
+  final BestSellerModel item;
+  final VoidCallback onTap;
+
+  const _BestSellerCard({
+    required this.rank,
+    required this.item,
+    required this.onTap,
+  });
+
+  Widget _fallbackImage() =>
+      Image.asset('assets/images/market.png', fit: BoxFit.cover);
+
+  @override
+  Widget build(BuildContext context) {
+    final hasImage = item.imageUrl.isNotEmpty;
+    final isFirst = rank == 1;
+
+    return SizedBox(
+      width: 150.w,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16.r),
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(color: const Color(0xFFE8EEEE)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(16.r),
+                        ),
+                        child: ColoredBox(
+                          color: const Color(0xFFF3F6F4),
+                          child: hasImage
+                              ? CachedNetworkImage(
+                                  imageUrl: item.imageUrl,
+                                  fit: BoxFit.cover,
+                                  memCacheWidth: 400,
+                                  fadeInDuration:
+                                      const Duration(milliseconds: 180),
+                                  placeholder: (_, __) => const SizedBox.shrink(),
+                                  errorWidget: (_, __, ___) => _fallbackImage(),
+                                )
+                              : _fallbackImage(),
+                        ),
+                      ),
+                      PositionedDirectional(
+                        top: 8.h,
+                        start: 8.w,
+                        child: Container(
+                          width: 26.w,
+                          height: 26.w,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: isFirst
+                                ? const Color(0xFFFFF4EC)
+                                : Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            '$rank',
+                            style: getBoldStyle(
+                              fontSize: 12,
+                              color: isFirst
+                                  ? const Color(0xFFC2410C)
+                                  : ColorManager.gradientDark,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(10.w, 8.h, 10.w, 10.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: getBoldStyle(
+                          fontSize: 13,
+                          color: ColorManager.titleColor,
+                        ),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        'تم بيع ${item.totalSold} قطعة',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: getRegularStyle(
+                          fontSize: 11,
+                          color: ColorManager.subtitleColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/network/api_handler.dart';
+import '../../../../core/utils/ui_utils.dart';
 import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
@@ -88,18 +89,8 @@ class _ProductsViewState extends State<_ProductsView> {
   }
 
   Future<void> _onAddTap(BuildContext context, ProductItemModel item) async {
-    final messenger = ScaffoldMessenger.of(context);
-
     if (!item.isAvailable) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('عذراً، نفدت الكمية'),
-            duration: Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      UiUtils.showSnackBarWarning(context, 'عذراً، نفدت الكمية');
       return;
     }
 
@@ -124,26 +115,14 @@ class _ProductsViewState extends State<_ProductsView> {
         productId: int.parse(item.id),
         quantity: 1,
       );
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('تم إضافة المنتج إلى السلة بنجاح'),
-            backgroundColor: ColorManager.primaryGreen,
-            duration: Duration(seconds: 1),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      if (!context.mounted) return;
+      UiUtils.showSnackBarSuccess(context, 'تم إضافة المنتج إلى السلة بنجاح');
     } catch (error) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(ApiExceptionHandler.getErrorMessage(error)),
-            backgroundColor: ColorManager.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      if (!context.mounted) return;
+      UiUtils.showSnackBarError(
+        context,
+        ApiExceptionHandler.getErrorMessage(error),
+      );
     }
   }
 
@@ -263,19 +242,11 @@ class _ProductsViewState extends State<_ProductsView> {
           serviceId: widget.serviceId,
           storeId: widget.storeId,
           onFavoriteTap: () {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(
-                    item.isFavorite
-                        ? 'تمت الإضافة للمفضلة'
-                        : 'تم الحذف من المفضلة',
-                  ),
-                  duration: const Duration(milliseconds: 600),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
+            UiUtils.showSnackBar(
+              context,
+              item.isFavorite ? 'تمت الإضافة للمفضلة' : 'تم الحذف من المفضلة',
+              kind: item.isFavorite ? SnackKind.success : SnackKind.info,
+            );
           },
           onAddTap: () => _onAddTap(context, item),
         );
