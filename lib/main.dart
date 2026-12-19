@@ -20,7 +20,7 @@ import 'features/cart/logic/cart_cubit.dart';
 import 'features/cart/repositories/cart_repository.dart';
 import 'features/favorite/logic/favorite_cubit.dart';
 import 'service/api/api_service.dart';
-
+      
 Future<void> main() async {
   Bloc.observer = AppBlocObserver();
   WidgetsFlutterBinding.ensureInitialized();
