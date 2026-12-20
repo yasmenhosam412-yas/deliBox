@@ -13,6 +13,7 @@ class UiUtils {
   }) {
     showDialog(
       context: context,
+      useRootNavigator: true,
       barrierDismissible: false,
       builder: (BuildContext context) {
         return PopScope(
@@ -54,8 +55,9 @@ class UiUtils {
   }
 
   static void hideLoadingDialog(BuildContext context) {
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (navigator.canPop()) {
+      navigator.pop();
     }
   }
 

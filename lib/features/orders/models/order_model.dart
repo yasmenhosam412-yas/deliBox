@@ -19,6 +19,7 @@ class OrderModel {
   final num? total;
   final int itemsCount;
   final DateTime? createdAt;
+  final bool isCustomOrder;
 
   const OrderModel({
     required this.id,
@@ -37,6 +38,7 @@ class OrderModel {
     this.total,
     this.itemsCount = 0,
     this.createdAt,
+    this.isCustomOrder = false,
   });
 
   String get displayNumber => '$id';
@@ -69,6 +71,7 @@ class OrderModel {
         total: newer.total ?? total,
         itemsCount: newer.itemsCount > 0 ? newer.itemsCount : itemsCount,
         createdAt: newer.createdAt ?? createdAt,
+        isCustomOrder: newer.isCustomOrder || isCustomOrder,
       );
 
   OrderModel copyWith({OrderStatus? status}) => OrderModel(
@@ -88,13 +91,19 @@ class OrderModel {
         total: total,
         itemsCount: itemsCount,
         createdAt: createdAt,
+        isCustomOrder: isCustomOrder,
       );
 
-  factory OrderModel.fromJson(Map<String, dynamic> json) {
+  factory OrderModel.fromJson(
+    Map<String, dynamic> json, {
+    bool customOrder = false,
+  }) {
     final store = json['store'];
     final items = json['items'] ?? json['order_items'];
 
     final storeMap = store is Map ? Map<String, dynamic>.from(store) : null;
+    final custom = json['custom_order'];
+    final customMap = custom is Map ? Map<String, dynamic>.from(custom) : null;
 
     return OrderModel(
       id: _toInt(json['id']) ?? 0,
@@ -114,18 +123,79 @@ class OrderModel {
                   storeMap['address_summary'] ??
                   storeMap['location'])
               ?.toString(),
-      itemsSummary: json['items_summary']?.toString(),
-      addressSummary: json['address_summary']?.toString(),
+      itemsSummary: (json['items_summary'] ??
+              json['details'] ??
+              customMap?['details'])
+          ?.toString(),
+      addressSummary: (json['address_summary'] ??
+              json['dropoff_address_text'] ??
+              customMap?['dropoff_address_text'])
+          ?.toString(),
       subtotal: _toNum(json['subtotal']),
       deliveryFee: _toNum(json['delivery_fee']),
       paymentMethod: json['payment_method']?.toString(),
       paymentStatus: json['payment_status']?.toString(),
-      orderType: json['order_type']?.toString(),
+      orderType: (json['order_type'] ?? json['type'])?.toString(),
       total: _toNum(json['grand_total'] ?? json['total'] ?? json['total_price']),
       itemsCount: _toInt(json['items_count']) ??
           (items is List ? items.length : 0),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+      isCustomOrder: customOrder || looksLikeCustomOrder(json),
     );
+  }
+
+  /// True when a payload belongs to a Hatley / custom order.
+  static bool looksLikeCustomOrder(Map<String, dynamic> json) {
+    final store = json['store'];
+    final storeMap = store is Map ? Map<String, dynamic>.from(store) : null;
+    final nested = json['order'];
+    if (nested is Map &&
+        looksLikeCustomOrder(Map<String, dynamic>.from(nested))) {
+      return true;
+    }
+    return _looksLikeCustomOrder(json, storeMap);
+  }
+
+  static bool _looksLikeCustomOrder(
+    Map<String, dynamic> json,
+    Map<String, dynamic>? storeMap,
+  ) {
+    bool truthy(dynamic value) {
+      if (value is bool) return value;
+      final text = value?.toString().trim().toLowerCase() ?? '';
+      return text == '1' || text == 'true' || text == 'yes';
+    }
+
+    if (truthy(json['is_custom']) || truthy(json['is_custom_order'])) {
+      return true;
+    }
+    if (json['custom_order'] != null) return true;
+
+    final labels = [
+      json['order_type'],
+      json['type'],
+      json['category_type'],
+      json['service_type'],
+      storeMap?['category_type'],
+    ];
+    for (final label in labels) {
+      final key = label
+              ?.toString()
+              .trim()
+              .toLowerCase()
+              .replaceAll(RegExp(r'[\s\-]+'), '_') ??
+          '';
+      if (key == 'custom_order' ||
+          key == 'custom' ||
+          key == 'hatley' ||
+          key == 'hatly') {
+        return true;
+      }
+    }
+
+    final pickup = (json['pickup_address_text'] ?? '').toString().trim();
+    final recipient = (json['recipient_name'] ?? '').toString().trim();
+    return pickup.isNotEmpty || recipient.isNotEmpty;
   }
 
   static int? _toInt(dynamic v) {
@@ -169,17 +239,28 @@ class OrdersPage {
 
   factory OrdersPage.fromJson(dynamic json) => OrdersPage.fromResponse(json);
 
-  factory OrdersPage.fromResponse(dynamic response) {
+  factory OrdersPage.fromResponse(
+    dynamic response, {
+    bool customOrder = false,
+  }) {
     final root = response is Map ? Map<String, dynamic>.from(response) : null;
     final data = root?['data'] is Map
         ? Map<String, dynamic>.from(root!['data'] as Map)
         : root;
 
-    final rawOrders = data?['orders'] ?? data?['data'] ?? response;
+    final rawOrders = data?['orders'] ??
+        data?['custom_orders'] ??
+        data?['data'] ??
+        response;
     final orders = rawOrders is List
         ? rawOrders
             .whereType<Map>()
-            .map((e) => OrderModel.fromJson(Map<String, dynamic>.from(e)))
+            .map(
+              (e) => OrderModel.fromJson(
+                Map<String, dynamic>.from(e),
+                customOrder: customOrder,
+              ),
+            )
             .toList()
         : const <OrderModel>[];
 

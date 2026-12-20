@@ -27,12 +27,15 @@ class ImagePickerSection extends StatelessWidget {
     if (pickedFile != null) {
       onImageSelected(File(pickedFile.path));
     }
-    if (context.mounted) Navigator.pop(context);
+    if (context.mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
   }
 
   void _showPickerOptions(BuildContext context) {
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
@@ -46,12 +49,12 @@ class ImagePickerSection extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.photo_library_rounded, color: ColorManager.primaryGreen),
                   title: Text('اختيار من معرض الصور (Gallery)', style: getMediumStyle(fontSize: 15, color: ColorManager.gradientDark)),
-                  onTap: () => _processImage(context, ImageSource.gallery),
+                  onTap: () => _processImage(bc, ImageSource.gallery),
                 ),
                 ListTile(
                   leading: const Icon(Icons.camera_alt_rounded, color: ColorManager.primaryGreen),
                   title: Text('التقاط صورة فورية (Camera)', style: getMediumStyle(fontSize: 15, color: ColorManager.gradientDark)),
-                  onTap: () => _processImage(context, ImageSource.camera),
+                  onTap: () => _processImage(bc, ImageSource.camera),
                 ),
               ],
             ),
@@ -69,8 +72,8 @@ class ImagePickerSection extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text("اختياري", style: getRegularStyle(fontSize: 12, color: Colors.grey)),
-            Text("صورة المنتج أو الروشتة الطبية", style: getBoldStyle(fontSize: 14, color: ColorManager.gradientDark)),
+            Text("مطلوب", style: getRegularStyle(fontSize: 12, color: Colors.redAccent)),
+            Text("صورة المنتج أو الروشتة الطبية *", style: getBoldStyle(fontSize: 14, color: ColorManager.gradientDark)),
           ],
         ),
         SizedBox(height: 8.h),

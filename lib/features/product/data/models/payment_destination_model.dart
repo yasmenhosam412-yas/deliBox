@@ -1,46 +1,59 @@
-
 class PaymentDestinationModel {
   final int id;
   final String name;
-  final String accountNumber;
-  final String accountName;
-  final String type;
+  final String phone;
 
   const PaymentDestinationModel({
     required this.id,
     required this.name,
-    required this.accountNumber,
-    required this.accountName,
-    required this.type,
+    required this.phone,
   });
 
   factory PaymentDestinationModel.fromJson(Map<String, dynamic> json) {
     return PaymentDestinationModel(
-      id: json['id'] ?? 0,
-      name: json['name'] ?? '',
-      accountNumber: json['account_number'] ?? '',
-      accountName: json['account_name'] ?? '',
-      type: json['type'] ?? '',
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse('${json['id']}') ?? 0,
+      name: (json['name'] ?? '').toString().trim(),
+      phone: (json['phone'] ?? '').toString().trim(),
     );
+  }
+
+  /// Reads `GET /api/v1/client/payment-destinations`.
+  static List<PaymentDestinationModel> listFromResponse(dynamic response) {
+    dynamic data = response;
+    if (data is Map) {
+      data = data['data'] ?? data;
+    }
+    if (data is Map) {
+      data = data['payment_destinations'] ?? data['data'] ?? const [];
+    }
+    if (data is! List) return const [];
+
+    return data
+        .whereType<Map>()
+        .map(
+          (item) => PaymentDestinationModel.fromJson(
+            Map<String, dynamic>.from(item),
+          ),
+        )
+        .where((item) => item.id > 0 && item.phone.isNotEmpty)
+        .toList();
   }
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
       'name': name,
-      'account_number': accountNumber,
-      'account_name': accountName,
-      'type': type,
+      'phone': phone,
     };
   }
 
   factory PaymentDestinationModel.dummy() {
     return const PaymentDestinationModel(
-      id: 1,
-      name: 'Vodafone Cash',
-      accountNumber: '01012345678',
-      accountName: 'Store Owner',
-      type: 'wallet',
+      id: 4,
+      name: 'فودافون',
+      phone: '01205179358',
     );
   }
 }

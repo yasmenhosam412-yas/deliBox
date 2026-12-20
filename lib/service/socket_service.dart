@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dart_pusher_channels/dart_pusher_channels.dart';
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/network/dio_client.dart';
 import '../core/network/socket_config.dart';
+import '../features/orders/models/order_model.dart';
 import '../features/orders/models/order_status.dart';
 import 'local_notification_service.dart';
 import 'pending_rating_service.dart';
@@ -18,6 +20,7 @@ class AppNotification {
   final int? orderId;
   final int? storeId;
   final String? status;
+  final bool isCustomOrder;
 
   const AppNotification({
     required this.id,
@@ -26,6 +29,7 @@ class AppNotification {
     this.orderId,
     this.storeId,
     this.status,
+    this.isCustomOrder = false,
   });
 
   static AppNotification? fromPayload(dynamic raw, {String? fallbackId}) {
@@ -92,6 +96,12 @@ class AppNotification {
       orderId: orderId,
       storeId: storeId,
       status: status,
+      isCustomOrder: OrderModel.looksLikeCustomOrder(map) ||
+          (inner != null && OrderModel.looksLikeCustomOrder(inner)) ||
+          (orderMap != null &&
+              OrderModel.looksLikeCustomOrder(
+                Map<String, dynamic>.from(orderMap),
+              )),
     );
   }
 
@@ -102,6 +112,7 @@ class AppNotification {
     if (orderId != null) 'order_id': orderId,
     if (storeId != null) 'store_id': storeId,
     if (status != null && status!.isNotEmpty) 'status': status,
+    if (isCustomOrder) 'is_custom_order': true,
   };
 
   bool get isDelivered {
@@ -136,11 +147,20 @@ class NotificationSocketService {
   StreamSubscription? _authErrSub;
   bool _started = false;
   bool _connecting = false;
+  int _reconnectAttempts = 0;
+  Timer? _reconnectTimer;
+
+  /// True after `/app/{key}` returns 404. Stops the reconnect loop until logout
+  /// or a fresh login.
+  bool _endpointUnavailable = false;
+
+  static const _maxReconnectAttempts = 3;
 
   bool backgroundAlertsOnly = false;
 
   void Function(AppNotification notification)? onNotification;
   Future<void> ensureConnected() async {
+    if (_endpointUnavailable) return;
     if (!_started) {
       await initNotificationSocket();
       return;
@@ -159,7 +179,7 @@ class NotificationSocketService {
   }
 
   Future<void> initNotificationSocket() async {
-    if (_started || _connecting) return;
+    if (_started || _connecting || _endpointUnavailable) return;
 
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token')?.trim();
@@ -177,6 +197,17 @@ class NotificationSocketService {
 
     _connecting = true;
     try {
+      final endpointReady = await _probeReverbEndpoint();
+      if (!endpointReady) {
+        _endpointUnavailable = true;
+        if (kDebugMode) {
+          print(
+            '⛔ Reverb ${SocketConfig.debugUri} is unavailable — skip connect',
+          );
+        }
+        return;
+      }
+
       await LocalNotificationService().init();
       await LocalNotificationService().requestPermission();
 
@@ -193,9 +224,18 @@ class NotificationSocketService {
         options: options,
         connectionErrorHandler: (exception, trace, refresh) {
           if (kDebugMode) print('❌ Reverb connection: $exception');
-          if (_started) refresh();
+          // Stop the library auto-reconnect immediately. onDone would otherwise
+          // retry as soon as the failed handshake closes.
+          try {
+            _client?.disconnect();
+          } catch (_) {}
+          if (_isPermanentFailure(exception)) {
+            unawaited(_stopBecauseEndpointMissing());
+            return;
+          }
+          _scheduleReconnect();
         },
-        minimumReconnectDelayDuration: const Duration(seconds: 2),
+        minimumReconnectDelayDuration: const Duration(seconds: 30),
       );
 
       final channelName = SocketConfig.channelNameForUser(userId);
@@ -230,6 +270,8 @@ class NotificationSocketService {
       });
 
       _connectionSub = _client!.onConnectionEstablished.listen((_) {
+        _reconnectAttempts = 0;
+        _reconnectTimer?.cancel();
         if (kDebugMode) {
           print('✅ Reverb connected — subscribe $channelName');
           print('👂 listening for ${SocketConfig.orderStatusEvent}');
@@ -306,7 +348,9 @@ class NotificationSocketService {
     if (showSystem) unawaited(_showAlert(notification, skipIfService: true));
 
     // Delivered place order → open rating screen immediately.
-    if (notification.orderId != null && notification.isDelivered) {
+    if (notification.orderId != null &&
+        notification.isDelivered &&
+        !notification.isCustomOrder) {
       PendingRatingService.instance.openRatingForDeliveredOrder(
         orderId: notification.orderId!,
         storeId: notification.storeId,
@@ -329,12 +373,98 @@ class NotificationSocketService {
       body: notification.body,
       orderId: notification.orderId,
       status: notification.status,
+      isCustomOrder: notification.isCustomOrder,
     );
   }
 
-  Future<void> disconnect() async {
+  Future<bool> _probeReverbEndpoint() async {
+    final client = HttpClient();
+    try {
+      final uri = Uri(
+        scheme: 'https',
+        host: SocketConfig.host,
+        port: SocketConfig.port,
+        path: '/app/${SocketConfig.appKey}',
+      );
+      final request = await client.getUrl(uri).timeout(
+        const Duration(seconds: 8),
+      );
+      if (kDebugMode) {
+        request.headers.set('ngrok-skip-browser-warning', 'true');
+      }
+      final response = await request.close().timeout(
+        const Duration(seconds: 8),
+      );
+      final status = response.statusCode;
+      await response.drain<void>();
+      if (kDebugMode) {
+        print('🔎 Reverb probe ${uri.path} → $status');
+      }
+      // 404 means Reverb is not mounted on this host. Do not open a socket.
+      return status != 404;
+    } catch (e) {
+      if (kDebugMode) print('⚠️ Reverb probe failed: $e');
+      // Network blip: allow one socket attempt; failures still back off.
+      return true;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  bool _isPermanentFailure(dynamic exception) {
+    final text = exception.toString().toLowerCase();
+    return text.contains('404') ||
+        text.contains('not found') ||
+        text.contains('was not upgraded');
+  }
+
+  void _scheduleReconnect() {
+    if (_endpointUnavailable || !_started) return;
+    if (_reconnectAttempts >= _maxReconnectAttempts) {
+      if (kDebugMode) {
+        print('⛔ Reverb reconnect limit reached — stop retrying');
+      }
+      unawaited(disconnect(resetAvailability: false));
+      _endpointUnavailable = true;
+      return;
+    }
+
+    _reconnectAttempts++;
+    final delay = Duration(seconds: 30 * _reconnectAttempts);
+    if (kDebugMode) {
+      print(
+        '⏳ Reverb retry $_reconnectAttempts/$_maxReconnectAttempts in ${delay.inSeconds}s',
+      );
+    }
+    _reconnectTimer?.cancel();
+    _reconnectTimer = Timer(delay, () {
+      if (!_started || _endpointUnavailable) return;
+      unawaited(_client?.connect() ?? Future.value());
+    });
+  }
+
+  Future<void> _stopBecauseEndpointMissing() async {
+    if (_endpointUnavailable) return;
+    _endpointUnavailable = true;
+    _reconnectTimer?.cancel();
+    if (kDebugMode) {
+      print(
+        '⛔ Reverb ${SocketConfig.debugUri} failed handshake — stop reconnecting',
+      );
+    }
+    try {
+      await _client?.disconnect();
+    } catch (_) {}
+    await disconnect(resetAvailability: false);
+  }
+
+  Future<void> disconnect({bool resetAvailability = true}) async {
     _started = false;
     _connecting = false;
+    _reconnectAttempts = 0;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    if (resetAvailability) _endpointUnavailable = false;
     await _orderEventSub?.cancel();
     await _allEventsSub?.cancel();
     await _connectionSub?.cancel();

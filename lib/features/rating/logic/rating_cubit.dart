@@ -7,6 +7,7 @@ import '../../../core/network/dio_client.dart';
 import '../../../features/home/data/repositories/home_repository.dart';
 import '../../../features/home/data/repositories/sub_category_repository.dart';
 import '../../../features/orders/models/order_model.dart';
+import '../../../features/orders/repositories/orders_repository.dart';
 import '../../../service/api/api_service.dart';
 import '../../../service/pending_rating_service.dart';
 import 'rating_state.dart';
@@ -49,6 +50,21 @@ class RatingCubit extends Cubit<RatingState> {
   int? get placeId => order?.storeId ?? storeId;
 
   Future<void> _preparePlace() async {
+    if (order?.isCustomOrder == true) {
+      if (!isClosed) emit(RatingAlreadyDone());
+      return;
+    }
+    if (order == null && orderId > 0) {
+      try {
+        final loaded = await OrdersRepository(_api).getOrder(orderId);
+        if (loaded?.isCustomOrder == true) {
+          if (!isClosed) emit(RatingAlreadyDone());
+          return;
+        }
+      } catch (_) {
+        // Rating stays available if the order lookup fails.
+      }
+    }
     if (await PendingRatingService.instance.isStoreRated(placeId)) {
       if (!isClosed) emit(RatingAlreadyDone());
       return;
@@ -100,6 +116,10 @@ class RatingCubit extends Cubit<RatingState> {
     }
     if (orderId <= 0) {
       emit(RatingError('رقم الطلب غير صالح للتقييم'));
+      return;
+    }
+    if (order?.isCustomOrder == true) {
+      emit(RatingAlreadyDone());
       return;
     }
 

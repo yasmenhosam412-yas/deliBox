@@ -93,9 +93,11 @@ class RouteGenerator {
 
       case Routes.restaurantDetails:
         final argument = settings.arguments;
-        if (argument is Map<String, dynamic>) {
-          final String categoryTitle = argument['categoryTitle'] ?? '';
-          final String serviceId = argument['serviceId'] ?? '';
+        if (argument is Map) {
+          final args = Map<String, dynamic>.from(argument);
+          final String categoryTitle = args['categoryTitle']?.toString() ?? '';
+          final String serviceId = args['serviceId']?.toString() ?? '';
+          final String categoryType = args['categoryType']?.toString() ?? '';
 
           return MaterialPageRoute(
             builder: (_) =>
@@ -108,6 +110,7 @@ class RouteGenerator {
                   child: SubCategoryScreen(
                     categoryTitle: categoryTitle,
                     serviceId: serviceId,
+                    categoryType: categoryType,
                   ),
                 ),
           );
@@ -197,10 +200,11 @@ class RouteGenerator {
 
       case Routes.store:
         final args = settings.arguments;
-        if (args is Map<String, dynamic>) {
-          final String serviceId = args['serviceId']?.toString() ?? '';
-          final String storeId = args['storeId']?.toString() ?? '';
-          final String storeName = args['storeName']?.toString() ?? '';
+        if (args is Map) {
+          final storeArgs = Map<String, dynamic>.from(args);
+          final String serviceId = storeArgs['serviceId']?.toString() ?? '';
+          final String storeId = storeArgs['storeId']?.toString() ?? '';
+          final String storeName = storeArgs['storeName']?.toString() ?? '';
 
           return MaterialPageRoute(
             settings: settings,
@@ -325,14 +329,21 @@ class RouteGenerator {
 
       case Routes.customOrder:
         final customArgs = settings.arguments;
-        final serviceTitle = customArgs is Map
-            ? (customArgs['title'] ?? customArgs['serviceTitle'])?.toString()
-            : customArgs is String
-                ? customArgs
-                : null;
+        final customMap = customArgs is Map
+            ? Map<String, dynamic>.from(customArgs)
+            : const <String, dynamic>{};
+        final serviceTitle = customArgs is String
+            ? customArgs
+            : (customMap['title'] ?? customMap['serviceTitle'])?.toString();
         return MaterialPageRoute(
           builder: (_) => BlocProvider(
-            create: (context) => CustomOrderCubit(serviceTitle: serviceTitle),
+            create: (context) => CustomOrderCubit(
+              serviceTitle: serviceTitle,
+              serviceId: customMap['serviceId']?.toString(),
+              storeId: customMap['storeId']?.toString(),
+              description: customMap['description']?.toString(),
+              storeType: customMap['storeType']?.toString(),
+            ),
             child: const CustomOrderScreen(),
           ),
         );
@@ -358,6 +369,15 @@ class RouteGenerator {
             orderId = initialOrder.id;
             storeId ??= initialOrder.storeId;
           }
+        }
+        if (initialOrder?.isCustomOrder == true) {
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => OrderTrackingScreen(
+              orderId: orderId,
+              initialOrder: initialOrder,
+            ),
+          );
         }
         return MaterialPageRoute(
           builder: (_) => BlocProvider(

@@ -18,12 +18,17 @@ import '../../widgets/store_card.dart';
 class SubCategoryScreen extends StatelessWidget {
   final String categoryTitle;
   final String serviceId;
+  final String categoryType;
 
   const SubCategoryScreen({
     super.key,
     required this.categoryTitle,
     required this.serviceId,
+    this.categoryType = '',
   });
+
+  bool get isCustomOrder =>
+      categoryType.trim().toLowerCase() == 'custom_order';
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +39,7 @@ class SubCategoryScreen extends StatelessWidget {
       child: _SubCategoryView(
         categoryTitle: categoryTitle,
         serviceId: serviceId,
+        isCustomOrder: isCustomOrder,
       ),
     );
   }
@@ -42,10 +48,12 @@ class SubCategoryScreen extends StatelessWidget {
 class _SubCategoryView extends StatefulWidget {
   final String categoryTitle;
   final String serviceId;
+  final bool isCustomOrder;
 
   const _SubCategoryView({
     required this.categoryTitle,
     required this.serviceId,
+    required this.isCustomOrder,
   });
 
   @override
@@ -121,6 +129,33 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
     return stores
         .where((store) => store.name.toLowerCase().contains(query))
         .toList();
+  }
+
+  void _openStore(StoreItemModel store) {
+    if (!widget.isCustomOrder) {
+      Navigator.pushNamed(
+        context,
+        Routes.store,
+        arguments: <String, dynamic>{
+          'serviceId': widget.serviceId.toString(),
+          'storeId': store.id.toString(),
+          'storeName': store.name,
+        },
+      );
+      return;
+    }
+
+    Navigator.pushNamed(
+      context,
+      Routes.customOrder,
+      arguments: <String, dynamic>{
+        'title': store.name,
+        'description': store.description,
+        'serviceId': widget.serviceId,
+        'storeId': store.id.toString(),
+        'storeType': store.storeType,
+      },
+    );
   }
 
   @override
@@ -206,19 +241,11 @@ class _SubCategoryViewState extends State<_SubCategoryView> {
                           imagePath: store.imagePath,
                           rating: store.rating,
                           deliveryTime: store.deliveryTime,
+                          description: store.description,
                           isOpen: store.isOpen,
                           isVerified: store.isVerified,
-                          onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              Routes.store,
-                              arguments: {
-                                'serviceId': widget.serviceId.toString(),
-                                'storeId': store.id.toString(),
-                                'storeName': store.name,
-                              },
-                            );
-                          },
+                          showStoreMeta: !widget.isCustomOrder,
+                          onTap: () => _openStore(store),
                         );
                       },
                     );

@@ -14,6 +14,8 @@ class StoreCard extends StatelessWidget {
   final String deliveryTime;
   final bool isOpen;
   final bool isVerified;
+  final String description;
+  final bool showStoreMeta;
   final VoidCallback onTap;
 
   const StoreCard({
@@ -22,8 +24,10 @@ class StoreCard extends StatelessWidget {
     required this.imagePath,
     required this.rating,
     required this.deliveryTime,
+    this.description = '',
     this.isOpen = true,
     this.isVerified = true,
+    this.showStoreMeta = true,
     required this.onTap,
   });
 
@@ -86,18 +90,31 @@ class StoreCard extends StatelessWidget {
                           ],
                         ],
                       ),
-                      SizedBox(height: 6.h),
-                      _StarRow(rating: rating),
-                      SizedBox(height: 6.h),
-                      Text(
-                        deliveryTime,
-                        style: getMediumStyle(
-                          fontSize: 12,
-                          color: ColorManager.primaryGreen,
+                      if (showStoreMeta) ...[
+                        SizedBox(height: 6.h),
+                        _StarRow(rating: rating),
+                        SizedBox(height: 6.h),
+                        Text(
+                          deliveryTime,
+                          style: getMediumStyle(
+                            fontSize: 12,
+                            color: ColorManager.primaryGreen,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      ] else if (description.trim().isNotEmpty) ...[
+                        SizedBox(height: 6.h),
+                        Text(
+                          description.trim(),
+                          style: getRegularStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ],
                   ),
                 ),

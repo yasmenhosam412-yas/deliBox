@@ -78,6 +78,7 @@ class _CartTabState extends State<CartTab> {
     final cubit = context.read<CartCubit>();
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: true,
       builder: (dialogContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(

@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../core/routes/app_navigator.dart';
 import '../core/routes/routes.dart';
+import '../features/orders/models/order_model.dart';
 import '../features/orders/models/order_status.dart';
 import 'pending_rating_service.dart';
 
@@ -98,6 +99,7 @@ class LocalNotificationService {
     required String body,
     int? orderId,
     String? status,
+    bool isCustomOrder = false,
   }) async {
     if (kIsWeb) return;
     if (!_initialized) await init();
@@ -130,6 +132,7 @@ class LocalNotificationService {
         payload: jsonEncode({
           'order_id': orderId,
           if (status != null && status.isNotEmpty) 'status': status,
+          if (isCustomOrder) 'is_custom_order': true,
           'title': title,
           'body': body,
         }),
@@ -158,7 +161,7 @@ class LocalNotificationService {
       return;
     }
 
-    if (_isDeliveredPayload(payload)) {
+    if (_isDeliveredPayload(payload) && !_isCustomOrderPayload(payload)) {
       PendingRatingService.instance.openRatingForDeliveredOrder(
         orderId: orderId,
       );
@@ -166,6 +169,17 @@ class LocalNotificationService {
     }
 
     AppNavigator.state?.pushNamed(Routes.orderTracking, arguments: orderId);
+  }
+
+  bool _isCustomOrderPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return false;
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is! Map) return false;
+      return OrderModel.looksLikeCustomOrder(Map<String, dynamic>.from(decoded));
+    } catch (_) {
+      return false;
+    }
   }
 
   bool _isDeliveredPayload(String? payload) {

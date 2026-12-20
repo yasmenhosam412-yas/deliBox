@@ -8,6 +8,9 @@ class ServiceModel {
   final String tagText;
   final bool isPro;
 
+  bool get isCustomOrder =>
+      categoryType.trim().toLowerCase() == 'custom_order';
+
   ServiceModel({
     required this.id,
     required this.title,

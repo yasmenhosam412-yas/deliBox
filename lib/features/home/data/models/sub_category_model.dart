@@ -11,6 +11,8 @@ class StoreItemModel {
   final String? tag;
   final bool isOpen;
   final bool isVerified;
+  final String description;
+  final String storeType;
 
   StoreItemModel({
     required this.id,
@@ -23,6 +25,8 @@ class StoreItemModel {
     this.tag,
     this.isOpen = true,
     this.isVerified = true,
+    this.description = '',
+    this.storeType = '',
   });
 
   factory StoreItemModel.fromJson(Map<String, dynamic> json) {
@@ -77,9 +81,11 @@ class StoreItemModel {
 
     return StoreItemModel(
       id: id,
-      name: json['name']?.toString() ?? '',
+      name: json['name']?.toString().trim() ?? '',
       imagePath:
           json['image_url'] ?? json['logo_url'] ?? json['image'] ?? '',
+      description: json['description']?.toString().trim() ?? '',
+      storeType: json['store_type']?.toString().trim() ?? '',
       rating: double.tryParse(ratingRaw?.toString() ?? '0.0') ?? 0.0,
       deliveryTime: deliveryTime,
       deliveryPrice:

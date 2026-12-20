@@ -5,7 +5,8 @@ class CustomOrderPaymentChanged extends CustomOrderState {}
 class CustomOrderLoading extends CustomOrderState {}
 class CustomOrderSuccess extends CustomOrderState {
   final int? orderId;
-  CustomOrderSuccess({this.orderId});
+  final String message;
+  CustomOrderSuccess({this.orderId, this.message = ''});
 }
 class CustomOrderError extends CustomOrderState {
   final String message;

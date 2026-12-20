@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/routes/routes.dart';
 import '../../../../core/utils/ui_utils.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../logic/custom_order_cubit.dart';
@@ -30,15 +32,34 @@ class CustomOrderScreen extends StatelessWidget {
                   context, message: "جاري إرسال طلبك الخاص...");
             } else if (state is CustomOrderSuccess) {
               UiUtils.hideLoadingDialog(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  backgroundColor: ColorManager.primaryGreen,
-                  content: Text("تم إرسال طلبك بنجاح!"),
-                ),
-              );
-              Navigator.pop(context);
+              final navigator = Navigator.of(context);
+              final orderId = state.orderId;
+              final orderLabel = orderId != null ? ' رقم #$orderId' : '';
+              final message = state.message.trim().isNotEmpty
+                  ? state.message.trim()
+                  : 'تم إرسال طلب هاتلي بنجاح$orderLabel';
+              navigator.pop();
+              final host = navigator.context;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!host.mounted) return;
+                UiUtils.showSnackBar(
+                  host,
+                  message,
+                  kind: SnackKind.success,
+                  duration: const Duration(seconds: 5),
+                  actionLabel: orderId == null ? null : 'تتبع الطلب',
+                  onAction: orderId == null
+                      ? null
+                      : () => navigator.pushNamed(
+                            Routes.orderTracking,
+                            arguments: orderId,
+                          ),
+                );
+              });
             } else if (state is CustomOrderError) {
-              UiUtils.hideLoadingDialog(context);
+              if (ModalRoute.of(context)?.isCurrent != true) {
+                UiUtils.hideLoadingDialog(context);
+              }
               UiUtils.showSnackBarError(context, state.message);
             }
           },
@@ -55,30 +76,69 @@ class CustomOrderScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const CustomOrderHeader(),
+                          CustomOrderHeader(title: cubit.serviceTitle),
                           SizedBox(height: 16.h),
-                          const InfoBanner(),
+                          InfoBanner(message: cubit.description),
                           SizedBox(height: 20.h),
 
-                          Text("رقم الهاتف المسجل",
-                              style: getBoldStyle(fontSize: 14,color: ColorManager.gradientDark )),
+                          _label("عنوان الاستلام *"),
+                          SizedBox(height: 6.h),
+                          _field(
+                            controller: cubit.pickupAddressController,
+                            hint: "من أين يستلم المندوب الطلب؟",
+                            maxLines: 2,
+                          ),
+                          SizedBox(height: 20.h),
+
+                          _label("اسم المستلم *"),
+                          SizedBox(height: 6.h),
+                          _field(
+                            controller: cubit.recipientNameController,
+                            hint: "اسم الشخص الذي سيستلم الطلب",
+                          ),
+                          SizedBox(height: 20.h),
+
+                          _label("رقم هاتف المستلم *"),
                           SizedBox(height: 6.h),
                           TextField(
                             controller: cubit.phoneController,
-                            enabled: false,
+                            keyboardType: TextInputType.phone,
+                            textInputAction: TextInputAction.next,
+                            maxLength: 11,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
                             decoration: InputDecoration(
+                              hintText: "01xxxxxxxxx",
+                              counterText: '',
                               prefixIcon: const Icon(Icons.phone_android),
                               filled: true,
-                              fillColor: Colors.grey.withValues(alpha : 0.05),
+                              fillColor: Colors.white,
                               border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                  borderSide: BorderSide.none),
+                                  borderRadius: BorderRadius.circular(12.r)),
                             ),
                           ),
                           SizedBox(height: 20.h),
 
-                          Text("تفاصيل الطلب *",
-                              style: getBoldStyle(fontSize: 14 , color: ColorManager.gradientDark)),
+                          _label("عنوان التسليم *"),
+                          SizedBox(height: 6.h),
+                          TextField(
+                            controller: cubit.dropoffAddressController,
+                            maxLines: 2,
+                            textInputAction: TextInputAction.next,
+                            onChanged: cubit.onDropoffAddressEdited,
+                            decoration: InputDecoration(
+                              hintText: "إلى أين يتم توصيل الطلب؟",
+                              filled: true,
+                              fillColor: Colors.white,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 20.h),
+
+                          _label("تفاصيل الطلب *"),
                           SizedBox(height: 6.h),
                           TextField(
                             controller: cubit.detailsController,
@@ -102,14 +162,18 @@ class CustomOrderScreen extends StatelessWidget {
                           ),
                           SizedBox(height: 24.h),
 
-                          // ربط قسم الدفع بالبيانات القادمة من الباك أند
                           PaymentMethodSection(
                             selectedMethod: cubit.selectedPaymentMethod,
                             onMethodChanged: cubit.changePaymentMethod,
                             transferReceipt: cubit.transferReceiptImage,
                             onReceiptSelected: cubit.setTransferReceiptImage,
-                            // افترضنا أن الويدجت تستقبل destinations لعرضها
-                            // destinations: cubit.paymentDestinations,
+                            destinations: cubit.paymentDestinations,
+                            selectedDestinationId: cubit.selectedDestinationId,
+                            onDestinationSelected:
+                                cubit.selectPaymentDestination,
+                            destinationsLoading: cubit.destinationsLoading,
+                            destinationsError: cubit.destinationsError,
+                            onRetryDestinations: cubit.fetchPaymentDestinations,
                           ),
                           SizedBox(height: 16.h),
                         ],
@@ -126,6 +190,33 @@ class CustomOrderScreen extends StatelessWidget {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+
+  Widget _label(String text) {
+    return Text(
+      text,
+      style: getBoldStyle(fontSize: 14, color: ColorManager.gradientDark),
+    );
+  }
+
+  Widget _field({
+    required TextEditingController controller,
+    required String hint,
+    int maxLines = 1,
+  }) {
+    return TextField(
+      controller: controller,
+      maxLines: maxLines,
+      textInputAction: TextInputAction.next,
+      decoration: InputDecoration(
+        hintText: hint,
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
         ),
       ),
     );

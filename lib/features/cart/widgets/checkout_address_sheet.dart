@@ -23,6 +23,7 @@ Future<AddressModel?> showCheckoutAddressSheet(
 
   return showModalBottomSheet<AddressModel>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (sheetContext) => BlocProvider.value(

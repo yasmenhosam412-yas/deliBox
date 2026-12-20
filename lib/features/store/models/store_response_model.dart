@@ -2,28 +2,37 @@ class StoreResponseModel {
   final int id;
   final String name;
   final String? imageUrl;
+  final String description;
+  final String storeType;
   final List<StoreCategoryModel> categories;
 
   StoreResponseModel({
     required this.id,
     required this.name,
     this.imageUrl,
+    this.description = '',
+    this.storeType = '',
     required this.categories,
   });
 
   factory StoreResponseModel.fromJson(Map<String, dynamic> json) {
     // إذا كان الـ JSON مغلفاً بمفتاح 'data'، نأخذ ما بداخله، وإلا فنستخدم الـ json مباشرة
-    final data = (json.containsKey('data') && json['data'] is Map)
+    final raw = (json.containsKey('data') && json['data'] is Map)
         ? json['data']
         : json;
+    final data = Map<String, dynamic>.from(raw as Map);
 
     final cats = (data['categories'] as List<dynamic>? ?? []);
+    final idRaw = data['id'];
     return StoreResponseModel(
-      id: data['id'] as int,
-      name: data['name'] as String? ?? '',
-      imageUrl: data['image_url'] as String?,
+      id: idRaw is num ? idRaw.toInt() : int.tryParse('$idRaw') ?? 0,
+      name: data['name']?.toString().trim() ?? '',
+      imageUrl: data['image_url']?.toString(),
+      description: data['description']?.toString().trim() ?? '',
+      storeType: data['store_type']?.toString().trim() ?? '',
       categories: cats
-          .map((c) => StoreCategoryModel.fromJson(c as Map<String, dynamic>))
+          .whereType<Map>()
+          .map((c) => StoreCategoryModel.fromJson(Map<String, dynamic>.from(c)))
           .toList(),
     );
   }

@@ -200,7 +200,8 @@ class HomeScreen extends StatelessWidget {
         SizedBox(height: 16.h),
         const HomePromoBanner(),
         SizedBox(height: 16.h),
-        _budgetFinderCard(context),
+        // _budgetFinderCard(context),
+        // SizedBox(height: 22.h),
         SizedBox(height: 22.h),
         Text(
           'الخدمات',
@@ -219,70 +220,70 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _budgetFinderCard(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14.r),
-      child: InkWell(
-        onTap: () => Navigator.pushNamed(context, Routes.budgetFinder),
-        borderRadius: BorderRadius.circular(14.r),
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14.r),
-            border: Border.all(color: const Color(0xFFE8EEEE)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40.w,
-                height: 40.w,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: ColorManager.gradientLight.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                child: Icon(
-                  Icons.account_balance_wallet_rounded,
-                  color: ColorManager.gradientDark,
-                  size: 22.sp,
-                ),
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'حسب ميزانيتك',
-                      style: getBoldStyle(
-                        fontSize: 14,
-                        color: ColorManager.gradientDark,
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      'وجبة، مشروب أو غيرها مع المبلغ الذي يناسبك',
-                      style: getRegularStyle(
-                        fontSize: 12,
-                        color: ColorManager.subtitleColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              _directionalIcon(
-                context,
-                Icons.chevron_left_rounded,
-                size: 22.sp,
-                color: Colors.grey,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  // Widget _budgetFinderCard(BuildContext context) {
+  //   return Material(
+  //     color: Colors.white,
+  //     borderRadius: BorderRadius.circular(14.r),
+  //     child: InkWell(
+  //       onTap: () => Navigator.pushNamed(context, Routes.budgetFinder),
+  //       borderRadius: BorderRadius.circular(14.r),
+  //       child: Container(
+  //         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+  //         decoration: BoxDecoration(
+  //           borderRadius: BorderRadius.circular(14.r),
+  //           border: Border.all(color: const Color(0xFFE8EEEE)),
+  //         ),
+  //         child: Row(
+  //           children: [
+  //             Container(
+  //               width: 40.w,
+  //               height: 40.w,
+  //               alignment: Alignment.center,
+  //               decoration: BoxDecoration(
+  //                 color: ColorManager.gradientLight.withValues(alpha: 0.16),
+  //                 borderRadius: BorderRadius.circular(12.r),
+  //               ),
+  //               child: Icon(
+  //                 Icons.account_balance_wallet_rounded,
+  //                 color: ColorManager.gradientDark,
+  //                 size: 22.sp,
+  //               ),
+  //             ),
+  //             SizedBox(width: 10.w),
+  //             Expanded(
+  //               child: Column(
+  //                 crossAxisAlignment: CrossAxisAlignment.start,
+  //                 children: [
+  //                   Text(
+  //                     'حسب ميزانيتك',
+  //                     style: getBoldStyle(
+  //                       fontSize: 14,
+  //                       color: ColorManager.gradientDark,
+  //                     ),
+  //                   ),
+  //                   SizedBox(height: 2.h),
+  //                   Text(
+  //                     'وجبة، مشروب أو غيرها مع المبلغ الذي يناسبك',
+  //                     style: getRegularStyle(
+  //                       fontSize: 12,
+  //                       color: ColorManager.subtitleColor,
+  //                     ),
+  //                   ),
+  //                 ],
+  //               ),
+  //             ),
+  //             _directionalIcon(
+  //               context,
+  //               Icons.chevron_left_rounded,
+  //               size: 22.sp,
+  //               color: Colors.grey,
+  //             ),
+  //           ],
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Future<void> _openAddresses(BuildContext context) async {
     await Navigator.pushNamed(context, Routes.address);
@@ -321,17 +322,13 @@ class HomeScreen extends StatelessWidget {
       badgeText: service.badgeText,
       tagText: service.tagText,
       onTap: () {
-        if (_isHatlyService(service)) {
-          Navigator.pushNamed(context, Routes.hatlyServices);
-          return;
-        }
-
         Navigator.pushNamed(
           context,
           Routes.restaurantDetails,
-          arguments: {
-            'categoryTitle': service.title,
+          arguments: <String, dynamic>{
+            'categoryTitle': service.title.trim(),
             'serviceId': service.id.toString(),
+            'categoryType': service.categoryType,
           },
         );
       },
@@ -349,16 +346,4 @@ class HomeScreen extends StatelessWidget {
     return Transform.flip(flipX: true, child: glyph);
   }
 
-  bool _isHatlyService(ServiceModel service) {
-    final type = service.categoryType.trim().toLowerCase();
-    final title = service.title.trim().toLowerCase();
-    return type.contains('hatly') ||
-        type.contains('hatley') ||
-        type.contains('custom_order') ||
-        type.contains('custom') ||
-        title.contains('هاتلي') ||
-        title.contains('hatly') ||
-        title.contains('custom_order') ||
-        title.contains('hatley');
-  }
 }

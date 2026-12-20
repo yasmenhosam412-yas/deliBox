@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'local_notification_service.dart';
 import 'socket_service.dart';
@@ -43,24 +42,9 @@ class OrderAlerts {
   }
 
   static Future<void> start() async {
-    if (!Platform.isAndroid) return;
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('auth_token')?.trim() ?? '';
-    if (token.isEmpty) return;
-
-    ensureInitialized();
-    if (await FlutterForegroundTask.isRunningService) return;
-
-    await FlutterForegroundTask.startService(
-      serviceTypes: [ForegroundServiceTypes.dataSync],
-      serviceId: 701,
-      notificationTitle: 'DeliBox',
-      notificationText: 'تحديثات الطلبات مفعلة',
-      notificationIcon: const NotificationIcon(
-        metaDataName: 'com.app.deli_box.service_icon',
-      ),
-      callback: orderAlertsCallback,
-    );
+    // Android requires a visible notification for a foreground service.
+    // Stop any running service so "تحديثات الطلبات مفعلة" is not shown.
+    await stop();
   }
 
   static Future<void> stop() async {

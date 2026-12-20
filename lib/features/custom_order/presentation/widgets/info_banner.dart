@@ -4,10 +4,13 @@ import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 
 class InfoBanner extends StatelessWidget {
-  const InfoBanner({super.key});
+  final String? message;
+
+  const InfoBanner({super.key, this.message});
 
   @override
   Widget build(BuildContext context) {
+    final text = message?.trim();
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(12.w),
@@ -26,7 +29,9 @@ class InfoBanner extends StatelessWidget {
           SizedBox(width: 8.w),
           Expanded(
             child: Text(
-              'إذا لم يتوفر المنتج في أول متجر، قد تزيد تكلفة التوصيل حتى نجده من أقرب فرع.',
+              (text == null || text.isEmpty)
+                  ? 'إذا لم يتوفر المنتج في أول متجر، قد تزيد تكلفة التوصيل حتى نجده من أقرب فرع.'
+                  : text,
               style: getRegularStyle(
                 fontSize: 12,
                 color: ColorManager.gradientDark,

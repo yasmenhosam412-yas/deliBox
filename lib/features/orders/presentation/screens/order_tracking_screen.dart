@@ -135,34 +135,43 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             style: getBoldStyle(fontSize: 20, color: ColorManager.gradientDark),
           ),
         ),
-        body: order == null
-            ? _loading
-                ? const InfoListSkeleton()
-                : CustomErrorWidget(
-                    message: _error ?? 'تعذر تحميل الطلب',
-                    onRetry: _loadOrder,
-                  )
-            : ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.all(16.w),
+        body: SafeArea(
+          top: false,
+          child: order == null
+              ? _loading
+                  ? const InfoListSkeleton()
+                  : CustomErrorWidget(
+                      message: _error ?? 'تعذر تحميل الطلب',
+                      onRetry: _loadOrder,
+                    )
+              : Column(
                   children: [
-                    _StatusHeader(order: order),
-                    SizedBox(height: 16.h),
-                    _Timeline(status: order.status),
-                    SizedBox(height: 16.h),
-                    _Details(order: order),
+                    Expanded(
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(16.w, 16.w, 16.w, 12.h),
+                        children: [
+                          _StatusHeader(order: order),
+                          SizedBox(height: 16.h),
+                          _Timeline(status: order.status),
+                          SizedBox(height: 16.h),
+                          _Details(order: order),
+                        ],
+                      ),
+                    ),
                     ValueListenableBuilder<Set<int>>(
                       valueListenable: PendingRatingService.instance.ratedStores,
                       builder: (context, ratedStores, _) {
                         final storeId = order.storeId;
                         final placeRated =
                             storeId != null && ratedStores.contains(storeId);
-                        if (order.status.stage != OrderStage.delivered ||
+                        if (order.isCustomOrder ||
+                            order.status.stage != OrderStage.delivered ||
                             placeRated) {
                           return const SizedBox.shrink();
                         }
                         return Padding(
-                          padding: EdgeInsets.only(top: 16.h),
+                          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
                           child: SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
@@ -200,6 +209,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     ),
                   ],
                 ),
+        ),
       ),
     );
   }
@@ -371,6 +381,9 @@ String? _orderTypeLabel(String? raw) {
       return 'توصيل';
     case 'pickup':
       return 'استلام';
+    case 'custom_order':
+    case 'custom':
+      return 'هاتلي';
     default:
       return (raw == null || raw.isEmpty) ? null : raw;
   }

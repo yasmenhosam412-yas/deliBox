@@ -43,7 +43,9 @@ class _MainLayoutState extends State<MainLayout> {
       await _promptPendingStoreRating();
     });
     _ratingEventsSub = NotificationSocketService().events.listen((event) {
-      if (event.orderId == null || !event.isDelivered) return;
+      if (event.orderId == null || !event.isDelivered || event.isCustomOrder) {
+        return;
+      }
       PendingRatingService.instance.openRatingForDeliveredOrder(
         orderId: event.orderId!,
         storeId: event.storeId,
