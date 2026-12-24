@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/utils/validator.dart';
 import '../../../service/order_alerts_service.dart';
 import '../../../service/socket_service.dart';
 import 'auth_state.dart';
@@ -38,9 +39,11 @@ class AuthCubit extends Cubit<AuthState> {
     emit(AuthLoading());
 
     try {
+      final phone = AppValidator.normalizePhoneNumber(phoneController.text);
+      phoneController.text = phone;
       final response = await _dio.post(
         '/auth/otp/send',
-        data: {'phone': phoneController.text.trim()},
+        data: {'phone': phone},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -57,9 +60,11 @@ class AuthCubit extends Cubit<AuthState> {
     emit(AuthLoading());
 
     try {
+      final phone = AppValidator.normalizePhoneNumber(phoneController.text);
+      phoneController.text = phone;
       final response = await _dio.post(
         '/auth/otp/verify',
-        data: {'phone': phoneController.text.trim(), 'otp': getFullOtp()},
+        data: {'phone': phone, 'otp': getFullOtp()},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {

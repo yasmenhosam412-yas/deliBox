@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/network/api_handler.dart';
 import '../../orders/models/order_model.dart';
 import '../../orders/models/order_status.dart';
+import '../../product/data/models/payment_destination_model.dart';
 import '../models/cart_response_model.dart';
 import '../repositories/cart_repository.dart';
 import 'cart_state.dart';
@@ -19,7 +21,72 @@ class CartCubit extends Cubit<CartState> {
   /// يمنع طلبين متزامنين لنفس المنتج من إنشاء سطرين في السلة.
   final Map<String, Future<void>> _addLocks = {};
 
+  List<PaymentDestinationModel> paymentDestinations = [];
+  int? selectedDestinationId;
+  bool destinationsLoading = false;
+  String? destinationsError;
+
   CartCubit(this._cartRepository) : super(CartInitial());
+
+  PaymentDestinationModel? get selectedDestination {
+    final id = selectedDestinationId;
+    if (id == null) return null;
+    for (final destination in paymentDestinations) {
+      if (destination.id == id) return destination;
+    }
+    return null;
+  }
+
+  Future<void> fetchPaymentDestinations() async {
+    destinationsLoading = true;
+    destinationsError = null;
+    _emitCartSnapshot();
+
+    try {
+      paymentDestinations = await _cartRepository.getPaymentDestinations();
+      if (paymentDestinations.isEmpty) {
+        destinationsError = 'لا توجد أرقام تحويل متاحة حالياً';
+        selectedDestinationId = null;
+      } else if (selectedDestination == null) {
+        selectedDestinationId = paymentDestinations.first.id;
+      }
+    } catch (e) {
+      debugPrint('Error fetching payment destinations: $e');
+      paymentDestinations = [];
+      selectedDestinationId = null;
+      destinationsError = e is CheckoutException && e.message.isNotEmpty
+          ? e.message
+          : ApiExceptionHandler.getErrorMessage(e);
+    } finally {
+      destinationsLoading = false;
+      _emitCartSnapshot();
+    }
+  }
+
+  void selectPaymentDestination(int id) {
+    selectedDestinationId = id;
+    _emitCartSnapshot();
+  }
+
+  void ensureDestinationSelected() {
+    if (selectedDestination == null && paymentDestinations.isNotEmpty) {
+      selectedDestinationId = paymentDestinations.first.id;
+      _emitCartSnapshot();
+    }
+  }
+
+  void _emitCartSnapshot() {
+    if (isClosed) return;
+    final current = state;
+    if (current is CartSuccess) {
+      emit(
+        CartSuccess(
+          cartModel: current.cartModel,
+          isUpdating: current.isUpdating,
+        ),
+      );
+    }
+  }
 
   /// 1. جلب بيانات السلة
   ///
@@ -324,6 +391,7 @@ class CartCubit extends Cubit<CartState> {
     String paymentMethod = 'cash_on_delivery',
     String? notes,
     File? transferReceipt,
+    int? paymentDestinationId,
   }) async {
     final current = state;
     if (current is! CartSuccess || current.isUpdating) return;
@@ -345,6 +413,8 @@ class CartCubit extends Cubit<CartState> {
           'address_id': addressId,
           'payment_method': paymentMethod,
           if (notes != null && notes.isNotEmpty) 'notes': notes,
+          if (paymentDestinationId != null)
+            'payment_destination_id': paymentDestinationId,
           'items': cartItems.map(_orderItemJson).toList(),
         },
         transferReceipt: transferReceipt,

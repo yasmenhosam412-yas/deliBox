@@ -4,7 +4,7 @@ class SocketConfig {
   SocketConfig._();
 
   /// Laravel HTTP origin. Channel auth is `$baseUrl/broadcasting/auth`.
-  /// Follows [ApiConfig.origin] (ngrok in debug, cloud in production).
+  /// Follows [ApiConfig.origin] (cloud API unless debug is pointed at ngrok).
   static String get baseUrl => ApiConfig.origin;
 
   /// Reverb WebSocket: wss://{reverbHost}:{reverbPort}/app/{appKey}

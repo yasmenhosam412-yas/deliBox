@@ -39,19 +39,29 @@ class PaymentMethodSection extends StatelessWidget {
 
   bool get _isTransfer => selectedMethod == PaymentConfig.wallet;
 
-  Future<void> _pickReceipt(BuildContext context, ImageSource source) async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(
-      source: source,
-      maxWidth: 600,
-      maxHeight: 600,
-      imageQuality: 35,
-    );
-    if (pickedFile != null) {
-      onReceiptSelected(File(pickedFile.path));
-    }
-    if (context.mounted) {
-      Navigator.of(context, rootNavigator: true).pop();
+  Future<void> _pickReceipt(
+    BuildContext parentContext,
+    BuildContext sheetContext,
+    ImageSource source,
+  ) async {
+    Navigator.of(sheetContext, rootNavigator: true).pop();
+    try {
+      final pickedFile = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 600,
+        maxHeight: 600,
+        imageQuality: 35,
+      );
+      if (pickedFile != null) {
+        onReceiptSelected(File(pickedFile.path));
+      }
+    } catch (_) {
+      if (parentContext.mounted) {
+        UiUtils.showSnackBarError(
+          parentContext,
+          "تعذر فتح الكاميرا أو المعرض، حاول مرة أخرى",
+        );
+      }
     }
   }
 
@@ -78,7 +88,7 @@ class PaymentMethodSection extends StatelessWidget {
                   color: ColorManager.gradientDark,
                 ),
               ),
-              onTap: () => _pickReceipt(sheetContext, ImageSource.gallery),
+              onTap: () => _pickReceipt(context, sheetContext, ImageSource.gallery),
             ),
             ListTile(
               leading: const Icon(
@@ -92,7 +102,7 @@ class PaymentMethodSection extends StatelessWidget {
                   color: ColorManager.gradientDark,
                 ),
               ),
-              onTap: () => _pickReceipt(sheetContext, ImageSource.camera),
+              onTap: () => _pickReceipt(context, sheetContext, ImageSource.camera),
             ),
           ],
         ),

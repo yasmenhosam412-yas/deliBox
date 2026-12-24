@@ -6,6 +6,7 @@ import '../../../core/network/dio_client.dart';
 import '../../../service/api/api_service.dart';
 import '../../orders/models/created_order_response.dart';
 import '../../orders/models/order_model.dart';
+import '../../product/data/models/payment_destination_model.dart';
 import '../models/cart_response_model.dart';
 
 class CartRepository {
@@ -58,6 +59,18 @@ class CartRepository {
   /// مسح السلة بالكامل
   Future<CartResponseModel> clearCart() async {
     return _apiService.clearCart();
+  }
+
+  /// أرقام التحويل من `GET /payment-destinations`.
+  Future<List<PaymentDestinationModel>> getPaymentDestinations() async {
+    final response = await _apiService.getPaymentDestinations();
+    if (response is Map && response['success'] == false) {
+      final message = response['message']?.toString().trim() ?? '';
+      throw CheckoutException(
+        message.isEmpty ? 'تعذر تحميل أرقام التحويل' : message,
+      );
+    }
+    return PaymentDestinationModel.listFromResponse(response);
   }
 
   /// إتمام الطلب (POST /orders).

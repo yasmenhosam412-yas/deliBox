@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/utils/validator.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../home/presentation/tabs/home_tab.dart';
@@ -117,7 +117,7 @@ class AddressFormWidget extends StatelessWidget {
                           textAlign: TextAlign.right,
                           textInputAction: TextInputAction.next,
                           inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
+                            EgyptianPhoneInputFormatter(),
                           ],
                         ),
                         SizedBox(height: 16.h),

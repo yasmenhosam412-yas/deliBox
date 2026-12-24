@@ -117,7 +117,9 @@ class CustomOrderCubit extends Cubit<CustomOrderState> {
     }
 
     if (isClosed) return;
-    if (phone.isNotEmpty) phoneController.text = phone;
+    if (phone.isNotEmpty) {
+      phoneController.text = AppValidator.normalizePhoneNumber(phone);
+    }
     if (name.isNotEmpty) recipientNameController.text = name;
     if (phone.isNotEmpty || name.isNotEmpty) emit(CustomOrderInitial());
   }
@@ -300,9 +302,9 @@ class CustomOrderCubit extends Cubit<CustomOrderState> {
       return;
     }
 
-    final phoneError = AppValidator.validatePhoneNumber(
-      phoneController.text.trim(),
-    );
+    final phone = AppValidator.normalizePhoneNumber(phoneController.text);
+    phoneController.text = phone;
+    final phoneError = AppValidator.validatePhoneNumber(phone);
     if (phoneError != null) {
       emit(CustomOrderError(phoneError));
       return;
@@ -342,7 +344,9 @@ class CustomOrderCubit extends Cubit<CustomOrderState> {
 
     try {
       final destination = selectedDestination;
-      final recipientPhone = phoneController.text.trim();
+      final recipientPhone = AppValidator.normalizePhoneNumber(
+        phoneController.text,
+      );
       final recipientName = recipientNameController.text.trim();
       final dropoff = dropoffAddress;
       final imageKey = await _uploadCustomOrderImage(selectedImage!);

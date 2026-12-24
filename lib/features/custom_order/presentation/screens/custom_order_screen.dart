@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -7,6 +6,7 @@ import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
 import '../../../../core/routes/routes.dart';
 import '../../../../core/utils/ui_utils.dart';
+import '../../../../core/utils/validator.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../logic/custom_order_cubit.dart';
 import '../../logic/custom_order_state.dart';
@@ -104,9 +104,8 @@ class CustomOrderScreen extends StatelessWidget {
                             controller: cubit.phoneController,
                             keyboardType: TextInputType.phone,
                             textInputAction: TextInputAction.next,
-                            maxLength: 11,
                             inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
+                              EgyptianPhoneInputFormatter(),
                             ],
                             decoration: InputDecoration(
                               hintText: "01xxxxxxxxx",

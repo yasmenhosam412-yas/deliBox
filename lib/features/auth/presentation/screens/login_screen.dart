@@ -24,9 +24,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _submit(AuthCubit authCubit) {
     FocusScope.of(context).unfocus();
-    if (authCubit.phoneController.text == "01234567890") {}
+    final phone = AppValidator.normalizePhoneNumber(
+      authCubit.phoneController.text,
+    );
+    authCubit.phoneController.text = phone;
+    if (phone == "01234567890") {}
     if (_formKey.currentState!.validate()) {
-      if (authCubit.phoneController.text == "01234567890") {
+      if (phone == "01234567890") {
         Navigator.pushNamed(
           context,
           Routes.otp,
@@ -241,9 +245,8 @@ class _LoginScreenState extends State<LoginScreen> {
         keyboardType: TextInputType.phone,
         textInputAction: TextInputAction.done,
         prefixIcon: Icons.phone_iphone_rounded,
-        maxLength: 11,
-        autofillHints: const [AutofillHints.telephoneNumberNational],
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        autofillHints: const [AutofillHints.telephoneNumber],
+        inputFormatters: [EgyptianPhoneInputFormatter()],
         onFieldSubmitted: (_) => _submit(authCubit),
         validator: AppValidator.validatePhoneNumber,
       ),

@@ -36,20 +36,19 @@ class OrdersError extends OrdersState {
   OrdersError(this.message);
 }
 
-/// Loads GET /orders, then refreshes a single order when the socket reports a change.
+/// Loads GET /orders, splits regular vs Hatley orders, then refreshes a
+/// single order when the socket reports a change.
 class OrdersCubit extends Cubit<OrdersState> {
   final OrdersRepository _repository;
 
   StreamSubscription<AppNotification>? _eventsSub;
   final List<OrderModel> _orders = [];
-  final List<OrderModel> _customOrders = [];
   int _currentPage = 1;
   int _lastPage = 1;
-  int _customPage = 1;
-  int _customLastPage = 1;
-  bool _customListAvailable = false;
   bool _loading = false;
   bool _loadingMore = false;
+
+  static const _maxFillPages = 10;
 
   OrdersCubit(this._repository) : super(OrdersInitial()) {
     _eventsSub = NotificationSocketService().events.listen(_applySocketStatus);
@@ -62,25 +61,18 @@ class OrdersCubit extends Cubit<OrdersState> {
     if (!silent) emit(OrdersLoading());
     try {
       final page = await _repository.getOrders(page: 1);
-      final customPage = await _repository.getCustomOrders(page: 1);
       if (isClosed) return;
       _orders
         ..clear()
         ..addAll(page.orders);
       _currentPage = page.currentPage;
       _lastPage = page.lastPage;
-      _customOrders.clear();
-      _customListAvailable = customPage != null;
-      if (customPage != null) {
-        _customOrders.addAll(customPage.orders);
-        _customPage = customPage.currentPage;
-        _customLastPage = customPage.lastPage;
-      }
-      await _queueNewestDeliveredForRating([..._orders, ..._customOrders]);
+      await _fillMissingTab();
+      await _queueNewestDeliveredForRating(_orders);
       _emitLoaded();
     } catch (e) {
       if (isClosed) return;
-      if (silent && (_orders.isNotEmpty || _customOrders.isNotEmpty)) {
+      if (silent && _orders.isNotEmpty) {
         _emitLoaded();
         return;
       }
@@ -92,31 +84,14 @@ class OrdersCubit extends Cubit<OrdersState> {
 
   /// Next page from `data.meta` (`current_page` / `last_page`).
   Future<void> loadMore({bool custom = false}) async {
-    if (custom) {
-      await _loadMoreCustom();
-      return;
-    }
     if (isClosed || _loading || _loadingMore || _currentPage >= _lastPage) {
       return;
     }
     _loadingMore = true;
     _emitLoaded(isLoadingMore: true);
     try {
-      final requested = _currentPage + 1;
-      final page = await _repository.getOrders(page: requested);
-      if (isClosed) return;
-      if (page.currentPage < requested || page.orders.isEmpty) {
-        _lastPage = _currentPage;
-        _emitLoaded();
-        return;
-      }
-      final known = _orders.map((order) => order.id).toSet();
-      for (final order in page.orders) {
-        if (known.add(order.id)) _orders.add(order);
-      }
-      _currentPage = page.currentPage;
-      _lastPage = page.lastPage;
-      _emitLoaded();
+      await _appendNextPage();
+      if (!isClosed) _emitLoaded();
     } catch (_) {
       if (!isClosed) _emitLoaded();
     } finally {
@@ -124,42 +99,33 @@ class OrdersCubit extends Cubit<OrdersState> {
     }
   }
 
-  Future<void> _loadMoreCustom() async {
-    if (!_customListAvailable) {
-      await loadMore();
-      return;
+  /// If one tab is empty after page 1, keep paging GET /orders so Hatley
+  /// orders that landed later still appear without a second endpoint.
+  Future<void> _fillMissingTab() async {
+    while (!isClosed &&
+        _currentPage < _lastPage &&
+        _currentPage < _maxFillPages &&
+        (_regularOrders.isEmpty || _customOrders.isEmpty)) {
+      final loaded = await _appendNextPage();
+      if (!loaded) break;
     }
-    if (isClosed ||
-        _loading ||
-        _loadingMore ||
-        _customPage >= _customLastPage) {
-      return;
+  }
+
+  Future<bool> _appendNextPage() async {
+    final requested = _currentPage + 1;
+    final page = await _repository.getOrders(page: requested);
+    if (isClosed) return false;
+    if (page.currentPage < requested || page.orders.isEmpty) {
+      _lastPage = _currentPage;
+      return false;
     }
-    _loadingMore = true;
-    _emitLoaded(isLoadingMore: true);
-    try {
-      final requested = _customPage + 1;
-      final page = await _repository.getCustomOrders(page: requested);
-      if (isClosed) return;
-      if (page == null ||
-          page.currentPage < requested ||
-          page.orders.isEmpty) {
-        _customLastPage = _customPage;
-        _emitLoaded();
-        return;
-      }
-      final known = _customOrders.map((order) => order.id).toSet();
-      for (final order in page.orders) {
-        if (known.add(order.id)) _customOrders.add(order);
-      }
-      _customPage = page.currentPage;
-      _customLastPage = page.lastPage;
-      _emitLoaded();
-    } catch (_) {
-      if (!isClosed) _emitLoaded();
-    } finally {
-      _loadingMore = false;
+    final known = _orders.map((order) => order.id).toSet();
+    for (final order in page.orders) {
+      if (known.add(order.id)) _orders.add(order);
     }
+    _currentPage = page.currentPage;
+    _lastPage = page.lastPage;
+    return true;
   }
 
   void _applySocketStatus(AppNotification event) {
@@ -167,47 +133,31 @@ class OrdersCubit extends Cubit<OrdersState> {
     final status = event.status;
     if (isClosed || orderId == null || orderId <= 0 || status == null) return;
 
-    final next = OrderStatus.parse(status);
     final index = _orders.indexWhere((order) => order.id == orderId);
-    final customIndex = _customOrders.indexWhere((order) => order.id == orderId);
-    if (index < 0 && customIndex < 0) return;
+    if (index < 0) return;
 
-    if (index >= 0 && next.replaces(_orders[index].status)) {
+    final next = OrderStatus.parse(status);
+    if (next.replaces(_orders[index].status)) {
       _orders[index] = _orders[index].copyWith(status: next);
     }
-    if (customIndex >= 0 && next.replaces(_customOrders[customIndex].status)) {
-      _customOrders[customIndex] =
-          _customOrders[customIndex].copyWith(status: next);
-    }
-    _queueNewestDeliveredForRating([..._orders, ..._customOrders]);
+    _queueNewestDeliveredForRating(_orders);
     _emitLoaded();
   }
 
-  List<OrderModel> get _regularOrders {
-    final customIds = _visibleCustomOrders.map((order) => order.id).toSet();
-    return _orders
-        .where((order) => !order.isCustomOrder && !customIds.contains(order.id))
-        .toList();
-  }
+  List<OrderModel> get _regularOrders =>
+      _orders.where((order) => !order.isCustomOrder).toList();
 
-  List<OrderModel> get _visibleCustomOrders {
-    final merged = <int, OrderModel>{
-      for (final order in _customOrders) order.id: order,
-      for (final order in _orders)
-        if (order.isCustomOrder) order.id: order,
-    };
-    return merged.values.toList();
-  }
+  List<OrderModel> get _customOrders =>
+      _orders.where((order) => order.isCustomOrder).toList();
 
   void _emitLoaded({bool isLoadingMore = false}) {
     if (isClosed) return;
+    final hasMore = _currentPage < _lastPage;
     emit(OrdersLoaded(
       List.unmodifiable(_regularOrders),
-      customOrders: List.unmodifiable(_visibleCustomOrders),
-      hasMore: _currentPage < _lastPage,
-      customHasMore: _customListAvailable
-          ? _customPage < _customLastPage
-          : _currentPage < _lastPage,
+      customOrders: List.unmodifiable(_customOrders),
+      hasMore: hasMore,
+      customHasMore: hasMore,
       isLoadingMore: isLoadingMore,
     ));
   }

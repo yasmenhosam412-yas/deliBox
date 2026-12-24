@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/resources/color_manager.dart';
 import '../../../../core/resources/styles_manager.dart';
+import '../../../../core/utils/ui_utils.dart';
 
 class ImagePickerSection extends StatelessWidget {
   final File? selectedImage;
@@ -15,20 +16,30 @@ class ImagePickerSection extends StatelessWidget {
     required this.onImageSelected,
   });
 
-  Future<void> _processImage(BuildContext context, ImageSource source) async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(
-      source: source,
-      maxWidth: 800,
-      maxHeight: 800,
-      imageQuality: 40,
-    );
+  Future<void> _processImage(
+    BuildContext parentContext,
+    BuildContext sheetContext,
+    ImageSource source,
+  ) async {
+    Navigator.of(sheetContext, rootNavigator: true).pop();
+    try {
+      final pickedFile = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 40,
+      );
 
-    if (pickedFile != null) {
-      onImageSelected(File(pickedFile.path));
-    }
-    if (context.mounted) {
-      Navigator.of(context, rootNavigator: true).pop();
+      if (pickedFile != null) {
+        onImageSelected(File(pickedFile.path));
+      }
+    } catch (_) {
+      if (parentContext.mounted) {
+        UiUtils.showSnackBarError(
+          parentContext,
+          "تعذر فتح الكاميرا أو المعرض، حاول مرة أخرى",
+        );
+      }
     }
   }
 
@@ -49,12 +60,12 @@ class ImagePickerSection extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.photo_library_rounded, color: ColorManager.primaryGreen),
                   title: Text('اختيار من معرض الصور (Gallery)', style: getMediumStyle(fontSize: 15, color: ColorManager.gradientDark)),
-                  onTap: () => _processImage(bc, ImageSource.gallery),
+                  onTap: () => _processImage(context, bc, ImageSource.gallery),
                 ),
                 ListTile(
                   leading: const Icon(Icons.camera_alt_rounded, color: ColorManager.primaryGreen),
                   title: Text('التقاط صورة فورية (Camera)', style: getMediumStyle(fontSize: 15, color: ColorManager.gradientDark)),
-                  onTap: () => _processImage(bc, ImageSource.camera),
+                  onTap: () => _processImage(context, bc, ImageSource.camera),
                 ),
               ],
             ),

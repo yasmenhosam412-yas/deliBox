@@ -53,6 +53,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
             if (state is OrdersLoaded) {
               final orders = _customTab ? state.customOrders : state.orders;
               final hasMore = _customTab ? state.customHasMore : state.hasMore;
+              if (orders.isEmpty && hasMore && !state.isLoadingMore) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!context.mounted) return;
+                  cubit.loadMore(custom: _customTab);
+                });
+              }
 
               return Column(
                 children: [
@@ -64,7 +70,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     ),
                   ),
                   Expanded(
-                    child: orders.isEmpty
+                    child: orders.isEmpty && !hasMore
                         ? _EmptyOrders(custom: _customTab)
                         : NotificationListener<ScrollNotification>(
                             onNotification: (notification) {

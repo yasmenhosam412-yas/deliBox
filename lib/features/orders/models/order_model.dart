@@ -248,21 +248,30 @@ class OrdersPage {
         ? Map<String, dynamic>.from(root!['data'] as Map)
         : root;
 
-    final rawOrders = data?['orders'] ??
-        data?['custom_orders'] ??
-        data?['data'] ??
-        response;
-    final orders = rawOrders is List
-        ? rawOrders
-            .whereType<Map>()
-            .map(
-              (e) => OrderModel.fromJson(
-                Map<String, dynamic>.from(e),
-                customOrder: customOrder,
-              ),
-            )
-            .toList()
+    final orders = _parseOrderList(
+      data?['orders'],
+      customOrder: customOrder,
+    );
+    final customOrders = _parseOrderList(
+      data?['custom_orders'],
+      customOrder: true,
+    );
+    final fallback = orders.isEmpty && customOrders.isEmpty
+        ? _parseOrderList(
+            data?['data'] ?? (response is List ? response : null),
+            customOrder: customOrder,
+          )
         : const <OrderModel>[];
+
+    final merged = <int, OrderModel>{};
+    for (final order in [...orders, ...customOrders, ...fallback]) {
+      if (order.id <= 0) continue;
+      final existing = merged[order.id];
+      merged[order.id] = existing == null ? order : existing.mergeWith(order);
+    }
+    final parsed = merged.isEmpty
+        ? [...orders, ...customOrders, ...fallback]
+        : merged.values.toList();
 
     final meta = data?['meta'] is Map
         ? Map<String, dynamic>.from(data!['meta'] as Map)
@@ -271,9 +280,25 @@ class OrdersPage {
     final last = OrderModel._toInt(meta['last_page']) ?? current;
 
     return OrdersPage(
-      orders: orders,
+      orders: parsed,
       currentPage: current,
       lastPage: last < current ? current : last,
     );
+  }
+
+  static List<OrderModel> _parseOrderList(
+    dynamic raw, {
+    required bool customOrder,
+  }) {
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map(
+          (e) => OrderModel.fromJson(
+            Map<String, dynamic>.from(e),
+            customOrder: customOrder,
+          ),
+        )
+        .toList();
   }
 }

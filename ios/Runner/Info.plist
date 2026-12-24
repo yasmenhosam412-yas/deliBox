@@ -84,5 +84,7 @@
 	<string>Deli Box needs access to your location to track deliveries and provide accurate location-based services.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Deli Box needs access to your photo library so you can upload a profile picture or attach images to your orders.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Deli Box needs access to your camera so you can take photos of products, prescriptions, and transfer receipts.</string>
 </dict>
 </plist>

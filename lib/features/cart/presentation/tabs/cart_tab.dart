@@ -40,13 +40,27 @@ class _CartTabState extends State<CartTab> {
     // Always show fresh data when the tab is opened. If a cart is already
     // in memory it stays on screen while this refreshes in the background.
     context.read<CartCubit>().fetchCart();
+    context.read<CartCubit>().fetchPaymentDestinations();
   }
 
   Future<void> _onCheckout(BuildContext context) async {
-    // A transfer payment needs the receipt before anything else.
-    if (_isWallet && _transferReceipt == null) {
-      UiUtils.showSnackBarWarning(context, "من فضلك ارفع صورة التحويل أولاً");
-      return;
+    final cartCubit = context.read<CartCubit>();
+    if (_isWallet) {
+      if (cartCubit.destinationsLoading) {
+        UiUtils.showSnackBarWarning(
+          context,
+          "جاري تحميل أرقام التحويل، حاول بعد لحظات",
+        );
+        return;
+      }
+      if (cartCubit.selectedDestination == null) {
+        UiUtils.showSnackBarWarning(context, "من فضلك اختر رقم التحويل أولاً");
+        return;
+      }
+      if (_transferReceipt == null) {
+        UiUtils.showSnackBarWarning(context, "من فضلك ارفع صورة التحويل أولاً");
+        return;
+      }
     }
 
     // Show the saved addresses; tapping one places the order with it.
@@ -71,6 +85,9 @@ class _CartTabState extends State<CartTab> {
       addressId: addressId,
       paymentMethod: _paymentMethod,
       transferReceipt: _isWallet ? _transferReceipt : null,
+      paymentDestinationId: _isWallet
+          ? cartCubit.selectedDestination?.id
+          : null,
     );
   }
 
@@ -260,8 +277,12 @@ class _CartTabState extends State<CartTab> {
                   SizedBox(height: 16.h),
                   CartPaymentSection(
                     method: _paymentMethod,
-                    onMethodChanged: (method) =>
-                        setState(() => _paymentMethod = method),
+                    onMethodChanged: (method) {
+                      setState(() => _paymentMethod = method);
+                      if (method == PaymentConfig.wallet) {
+                        context.read<CartCubit>().ensureDestinationSelected();
+                      }
+                    },
                     receipt: _transferReceipt,
                     onReceiptChanged: (file) =>
                         setState(() => _transferReceipt = file),
@@ -269,6 +290,19 @@ class _CartTabState extends State<CartTab> {
                       CartSummarySection.subTotalOf(cartData.items) +
                           (cartData.deliveryFee ?? 0),
                     ),
+                    destinations: context.read<CartCubit>().paymentDestinations,
+                    selectedDestinationId:
+                        context.read<CartCubit>().selectedDestinationId,
+                    onDestinationSelected: context
+                        .read<CartCubit>()
+                        .selectPaymentDestination,
+                    destinationsLoading:
+                        context.read<CartCubit>().destinationsLoading,
+                    destinationsError:
+                        context.read<CartCubit>().destinationsError,
+                    onRetryDestinations: context
+                        .read<CartCubit>()
+                        .fetchPaymentDestinations,
                   ),
                   SizedBox(height: 20.h),
                 ],

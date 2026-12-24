@@ -9,6 +9,7 @@ import '../../../core/resources/color_manager.dart';
 import '../../../core/utils/ui_utils.dart';
 import '../../../core/resources/styles_manager.dart';
 import '../../../core/utils/payment_config.dart';
+import '../../product/data/models/payment_destination_model.dart';
 
 /// Payment method picker for the cart: cash on delivery, or wallet transfer
 /// (shows the number to transfer to and lets the user attach the receipt).
@@ -21,6 +22,12 @@ class CartPaymentSection extends StatelessWidget {
 
   /// Amount the customer has to transfer.
   final double totalAmount;
+  final List<PaymentDestinationModel> destinations;
+  final int? selectedDestinationId;
+  final ValueChanged<int> onDestinationSelected;
+  final bool destinationsLoading;
+  final String? destinationsError;
+  final VoidCallback onRetryDestinations;
 
   const CartPaymentSection({
     super.key,
@@ -29,6 +36,12 @@ class CartPaymentSection extends StatelessWidget {
     required this.receipt,
     required this.onReceiptChanged,
     required this.totalAmount,
+    required this.destinations,
+    required this.selectedDestinationId,
+    required this.onDestinationSelected,
+    required this.destinationsLoading,
+    required this.destinationsError,
+    required this.onRetryDestinations,
   });
 
   bool get _isWallet => method == PaymentConfig.wallet;
@@ -98,9 +111,8 @@ class CartPaymentSection extends StatelessWidget {
     );
   }
 
-  Future<void> _copyNumber(BuildContext context) async {
-    final digits = PaymentConfig.walletNumber.replaceAll(' ', '');
-    await Clipboard.setData(ClipboardData(text: digits));
+  Future<void> _copyNumber(BuildContext context, String phone) async {
+    await Clipboard.setData(ClipboardData(text: phone));
     if (!context.mounted) return;
     UiUtils.showSnackBarSuccess(context, "تم نسخ الرقم");
   }
@@ -146,7 +158,7 @@ class CartPaymentSection extends StatelessWidget {
                   selected: _isWallet,
                   icon: Icons.phone_android_rounded,
                   title: "تحويل",
-                  subtitle: PaymentConfig.walletName,
+                  subtitle: "فودافون / انستا",
                   onTap: () => onMethodChanged(PaymentConfig.wallet),
                 ),
               ),
@@ -183,37 +195,15 @@ class CartPaymentSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              "حوّل المبلغ إلى الرقم التالي:",
+              "اختر رقم التحويل:",
               style: getMediumStyle(
                 fontSize: 13,
                 color: ColorManager.gradientDark,
               ),
             ),
             SizedBox(height: 8.h),
-            Row(
-              children: [
-                Expanded(
-                  child: SelectableText(
-                    PaymentConfig.walletNumber,
-                    textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.right,
-                    style: getBoldStyle(
-                      fontSize: 18,
-                      color: ColorManager.primaryGreen,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => _copyNumber(context),
-                  tooltip: "نسخ الرقم",
-                  icon: const Icon(
-                    Icons.copy_rounded,
-                    color: ColorManager.gradientDark,
-                    size: 20,
-                  ),
-                ),
-              ],
-            ),
+            _buildDestinations(context),
+            SizedBox(height: 8.h),
             Text(
               "المبلغ المطلوب: ${totalAmount.toStringAsFixed(2)} ج.م",
               style: getBoldStyle(
@@ -294,6 +284,133 @@ class CartPaymentSection extends StatelessWidget {
                   label: const Text("تغيير الصورة"),
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDestinations(BuildContext context) {
+    if (destinationsLoading) {
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: 12.h),
+        child: const Center(
+          child: CircularProgressIndicator(color: ColorManager.primaryGreen),
+        ),
+      );
+    }
+
+    if (destinations.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            destinationsError ?? 'تعذر تحميل أرقام التحويل',
+            style: getMediumStyle(fontSize: 12, color: Colors.redAccent),
+          ),
+          TextButton(
+            onPressed: onRetryDestinations,
+            child: Text(
+              'إعادة المحاولة',
+              style: getBoldStyle(
+                fontSize: 12,
+                color: ColorManager.primaryGreen,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        for (final destination in destinations) ...[
+          _DestinationTile(
+            destination: destination,
+            selected: destination.id == selectedDestinationId,
+            onTap: () => onDestinationSelected(destination.id),
+            onCopy: () => _copyNumber(context, destination.phone),
+          ),
+          if (destination != destinations.last) SizedBox(height: 8.h),
+        ],
+      ],
+    );
+  }
+}
+
+class _DestinationTile extends StatelessWidget {
+  final PaymentDestinationModel destination;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback onCopy;
+
+  const _DestinationTile({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+    required this.onCopy,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
+        decoration: BoxDecoration(
+          color: selected
+              ? ColorManager.primaryGreen.withValues(alpha: 0.08)
+              : Colors.white,
+          borderRadius: BorderRadius.circular(10.r),
+          border: Border.all(
+            color: selected
+                ? ColorManager.primaryGreen
+                : Colors.grey.withValues(alpha: 0.2),
+          ),
+        ),
+        child: Row(
+          textDirection: TextDirection.rtl,
+          children: [
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              color: ColorManager.primaryGreen,
+              size: 20,
+            ),
+            SizedBox(width: 8.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    destination.name,
+                    style: getBoldStyle(
+                      fontSize: 13,
+                      color: ColorManager.gradientDark,
+                    ),
+                  ),
+                  SelectableText(
+                    destination.phone,
+                    textDirection: TextDirection.ltr,
+                    style: getBoldStyle(
+                      fontSize: 14,
+                      color: ColorManager.primaryGreen,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              onPressed: onCopy,
+              tooltip: 'نسخ الرقم',
+              icon: const Icon(
+                Icons.copy_rounded,
+                color: ColorManager.gradientDark,
+                size: 18,
+              ),
+            ),
           ],
         ),
       ),
